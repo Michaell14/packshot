@@ -49,7 +49,7 @@ beforeEach(async () => {
 })
 
 const kept = async () => {
-  const all = (await root.getDirectoryHandle('scratch')).entries
+  const all = (await root.getDirectoryHandle('packshot-scratch')).entries
   return [...all].map(([, visit]) => (visit as Folder).entries.size)
 }
 

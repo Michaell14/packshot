@@ -863,7 +863,7 @@ textarea.input {
   position: relative;
   z-index: 50;
   min-width: 180px;
-  max-height: min(420px, var(--radix-popper-available-height, 420px));
+  max-height: min(480px, var(--radix-popper-available-height, 480px));
   overflow: auto;
   padding: 5px;
   border-radius: var(--r-l);

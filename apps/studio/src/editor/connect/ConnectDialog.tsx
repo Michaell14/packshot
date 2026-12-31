@@ -69,7 +69,7 @@ function Connecting() {
         <strong role="status">Connecting to your AI tool</strong>
         <Button onClick={disconnect}>Cancel</Button>
       </div>
-      <p className={s.quiet}>If your browser asks whether this page may reach your local network, allow it.</p>
+      <p className={s.quiet}>If your browser asks whether this page may access other apps on this device, or your local network, allow it.</p>
     </div>
   )
 }
@@ -140,8 +140,6 @@ function Guide() {
             onChange={choose}
             options={SETUPS.map((x) => ({ value: x.id, label: x.name }))}
           />
-          <Copyable text={setup.config} label="Copy setup" code />
-          <p>{setup.hint}</p>
           {BUILD_FIRST && (
             <p>
               The server is not on npm yet.{' '}
@@ -155,6 +153,8 @@ function Guide() {
               , then put the path of your copy in place of /path/to/packshot.
             </p>
           )}
+          <Copyable text={setup.config} label="Copy setup" code />
+          <p>{setup.hint}</p>
         </li>
         <li>
           <h3>Ask it for a shot</h3>

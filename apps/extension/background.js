@@ -119,7 +119,7 @@ async function editorTab(url) {
     await chrome.tabs.reload(tab.id)
     await wait(300)
   }
-  throw new Error(`Nothing answers at ${new URL(url).host}. Start Packshot there, or change the address in the settings.`)
+  throw new Error(`Nothing answers at ${new URL(url).host}. Check your connection, or start Packshot if it runs on your computer. The settings have the address.`)
 }
 
 /** Sends every waiting capture to the editor and clears them once it has them all. */

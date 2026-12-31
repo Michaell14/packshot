@@ -165,7 +165,9 @@ const FIRST_ATTEMPTS = 3
 
 const GONE = 'The AI tool has stopped. If you started it again, ask it for a new link.'
 const UNREACHABLE =
-  'No answer from the AI tool. Check that it is still running, and that your browser lets this page reach your local network.'
+  'No answer from the AI tool. Check that it is still running, that it was set up for the editor at this address, and that your browser lets this page access other apps on this device.'
+const BLOCKED =
+  'Your browser keeps this page from reaching your AI tool. Click the icon left of the address, switch on "Apps on device" and try again.'
 /** A tool that was started again often gets the port it had, but it always has another code. */
 const STRANGER =
   'That link is from before your AI tool was started again, or another program has its port. Nothing was shared. Ask your AI tool for a new link.'
@@ -174,7 +176,7 @@ const PROBLEM: Record<number, string> = {
   [BRIDGE_CLOSE.stopped]: GONE,
   [BRIDGE_CLOSE.badToken]: 'That link belongs to an earlier session. Ask your AI tool for a new one.',
   [BRIDGE_CLOSE.replaced]: 'Another tab took over the connection.',
-  [BRIDGE_CLOSE.oldProtocol]: `This page and ${LINKS.mcp} are different versions. Reload the page, then restart your AI tool.`,
+  [BRIDGE_CLOSE.oldProtocol]: `This page and ${LINKS.mcp} are different versions. Reload the page. If that does not help, update ${LINKS.mcp} and restart your AI tool.`,
   [BRIDGE_CLOSE.badMessage]: 'The AI tool did not understand this page. Reload it and try again.',
 }
 
@@ -292,9 +294,25 @@ function dial(pairing: Pairing, attempt: number, known: boolean, to: OtherTab | 
     }
     const problem = PROBLEM[code]
     if (problem) return lose(problem)
-    if (attempt >= (known ? BACKOFF.length : FIRST_ATTEMPTS)) return lose(known ? GONE : UNREACHABLE, pairing)
+    if (attempt >= (known ? BACKOFF.length : FIRST_ATTEMPTS)) {
+      if (known) return lose(GONE, pairing)
+      return void isBlocked().then((blocked) => {
+        if (turn === mine) lose(blocked ? BLOCKED : UNREACHABLE, pairing)
+      })
+    }
     if (known) set({ status: 'waiting' })
     retry = setTimeout(() => dial(pairing, attempt + 1, known, to), BACKOFF[attempt] * 1000)
+  }
+}
+
+/** Chrome asks once before a page may reach a program on the same computer. After a no it fails without a word. */
+const isBlocked = async () => {
+  try {
+    const { state } = await navigator.permissions.query({ name: 'loopback-network' as PermissionName })
+    return state === 'denied'
+  } catch {
+    // Other browsers do not know the name.
+    return false
   }
 }
 

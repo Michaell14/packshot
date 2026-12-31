@@ -106,6 +106,8 @@ npm install
 npm run build -w packshot-mcp
 ```
 
+Without git, unpack the ZIP file from the **Code** button and run the last two lines in its folder.
+
 **Claude Code**, still in that folder:
 
 ```bash
@@ -129,13 +131,13 @@ In a new session, ask for something:
 
 > Put screenshot.png on an iPhone and light it like a product photo.
 
-The tool answers with a link to the editor. Open it and choose **Allow**. Your browser may ask whether the page can reach your local network, which is where the server is. Files are looked for, and saved, in the folder where Claude Code was started, or in Downloads if a desktop app gives no folder. The [server's README](packages/mcp/README.md) lists its tools and settings, and what it refuses to do.
+The tool answers with a link to the editor on the website. Open it and choose **Allow**. Your browser may then ask whether the page can access other apps on this device, or your local network. Allow that too: the server is one of them. If you run your own copy of the editor, [tell the server its address](packages/mcp/README.md#set-up) first. Files are looked for, and saved, in the folder where Claude Code was started, or in Downloads if a desktop app gives no folder. The [server's README](packages/mcp/README.md) lists its tools and settings, and what it refuses to do.
 
 ## The Chrome extension
 
 It captures the page you are looking at, all of it, one element or a recording of the tab, in the layout of a phone, tablet, laptop or desktop, and opens it on a fitting device in the editor.
 
-It is not on the Chrome Web Store yet. Open `chrome://extensions`, turn on Developer mode, choose **Load unpacked** and pick `apps/extension`. See the [extension's README](apps/extension/README.md).
+It is not on the Chrome Web Store yet, so you need a copy of this repository: a clone, or the ZIP file from the **Code** button. Open `chrome://extensions`, turn on Developer mode, choose **Load unpacked** and pick `apps/extension` in it. See the [extension's README](apps/extension/README.md).
 
 ## How it is built
 

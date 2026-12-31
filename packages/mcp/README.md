@@ -15,7 +15,7 @@ npm install
 npm run build -w packshot-mcp
 ```
 
-That writes `packages/mcp/dist/index.js`, one file without dependencies. Below, put the full path to your copy in place of `/path/to/packshot`.
+Without git, unpack the ZIP file from the **Code** button of the repository and run the last two lines in its folder. That writes `packages/mcp/dist/index.js`, one file without dependencies. Below, put the full path to your copy in place of `/path/to/packshot`.
 
 **Claude Code**
 
@@ -121,8 +121,8 @@ Previews are sent to the AI model you use, like any image you attach to a conver
 - **The editor says that the link is from before.** Each start of your AI tool makes a new code. Ask it for a new link.
 - **The link opens another editor than yours.** It goes to the website unless you name yours. See [Set up](#set-up).
 - **Your editor is at another address.** The server only lets pages from this computer and from `PACKSHOT_EDITOR` in. Set that, or add the address to `PACKSHOT_ORIGINS`.
-- **The editor speaks of different versions.** Reload its page. If that does not help, update this server, or build it again, and restart your AI tool.
-- **The browser asks about your local network.** Allow it. The editor needs it to reach the server on your computer.
+- **The editor speaks of different versions.** Reload its page. If that does not help, the server is the older one. Get the newest copy of the repository, with `git pull` or as a ZIP file, run `npm install` and `npm run build -w packshot-mcp` in it, and restart your AI tool.
+- **The browser asks about other apps on this device, or about your local network.** Allow it. The editor needs it to reach the server on your computer. Chrome asks only once. If you chose Block, click the icon left of the address, switch on **Apps on device** and try again.
 - **Safari.** It can block a secure page from reaching a local server. Use Chrome or Edge, or run the editor locally.
 - **Requests stall.** Browsers slow down hidden tabs. Keep the editor visible in its own window.
 - **The computer slept.** The connection is usually still there. If the browser put the tab away meanwhile, bring it to the front: it connects again by itself as long as your AI tool is running.
@@ -136,6 +136,6 @@ npm run build -w packshot-mcp
 npx vitest run packages/mcp
 ```
 
-Build again after every change to `packages/core`, because the bundle holds a copy of it, and restart the AI tool.
+Build again after every change to `packages/core`, because the bundle holds a copy of it, and restart the AI tool. The editor on the website does not have your change: start your own with `npm run dev` and name it in `PACKSHOT_EDITOR`, see [Set up](#set-up).
 
 Commands live in `packages/core/src/commands` as pure functions on the project. A new one becomes a tool by joining the list in `packages/core/src/commands.ts`. The build bundles all dependencies, so the published package installs nothing else.

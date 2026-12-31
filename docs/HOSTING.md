@@ -9,7 +9,9 @@ The workflow in `.github/workflows/pages.yml` works for a fork with any name.
 1. In the settings of your repository, under Pages, choose **GitHub Actions** as the source.
 2. Under Actions, open **Deploy to GitHub Pages** and choose **Run workflow**.
 
-It only runs by hand. If every push to `main` should go live, add a repository variable named `PUBLISH_MAIN` with the value `true`.
+Everything published under the same `github.io` name is one place to the browser, so a page of another project there can read what the editor has stored. Publish only code you trust under it, or give Packshot a domain of its own.
+
+The workflow only runs by hand. If every push to `main` should go live, add a repository variable named `PUBLISH_MAIN` with the value `true`.
 
 ## Other hosts
 
@@ -36,6 +38,7 @@ This repository names its own website, <https://michaell14.github.io/packshot/>.
 | `packages/core/src/links.ts` | `studio` is the address of the website, with a slash at the end. `repository` is where your code is. With it the website and the editor link to the source, the guide and the place to report problems |
 | `apps/extension/shared.js` | `web` is the address of the editor, which is `studio` with `editor/` behind it |
 | `packages/mcp/README.md` | The default of `PACKSHOT_EDITOR`, which is the address of the editor |
+| `README.md`, `CONTRIBUTING.md`, `docs/GUIDE.md` and the READMEs of the server and the extension | They name the website and the repository in their text. Search for `michaell14` in any case, because no test looks at it |
 | `package.json` and `packages/mcp/package.json` | `repository` as npm writes it: `{ "type": "git", "url": "git+https://your.repository.git" }` |
 
 If `studio` and `web` are empty, everything keeps to the editor that `npm run dev` starts. `npm test` fails as long as the files do not agree. Build the MCP server and load the extension again afterwards.

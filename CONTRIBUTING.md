@@ -129,7 +129,7 @@ See [Add something](docs/ARCHITECTURE.md#add-something) in the architecture note
 - Everything visible lives in the project document. New fields need a default, so old projects keep opening.
 - Materials in the scene come from `MaterialKit`, or lens blur will skip them.
 - Third-party assets must be CC0 or similarly free, and listed in [docs/CREDITS.md](docs/CREDITS.md).
-- Public addresses and the npm name are written in `packages/core/src/links.ts` and nowhere else in code.
+- Public addresses and the npm name are written in `packages/core/src/links.ts`. The few files that cannot import them are compared by a test.
 - Comments say why. Words in the interface are short, plain and in sentence case.
 - No new dependency without a reason in the pull request. What the first picture needs is loaded first, everything else later.
 

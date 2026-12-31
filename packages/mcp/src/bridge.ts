@@ -213,7 +213,7 @@ export class EditorBridge {
       return `The person disconnected the editor, or connected it to another AI tool. Ask whether you should go on. If so, they can open this link and allow the connection: ${this.link}`
     const open = `Ask the person to open this link in their browser and choose Allow: ${this.link}`
     return this.mismatch
-      ? `The editor they opened is of another version than this server, so the two cannot work together. Ask the person to reload that page. If it still does not connect, ${LINKS.mcp} is the older one: they update it, or build it again, and restart this AI tool. ${open}`
+      ? `The editor they opened is of another version than this server, so the two cannot work together. Ask the person to reload that page. If it still does not connect, ${LINKS.mcp} is the older one: they update it, or build it again from the newest copy of the repository, and restart this AI tool. ${open}`
       : open
   }
 

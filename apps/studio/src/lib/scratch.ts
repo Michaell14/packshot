@@ -4,7 +4,8 @@
  * to itself. Where it has no such place, everything stays in memory.
  */
 
-const FOLDER = 'scratch'
+/** Other apps at the same address share this place, and what is in this folder is thrown away. */
+const FOLDER = 'packshot-scratch'
 
 /** The part of the file system API that some browsers have and TypeScript describes only in parts. */
 type Folder = FileSystemDirectoryHandle & { keys(): AsyncIterable<string> }

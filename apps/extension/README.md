@@ -7,7 +7,8 @@ Plain JavaScript, no build step.
 
 1. Open `chrome://extensions` in Chrome, Edge, Brave or Arc (version 116 or later).
 2. Turn on **Developer mode**.
-3. Choose **Load unpacked** and pick this folder, `apps/extension`.
+3. Choose **Load unpacked** and pick this folder, `apps/extension`, in your copy of the repository. The ZIP file from the
+   **Code** button on GitHub will do.
 4. Pin Packshot to the toolbar. `Alt+Shift+K` opens it too, and `chrome://extensions/shortcuts` sets another key.
 
 It is not on the Chrome Web Store yet, so Chrome does not update it. After a change to this folder, press the reload

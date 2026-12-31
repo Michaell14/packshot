@@ -13,6 +13,7 @@ const current = await editorUrl()
 const known = Object.keys(EDITORS).find((key) => EDITORS[key] === current)
 form.editor.value = known ?? 'other'
 document.getElementById('web').hidden = !EDITORS.web
+for (const input of form.editor) if (EDITORS[input.value]) input.parentElement.querySelector('small').textContent = EDITORS[input.value]
 if (!known) other.value = current
 show()
 form.onchange = show
