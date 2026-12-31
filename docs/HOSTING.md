@@ -29,7 +29,7 @@ To use an AI tool with your own copy, tell the MCP server where it is: `PACKSHOT
 
 ## Your own address
 
-Until a copy knows its address, a link to it shows no picture where somebody shares it, and the browser extension and the AI tools open the editor on your own computer. If the address is yours to keep, write it down before you build:
+This repository names its own website, <https://michaell14.github.io/packshot/>. In a copy at another address, a link that somebody shares shows that one, and the browser extension and the AI tools open its editor. If you have an address to keep, write it down before you build:
 
 | File | |
 | --- | --- |
@@ -38,7 +38,7 @@ Until a copy knows its address, a link to it shows no picture where somebody sha
 | `packages/mcp/README.md` | The default of `PACKSHOT_EDITOR`, which is the address of the editor |
 | `package.json` and `packages/mcp/package.json` | `repository` as npm writes it: `{ "type": "git", "url": "git+https://your.repository.git" }` |
 
-`npm test` fails as long as they do not agree. Build the MCP server and load the extension again afterwards.
+If `studio` and `web` are empty, everything keeps to the editor that `npm run dev` starts. `npm test` fails as long as the files do not agree. Build the MCP server and load the extension again afterwards.
 
 ## A copy without the internet
 

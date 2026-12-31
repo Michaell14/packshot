@@ -2,10 +2,10 @@
 
 /**
  * Where captures can go. `web` is `LINKS.studio` from packages/core/src/links.ts
- * with `editor/` added, and empty until the website has an address.
+ * with `editor/` added. Empty if the website has no address.
  */
 export const EDITORS = {
-  web: '',
+  web: 'https://michaell14.github.io/packshot/editor/',
   /** Where `npm run dev` runs, spelled the same way. The browser keeps the projects of localhost apart from these. */
   local: 'http://127.0.0.1:5173/editor/',
 }

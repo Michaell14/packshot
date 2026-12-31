@@ -13,11 +13,10 @@ Plain JavaScript, no build step.
 It is not on the Chrome Web Store yet, so Chrome does not update it. After a change to this folder, press the reload
 arrow on its card in `chrome://extensions`.
 
-The extension hands captures to Packshot at `http://127.0.0.1:5173/editor/`, which `npm run dev` starts. To use another
-copy, open **Settings** in the popup and enter its address. Chrome asks for access to that one address the first time.
-If you choose Deny, the captures stay in the popup. Press **Open in Packshot** again and choose Allow, or press **Save**
-and drop the files on the editor.
-Once the website has an address of its own, it becomes the default.
+The extension hands captures to Packshot at <https://michaell14.github.io/packshot/editor/>. If you use another copy,
+open **Settings** in the popup. **This computer** is the one that `npm run dev` starts, and any other address can be
+entered there. Chrome asks for access to that one address the first time. If you choose Deny, the captures stay in the
+popup. Press **Open in Packshot** again and choose Allow, or press **Save** and drop the files on the editor.
 
 The browser keeps projects by address. If you work at `http://localhost:5173/editor/`, enter exactly that under
 **Settings**, or captures open beside your projects instead of among them.

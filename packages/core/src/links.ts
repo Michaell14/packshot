@@ -3,10 +3,10 @@
  *
  * `studio` is trusted: pairing links open there, the MCP server accepts
  * connections from its origin and the browser extension hands captures to it.
- * It therefore stays empty until the site is published at an address this
- * project controls, and everything keeps to the local editor until then. Give
- * it a trailing slash. The extension has no build step and repeats it in
- * `apps/extension/shared.js`, which a test keeps in step.
+ * So it must be an address that this project controls, with a slash at the
+ * end. If it is empty, everything keeps to the editor on this computer. The
+ * extension has no build step and repeats it in `apps/extension/shared.js`,
+ * which a test keeps in step.
  */
 export const LINKS = {
   /**
@@ -17,7 +17,7 @@ export const LINKS = {
    * as well, which the same test keeps in step.
    */
   repository: 'https://github.com/Michaell14/packshot',
-  studio: '',
+  studio: 'https://michaell14.github.io/packshot/',
   /** Name of the MCP server on npm. */
   mcp: 'packshot-mcp',
   /**

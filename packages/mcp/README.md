@@ -42,22 +42,22 @@ In Claude Desktop, Settings, Developer, Edit Config opens that file. Newer versi
 
 On Windows, write every `\` in a path twice: `C:\\packshot\\packages\\mcp\\dist\\index.js`. If the app cannot find `node`, write the full path to it, which `which node` prints, or `where node` on Windows.
 
-Now start the editor with `npm run dev` in your copy, and ask your AI tool for something, such as "Put this screenshot on an iPhone and light it like a product photo." It answers with a link. Open it, choose Allow, and leave the tab open. If the editor is open in another tab already, the link offers to use the project in that one.
+Now ask your AI tool for something, such as "Put this screenshot on an iPhone and light it like a product photo." It answers with a link to the editor at <https://michaell14.github.io/packshot/editor/>. Open it, choose Allow, and leave the tab open. If the editor is open in another tab already, the link offers to use the project in that one.
 
-**Another port.** If 5173 is taken, `npm run dev` picks the next one and prints it. Tell the server, with `/editor/` at the end. In Claude Code, take the first entry out before you add the new one:
+**Another editor.** If you use the one of your own copy, tell the server its address. `npm run dev` prints it, without the `/editor/` that belongs at the end. In Claude Code, take the first entry out before you add the new one:
 
 ```sh
 claude mcp remove --scope user packshot
-claude mcp add --scope user packshot -e PACKSHOT_EDITOR=http://127.0.0.1:5174/editor/ -- node /path/to/packshot/packages/mcp/dist/index.js
+claude mcp add --scope user packshot -e PACKSHOT_EDITOR=http://127.0.0.1:5173/editor/ -- node /path/to/packshot/packages/mcp/dist/index.js
 ```
 
 In the JSON of the other clients, this goes next to `args`:
 
 ```json
-"env": { "PACKSHOT_EDITOR": "http://127.0.0.1:5174/editor/" }
+"env": { "PACKSHOT_EDITOR": "http://127.0.0.1:5173/editor/" }
 ```
 
-**Connect AI** in the editor shows both with the right address filled in.
+**Connect AI** in that editor shows both with the right address filled in.
 
 Once the package is published, `npx packshot-mcp` takes the place of `node` and the path, and there is nothing to build. `mcpPublished` in `packages/core/src/links.ts` then turns the snippets under Connect AI in the editor, and the ones on the website, into that. A copy of the editor at another address adds the `PACKSHOT_EDITOR` it needs.
 
@@ -95,7 +95,7 @@ Environment variables, all optional.
 
 | Name | Default | |
 | --- | --- | --- |
-| `PACKSHOT_EDITOR` | `http://127.0.0.1:5173/editor/` | Editor that links point to. Its origin may connect. |
+| `PACKSHOT_EDITOR` | `https://michaell14.github.io/packshot/editor/` | Editor that links point to. Its origin may connect. |
 | `PACKSHOT_ORIGINS` | none | More origins that may connect, separated by commas. |
 | `PACKSHOT_DIR` | the working directory | Where relative paths start and exports go. It has to exist. Downloads when a desktop app starts the server without a useful directory. |
 | `PACKSHOT_PORT` | `7421` | First port to try. Several servers can run at once, each takes the next free one. |
@@ -119,7 +119,7 @@ Previews are sent to the AI model you use, like any image you attach to a conver
 ## When it does not connect
 
 - **The editor says that the link is from before.** Each start of your AI tool makes a new code. Ask it for a new link.
-- **The link opens another program, or nothing.** The editor is on another port than the server thinks. See [Set up](#set-up).
+- **The link opens another editor than yours.** It goes to the website unless you name yours. See [Set up](#set-up).
 - **Your editor is at another address.** The server only lets pages from this computer and from `PACKSHOT_EDITOR` in. Set that, or add the address to `PACKSHOT_ORIGINS`.
 - **The editor speaks of different versions.** Reload its page. If that does not help, update this server, or build it again, and restart your AI tool.
 - **The browser asks about your local network.** Allow it. The editor needs it to reach the server on your computer.

@@ -11,7 +11,7 @@ Packshot is a free, open source 3D studio in your browser. It puts a screenshot 
 - **It runs on your computer.** No account, no upload, no watermark, and an [MIT licence](LICENSE).
 - **An AI tool can direct it.** Claude Code, Claude Desktop and Cursor work in the editor you have open and can see the pictures they make.
 
-[Start](#start) · [What it does](#what-it-does) · [Claude and Cursor](#use-it-with-claude-code-claude-desktop-and-cursor) · [Chrome extension](#the-chrome-extension) · [Guide](docs/GUIDE.md) · [Limits](#limits)
+**[Open the studio](https://michaell14.github.io/packshot/editor/)** · [Website](https://michaell14.github.io/packshot/) · [Start](#start) · [What it does](#what-it-does) · [Claude and Cursor](#use-it-with-claude-code-claude-desktop-and-cursor) · [Chrome extension](#the-chrome-extension) · [Guide](docs/GUIDE.md) · [Limits](#limits)
 
 ## One screenshot, three pictures
 
@@ -78,7 +78,9 @@ Your files stay on your computer, because Packshot has no server to send them to
 
 ## Start
 
-There is no hosted version yet, so Packshot runs from a copy of this repository. You need [Node](https://nodejs.org) 22.12 or later, and Chrome, Edge or Firefox.
+Open <https://michaell14.github.io/packshot/editor/> in Chrome, Edge or Firefox and drop a screenshot on the picture. There is nothing to install, and your files stay on your computer. The [guide](docs/GUIDE.md) goes on from there.
+
+To run your own copy, or to change something in it, you need [Node](https://nodejs.org) 22.12 or later:
 
 ```bash
 git clone https://github.com/Michaell14/packshot.git
@@ -89,15 +91,18 @@ npm run dev
 
 Without git, the **Code** button at the top of the repository has a ZIP file. The last two lines go into the folder it unpacks to.
 
-Open <http://127.0.0.1:5173/editor/> and drop a screenshot on the picture. The [guide](docs/GUIDE.md) goes on from there. To put Packshot on a server of your own, see [docs/HOSTING.md](docs/HOSTING.md).
+It opens at <http://127.0.0.1:5173/editor/>. The browser keeps your projects by address, so those of the website are not there. To put Packshot on a server of your own, see [docs/HOSTING.md](docs/HOSTING.md).
 
 ## Use it with Claude Code, Claude Desktop and Cursor
 
 An AI tool can direct the editor while you watch: pick a device, set the light, look at the result, export. It works through a small [MCP](https://modelcontextprotocol.io) server on your computer, and every change it makes is one undo step for you.
 
-Leave `npm run dev` running. In a second terminal, in the same folder, build the server once:
+Build the server once, from a copy of this repository. It needs [Node](https://nodejs.org) 22.12 or later:
 
 ```bash
+git clone https://github.com/Michaell14/packshot.git
+cd packshot
+npm install
 npm run build -w packshot-mcp
 ```
 
@@ -124,7 +129,7 @@ In a new session, ask for something:
 
 > Put screenshot.png on an iPhone and light it like a product photo.
 
-The tool answers with a link. Open it and choose **Allow**. Files are looked for, and saved, in the folder where Claude Code was started, or in Downloads if a desktop app gives no folder. The [server's README](packages/mcp/README.md) lists its tools and settings, and what it refuses to do.
+The tool answers with a link to the editor. Open it and choose **Allow**. Your browser may ask whether the page can reach your local network, which is where the server is. Files are looked for, and saved, in the folder where Claude Code was started, or in Downloads if a desktop app gives no folder. The [server's README](packages/mcp/README.md) lists its tools and settings, and what it refuses to do.
 
 ## The Chrome extension
 

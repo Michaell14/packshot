@@ -1,6 +1,6 @@
 # Guide
 
-How to get from a screenshot to a finished picture or film, one task at a time. Start the editor with `npm run dev` and open <http://127.0.0.1:5173/editor/>.
+How to get from a screenshot to a finished picture or film, one task at a time. The editor is at <https://michaell14.github.io/packshot/editor/>. If you run your own copy, start it with `npm run dev` and open <http://127.0.0.1:5173/editor/>.
 
 - [Your first picture](#your-first-picture)
 - [Compose the picture](#compose-the-picture)
@@ -201,7 +201,7 @@ That also means:
 - **Another browser or computer does not have them.** Choose **Save file** in the main menu to get a `.packshot` file with everything in it, and **Open file** on the other side.
 - **Clearing the site data of the browser deletes them.** Save a file of whatever you want to keep.
 - **Safari deletes them after a week** in which you have not opened Packshot. In Safari, save a file each time you are done.
-- **The address counts.** `http://127.0.0.1:5173` and `http://localhost:5173` are the same server, but two places to the browser, each with projects of its own. Stay with one. If another program uses port 5173, `npm run dev` takes the next free one, and that is a third place. `npm run dev -- --port 5180` lets you choose. The [server for AI tools](../packages/mcp/README.md#set-up) and the [browser extension](../apps/extension/README.md#install) look at 5173 until you tell them otherwise.
+- **The address counts.** The website and a copy on your own computer are two places to the browser, each with projects of its own. So are `http://127.0.0.1:5173` and `http://localhost:5173`, although they are the same server. Stay with one. If another program uses port 5173, `npm run dev` takes the next free one, and that is another place again. `npm run dev -- --port 5180` lets you choose. The [server for AI tools](../packages/mcp/README.md#set-up) and the [browser extension](../apps/extension/README.md#install) open the website until you tell them otherwise.
 - **A project is open in one tab at a time.** A second tab gets a copy and tells you.
 - **When the browser runs out of space**, Packshot says so and offers **Save file**. Delete projects you no longer need to make room.
 
