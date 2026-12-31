@@ -1,0 +1,301 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Nightplan: an observatory console that keeps your eyes dark-adapted</title>
+<link rel="stylesheet" href="/fonts/@fontsource-variable/saira/standard.css">
+<link rel="stylesheet" href="/fonts/@fontsource-variable/azeret-mono/index.css">
+<link rel="stylesheet" href="/lib/base.css">
+<style>
+  :root { --bg: #0b0201; --hi: #ff5a38; --red: #f0381a; --mid: #bd2d15; --low: #5e1409; --line: #3f0f07; }
+  body { background: var(--bg); color: var(--red); font: 450 13px/17px 'Saira Variable', sans-serif; font-stretch: 92%; font-variant-numeric: tabular-nums; }
+  .mono { font-family: 'Azeret Mono Variable', monospace; letter-spacing: -.045em; }
+  header { position: absolute; left: 28px; right: 28px; top: 0; height: 88px; }
+  .lights { position: absolute; left: 0; top: 13px; display: flex; gap: 8px; }
+  .lights i { width: 12px; height: 12px; border-radius: 50%; background: var(--low); }
+  h1 { position: absolute; left: 0; top: 41px; font-size: 31px; line-height: 34px; font-weight: 620; font-stretch: 78%; color: var(--hi); letter-spacing: -.005em; }
+  h1 span { color: var(--mid); font-weight: 450; margin-left: 8px; }
+  .clocks { position: absolute; right: 0; top: 42px; display: flex; gap: 40px; }
+  .clocks p { color: var(--mid); display: flex; align-items: baseline; gap: 9px; font-size: 14px; }
+  .clocks b { font-weight: 420; font-size: 25px; line-height: 32px; color: var(--hi); letter-spacing: -.07em; }
+
+  svg text { font-family: 'Saira Variable'; font-stretch: 92%; fill: var(--mid); font-size: 12px; }
+  svg .m { font-family: 'Azeret Mono Variable'; font-size: 10.5px; letter-spacing: -.04em; }
+  #sky { position: absolute; left: 28px; top: 100px; }
+  #plot { position: absolute; left: 636px; top: 98px; }
+
+  .expo { position: absolute; left: 28px; top: 730px; width: 572px; height: 224px; border-top: 1px solid var(--line); }
+  .expo h2, .cond h2 { font-size: 13px; font-weight: 450; color: var(--mid); }
+  .expo .t { position: absolute; left: 0; top: 14px; }
+  .expo .big { font-size: 40px; line-height: 44px; font-weight: 620; font-stretch: 76%; color: var(--hi); margin-top: 1px; }
+  .expo .sec { position: absolute; left: 0; top: 98px; font-size: 30px; line-height: 34px; color: var(--hi); font-weight: 400; letter-spacing: -.075em; }
+  .expo .sec span { color: var(--mid); font-size: 15px; letter-spacing: -.04em; }
+  #frames { position: absolute; left: 0; top: 146px; }
+  #guide { position: absolute; right: 0; top: 16px; }
+
+  table { position: absolute; left: 636px; top: 412px; width: 848px; border-collapse: collapse; }
+  th { text-align: left; font-weight: 450; color: var(--mid); height: 27px; font-size: 12.5px; }
+  td { height: 37px; border-top: 1px solid var(--line); font-size: 14.5px; }
+  td.mono { font-size: 12.5px; }
+  td:last-child, th:last-child { text-align: right; padding-right: 10px; }
+  td:first-child, th:first-child { padding-left: 10px; width: 62px; }
+  tr.done td { color: #9c2712; }
+  tr.on td { background: var(--red); color: #140302; border-color: var(--red); font-weight: 600; }
+  tr.on td.mono { font-weight: 520; }
+  td b { font-weight: 600; font-size: 15.5px; color: var(--hi); }
+  tr.done b { color: #9c2712; } tr.on b { color: #140302; font-weight: 720; }
+
+  .cond { position: absolute; left: 636px; top: 746px; width: 848px; display: grid; grid-template-columns: repeat(4, 1fr); }
+  .cond > div { border-left: 1px solid var(--line); padding: 0 0 0 16px; height: 208px; position: relative; }
+  .cond > div:first-child { border: 0; padding-left: 0; }
+  .cond b { display: block; font: 400 34px/40px 'Azeret Mono Variable'; letter-spacing: -.085em; color: var(--hi); margin-top: 4px; }
+  .cond b small { font: 450 15px 'Saira Variable'; letter-spacing: 0; color: var(--mid); margin-left: 5px; }
+  .cond svg { position: absolute; bottom: 0; }
+</style>
+<body>
+  <header>
+    <div class="lights"><i></i><i></i><i></i></div>
+    <h1>Cerro Lanza 2.2 m <span>Night of 17 June</span></h1>
+    <div class="clocks"><p>Local<b class="mono">23:47:12</b></p><p>Sidereal<b class="mono" id="lst"></b></p><p>Dark until<b class="mono" id="dark"></b></p></div>
+  </header>
+  <svg id="sky" width="572" height="612"></svg>
+  <svg id="plot" width="848" height="296"></svg>
+  <section class="expo">
+    <div class="t"><h2>Exposing since 23:36</h2><p class="big">NGC 6302</p><p>Hα, 6563 Å, frame 2 of 8</p></div>
+    <p class="sec mono">62 <span>of 600 s</span></p>
+    <svg id="frames" width="330" height="70"></svg>
+    <svg id="guide" width="206" height="208"></svg>
+  </section>
+  <table><thead><tr><th>Start</th><th>Target</th><th>Programme</th><th>Filter</th><th>Frames</th><th>Airmass</th><th>Needs seeing</th><th>State</th></tr></thead><tbody id="queue"></tbody></table>
+  <section class="cond" id="cond"></section>
+</body>
+<script type="module">
+  import { clamp, createNoise, mix, random } from '/lib/noise.js'
+
+  const $ = (id) => document.getElementById(id)
+  const RAD = Math.PI / 180
+  const LAT = -29.7 * RAD
+  const LON = -70.4
+  const NOW = 23 + 47.2 / 60
+  // Local time is UTC-4. Hours run on past midnight: 25 is 01:00.
+  const sidereal = (h) => {
+    const days = 2461208.5 - 2451545 + (h + 4) / 24
+    return (((18.697374558 + 24.06570982441908 * days + LON / 15) % 24) + 24) % 24
+  }
+  const altaz = (ra, dec, h) => {
+    const H = (sidereal(h) - ra) * 15 * RAD
+    const d = dec * RAD
+    const alt = Math.asin(Math.sin(LAT) * Math.sin(d) + Math.cos(LAT) * Math.cos(d) * Math.cos(H))
+    const az = Math.atan2(-Math.cos(d) * Math.sin(H), Math.sin(d) * Math.cos(LAT) - Math.cos(d) * Math.cos(H) * Math.sin(LAT))
+    return [alt / RAD, az / RAD]
+  }
+  const sun = (h) => altaz(5.76, 23.4, h)[0]
+  const hm = (h) => `${String(Math.floor(h) % 24).padStart(2, '0')}:${String(Math.floor((h % 1) * 60)).padStart(2, '0')}`
+  const cross = (level, from, to) => {
+    for (let h = from; h < to; h += 1 / 120) if ((sun(h) - level) * (sun(h + 1 / 120) - level) <= 0) return h
+  }
+  const DAWN = cross(-18, 27, 32)
+  const st = sidereal(NOW)
+  $('lst').textContent = `${String(Math.floor(st)).padStart(2, '0')}:${String(Math.floor((st % 1) * 60)).padStart(2, '0')}:${String(Math.floor((st * 60 % 1) * 60)).padStart(2, '0')}`
+  $('dark').textContent = hm(DAWN)
+
+  const QUEUE = [
+    { name: 'NGC 4755', ra: 12.894, dec: -60.36, from: 19.25, to: 20.1, who: 'Cluster ages', filter: 'B, V, I', frames: '18 × 60 s', need: '1.2″' },
+    { name: 'Omega Centauri', ra: 13.447, dec: -47.48, from: 20.18, to: 21.4, who: 'Variables', filter: 'V', frames: '40 × 90 s', need: '0.9″' },
+    { name: 'NGC 5128', ra: 13.424, dec: -43.02, from: 21.5, to: 23.45, who: 'Dust lanes', filter: 'R, Hα', frames: '12 × 540 s', need: '0.8″' },
+    { name: 'NGC 6302', ra: 17.229, dec: -37.1, from: 23.6, to: 25.1, who: 'Nebula knots', filter: 'Hα', frames: '8 × 600 s', need: '0.7″', on: true },
+    { name: 'NGC 6752', ra: 19.182, dec: -59.98, from: 25.2, to: 26.6, who: 'Variables', filter: 'V, I', frames: '50 × 90 s', need: '0.9″' },
+    { name: 'NGC 7293', ra: 22.494, dec: -20.84, from: 26.7, to: 28.5, who: 'Nebula knots', filter: 'O III', frames: '10 × 600 s', need: '1.0″' },
+    { name: 'NGC 253', ra: 0.793, dec: -25.29, from: 28.6, to: 29.8, who: 'Halo survey', filter: 'R', frames: '7 × 540 s', need: '1.1″' },
+  ]
+
+  /* ------------------------------------------------------------------- sky */
+
+  const CX = 286
+  const CY = 306
+  const R = 268
+  // Zenith in the middle, north up, east to the left as when lying on your back.
+  const sky = (alt, az) => {
+    const r = ((90 - alt) / 90) * R
+    return [CX - Math.sin(az * RAD) * r, CY - Math.cos(az * RAD) * r]
+  }
+  const place = (ra, dec, h = NOW) => {
+    const [alt, az] = altaz(ra, dec, h)
+    return alt > 0 ? sky(alt, az) : null
+  }
+  const STARS = {
+    scorpius: [[16.09, -19.8, 2.6], [16.005, -22.62, 2.3], [15.98, -26.11, 2.9], [16.353, -25.59, 2.9], [16.49, -26.43, 1], [16.598, -28.22, 2.8], [16.836, -34.29, 2.3], [16.864, -38.05, 3], [16.91, -42.36, 3.6], [17.203, -43.24, 3.3], [17.622, -43, 1.9], [17.793, -40.13, 3], [17.708, -39.03, 2.4], [17.56, -37.1, 1.6]],
+    crux: [[12.443, -63.1, 0.8], [12.519, -57.11, 1.6], [12.795, -59.69, 1.3], [12.252, -58.75, 2.8]],
+    centaurus: [[14.66, -60.83, 0], [14.064, -60.37, 0.6], [13.665, -53.47, 2.3], [13.926, -47.29, 2.5], [14.592, -42.16, 2.3], [14.111, -36.37, 2.1], [12.692, -48.96, 2.2], [12.139, -50.72, 2.6]],
+    sagittarius: [[18.403, -34.38, 1.8], [18.35, -29.83, 2.7], [18.466, -25.42, 2.8], [18.761, -26.99, 3.2], [18.921, -26.3, 2], [19.116, -27.67, 3.3], [19.043, -29.88, 2.6], [18.097, -30.42, 3]],
+    corvus: [[12.263, -17.54, 2.6], [12.497, -16.52, 2.9], [12.573, -23.4, 2.6], [12.169, -22.62, 3]],
+    libra: [[15.283, -9.38, 2.6], [14.848, -16.04, 2.7], [15.067, -25.28, 3.2], [15.592, -14.79, 3.9]],
+    lone: [[13.42, -11.16, 1], [14.261, 19.18, -0.1], [17.582, 12.56, 2.1], [16.004, 27.0, 2.2], [15.578, 26.71, 2.2], [18.615, 38.78, 0], [19.846, 8.87, 0.8], [16.811, -69.03, 1.9], [11.818, 14.57, 2.1], [9.22, -69.72, 1.7], [20.427, -56.74, 1.9], [22.137, -46.96, 1.7], [17.173, -15.72, 2.4], [15.738, 6.43, 2.6], [14.698, -47.39, 2.3], [14.975, -43.13, 2.7]],
+  }
+  const LINES = { scorpius: [[0, 1], [1, 2], [1, 3], [3, 4], [4, 5], [5, 6], [6, 7], [7, 8], [8, 9], [9, 10], [10, 11], [11, 12], [12, 13]], crux: [[0, 1], [2, 3]], centaurus: [[0, 2], [1, 2], [2, 3], [3, 4], [3, 5], [2, 6], [6, 7]], sagittarius: [[7, 1], [7, 0], [0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 0], [6, 3], [3, 1]], corvus: [[0, 1], [1, 2], [2, 3], [3, 0]], libra: [[0, 1], [1, 2], [0, 3]] }
+
+  const next = random(2027)
+  const { fbm } = createNoise(9)
+  // Galactic latitude, to build the Milky Way out of faint stars.
+  const galactic = (ra, dec) => {
+    const [a, d, gp, gd] = [ra * 15 * RAD, dec * RAD, 192.86 * RAD, 27.13 * RAD]
+    const b = Math.asin(Math.sin(d) * Math.sin(gd) + Math.cos(d) * Math.cos(gd) * Math.cos(a - gp))
+    const l = 122.93 * RAD - Math.atan2(Math.cos(d) * Math.sin(a - gp), Math.sin(d) * Math.cos(gd) - Math.cos(d) * Math.sin(gd) * Math.cos(a - gp))
+    return [b / RAD, ((l / RAD) % 360 + 540) % 360 - 180]
+  }
+  let dust = ''
+  for (let i = 0; i < 150000; i++) {
+    const ra = next() * 24
+    const dec = Math.asin(next() * 2 - 1) / RAD
+    const p = place(ra, dec)
+    if (!p) continue
+    const [b, l] = galactic(ra, dec)
+    const cloud = 0.55 + 0.75 * fbm(l / 13, b / 9, 4)
+    const rift = 1 - 0.85 * Math.exp(-(((b - 1.5 * Math.sin(l / 14)) / 2.2) ** 2)) * (Math.abs(l) < 70 ? 1 : 0.35)
+    const width = 7 + 7 * Math.exp(-((l / 26) ** 2))
+    const chance = 0.012 + 0.82 * Math.exp(-((b / width) ** 2)) * cloud * rift * (0.4 + 0.6 * Math.exp(-((l / 75) ** 2)))
+    if (next() > chance) continue
+    const s = 0.32 + 0.75 * next() ** 5
+    dust += `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="${s.toFixed(2)}" opacity="${(0.34 + next() * 0.5).toFixed(2)}"/>`
+  }
+  let field = ''
+  for (let i = 0; i < 520; i++) {
+    const p = place(next() * 24, Math.asin(next() * 2 - 1) / RAD)
+    if (p) field += `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="${(0.55 + 0.9 * next() ** 4).toFixed(2)}"/>`
+  }
+  const stars = Object.values(STARS).flat().map(([ra, dec, m]) => [place(ra, dec), m]).filter(([p]) => p)
+    .map(([p, m]) => `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="${(3.5 - m * 0.62).toFixed(2)}"/>`).join('')
+  const figures = Object.entries(LINES).map(([k, pairs]) => pairs.map(([a, b]) => {
+    const [p, q] = [a, b].map((i) => place(STARS[k][i][0], STARS[k][i][1]))
+    return p && q ? `M${p}L${q}` : ''
+  }).join('')).join('')
+
+  let scale = ''
+  for (let d = 0; d < 360; d += 2) {
+    const len = d % 30 === 0 ? 10 : d % 10 === 0 ? 7 : 4
+    scale += `M${CX + Math.sin(d * RAD) * R} ${CY + Math.cos(d * RAD) * R}l${Math.sin(d * RAD) * len} ${Math.cos(d * RAD) * len}`
+  }
+  const trail = (q, from, to) => {
+    const pts = []
+    for (let h = from; h <= to; h += 0.05) {
+      const p = place(q.ra, q.dec, h)
+      if (p) pts.push(p.map((v) => v.toFixed(1)).join(' '))
+    }
+    return pts.length > 1 ? `M${pts.join('L')}` : ''
+  }
+  const LABEL = { 'NGC 4755': [12, 16], 'Omega Centauri': [12, 14], 'NGC 5128': [12, -8], 'NGC 6302': [30, -26], 'NGC 6752': [-14, 18], 'NGC 7293': [12, -8] }
+  const marks = QUEUE.map((q, i) => {
+    const p = place(q.ra, q.dec)
+    if (!p) return ''
+    const [x, y] = p
+    const [ox, oy] = LABEL[q.name]
+    const end = ox < 0 ? 'end' : 'start'
+    if (q.on)
+      return `<g stroke="#ff5a38" stroke-width="1.5" fill="none"><circle cx="${x}" cy="${y}" r="17"/><path d="M${x - 30} ${y}h22M${x + 8} ${y}h22M${x} ${y - 30}v22M${x} ${y + 8}v22"/></g>
+        <text x="${x + ox}" y="${y + oy}" style="fill:#ff5a38;font-size:16px;font-weight:650;paint-order:stroke;stroke:#150403;stroke-width:5px">${q.name}</text>`
+    const done = i < 3
+    return `<rect x="${x - 5}" y="${y - 5}" width="10" height="10" transform="rotate(45 ${x} ${y})" fill="${done ? '#0b0201' : '#f0381a'}" stroke="${done ? '#9c2712' : '#0b0201'}" stroke-width="1.5"/>
+      <text x="${x + ox}" y="${y + oy}" text-anchor="${end}" style="fill:${done ? '#bd2d15' : '#f0381a'};font-size:13px;font-weight:560;paint-order:stroke;stroke:#0b0201;stroke-width:4px">${q.name}</text>`
+  }).join('')
+  const pole = sky(-LAT / RAD, 180)
+  $('sky').innerHTML = `
+    <defs><radialGradient id="dome"><stop stop-color="#150403"/><stop offset=".8" stop-color="#1a0503"/><stop offset="1" stop-color="#2a0905"/></radialGradient><clipPath id="disc"><circle cx="${CX}" cy="${CY}" r="${R}"/></clipPath></defs>
+    <circle cx="${CX}" cy="${CY}" r="${R}" fill="url(#dome)"/>
+    <g fill="#ff4a26">${dust}</g><g fill="#d23218">${field}</g>
+    <path d="${figures}" stroke="#b02a13" stroke-width="1" fill="none"/>
+    <g fill="#ff8263">${stars}</g>
+    ${[30, 60].map((a) => `<circle cx="${CX}" cy="${CY}" r="${((90 - a) / 90) * R}" fill="none" stroke="#4d1108"/><text class="m" x="${CX + 4}" y="${CY - ((90 - a) / 90) * R - 4}">${a}°</text>`).join('')}
+    <circle cx="${CX}" cy="${CY}" r="${(70 / 90) * R}" fill="none" stroke="#f0381a" stroke-dasharray="1 5" stroke-linecap="round" stroke-width="1.6"/>
+    <path d="M${CX} ${CY - R}V${CY + R}M${CX - R} ${CY}H${CX + R}" stroke="#350c06"/>
+    <g fill="none" stroke-width="1.5">${QUEUE.map((q, i) => `<path d="${trail(q, q.from, q.to)}" stroke="${q.on ? '#ff5a38' : i < 3 ? '#9c2712' : '#f0381a'}" stroke-width="${q.on ? 4 : 3}" opacity="${q.on ? 1 : 0.75}"/>`).join('')}</g>
+    <path d="M${pole[0] - 6} ${pole[1]}h12M${pole[0]} ${pole[1] - 6}v12" stroke="#bd2d15"/><text x="${pole[0] + 9}" y="${pole[1] + 14}">Pole</text>
+    <circle cx="${CX}" cy="${CY}" r="${R}" fill="none" stroke="#bd2d15" stroke-width="1.5"/><path d="${scale}" stroke="#7d1c0d"/>
+    ${marks}
+    ${[['N', 0, -16], ['S', 0, 25], ['E', -20, 4], ['W', 20, 4]].map(([l, x, y], i) => `<text x="${CX + x + (i === 2 ? -R : i === 3 ? R : 0)}" y="${CY + y + (i === 0 ? -R : i === 1 ? R : 0)}" text-anchor="middle" style="fill:#ff5a38;font-size:15px;font-weight:650">${l}</text>`).join('')}
+    <text class="m" x="${CX + 4}" y="${CY - (70 / 90) * R - 5}" style="fill:#f0381a">20° limit</text>`
+
+  /* -------------------------------------------------------------- altitude */
+
+  const T0 = 17.5
+  const T1 = 32
+  const W = 848
+  const PH = 262
+  const px = (h) => ((h - T0) / (T1 - T0)) * W
+  const py = (alt) => PH - (alt / 90) * (PH - 10)
+  const curve = (q, from, to) => {
+    let d = ''
+    for (let h = from; h <= to + 1e-6; h += 0.04) d += `${d ? 'L' : 'M'}${px(h).toFixed(1)} ${py(altaz(q.ra, q.dec, h)[0]).toFixed(2)}`
+    return d
+  }
+  let dusk = ''
+  for (let x = 0; x < W; x += 2) {
+    const s = sun(T0 + (x / W) * (T1 - T0))
+    const a = clamp((s + 18) / 18)
+    if (a > 0) dusk += `<rect x="${x}" y="10" width="2.1" height="${PH - 10}" fill="#8f1f0d" opacity="${(a * 0.75).toFixed(3)}"/>`
+  }
+  const NAMEAT = { 'NGC 4755': [19.05, 14, 'middle'], 'Omega Centauri': [20.75, -9, 'middle'], 'NGC 5128': [22.5, 21, 'middle'], 'NGC 6302': [24.55, 26, 'middle'], 'NGC 6752': [25.9, 20, 'middle'], 'NGC 7293': [27.6, 20, 'middle'], 'NGC 253': [29.2, 21, 'middle'] }
+  $('plot').innerHTML = `
+    <defs><clipPath id="box"><rect y="10" width="${W}" height="${PH - 10}"/></clipPath></defs>
+    <rect y="10" width="${W}" height="${PH - 10}" fill="#140403"/>${dusk}
+    <rect y="${py(20)}" width="${W}" height="${PH - py(20)}" fill="#0b0201" opacity=".6"/>
+    ${[30, 60, 90].map((a) => `<path d="M0 ${py(a)}H${W}" stroke="#350c06"/><text class="m" x="6" y="${py(a) + 13}">${a}°</text>`).join('')}
+    <path d="M0 ${py(20)}H${W}" stroke="#bd2d15" stroke-dasharray="1 5" stroke-linecap="round" stroke-width="1.6"/>
+    ${Array.from({ length: 14 }, (_, i) => 18 + i).map((h) => `<path d="M${px(h)} ${PH}v6" stroke="#7d1c0d"/><text class="m" x="${px(h)}" y="${PH + 20}" text-anchor="middle">${String(h % 24).padStart(2, '0')}</text>`).join('')}
+    <g clip-path="url(#box)" fill="none">
+      ${QUEUE.map((q) => `<path d="${curve(q, T0, T1)}" stroke="#5e1409" stroke-width="1.2"/>`).join('')}
+      ${QUEUE.map((q, i) => `<path d="${curve(q, q.from, q.to)}" stroke="${q.on ? '#ff5a38' : i < 3 ? '#9c2712' : '#f0381a'}" stroke-width="${q.on ? 8 : 6}"/>`).join('')}</g>
+    ${QUEUE.map((q, i) => {
+      const [h, dy, anchor] = NAMEAT[q.name]
+      return `<text x="${px(h)}" y="${py(altaz(q.ra, q.dec, h)[0]) + dy}" text-anchor="${anchor}" style="fill:${q.on ? '#ff5a38' : i < 3 ? '#bd2d15' : '#f0381a'};font-weight:${q.on ? 650 : 540};font-size:13px;paint-order:stroke;stroke:#140403;stroke-width:4px">${q.name}</text>`
+    }).join('')}
+    <path d="M${px(NOW)} 4V${PH + 6}" stroke="#ff5a38" stroke-width="1.5"/><rect x="${px(NOW) - 24}" y="-8" width="48" height="19" rx="2" fill="#ff5a38"/><text class="m" x="${px(NOW)}" y="5.5" text-anchor="middle" style="fill:#140302;font-weight:600;font-size:12px">23:47</text>
+    <text x="${W}" y="2" text-anchor="end">Altitude</text>`
+
+  /* ----------------------------------------------------------------- queue */
+
+  const airmass = (q) => (1 / Math.sin(altaz(q.ra, q.dec, q.on ? NOW : (q.from + q.to) / 2)[0] * RAD)).toFixed(2)
+  const STATE = ['Done, 0.71″', 'Done, 0.74″', 'Done, 0.66″', 'Exposing', 'Next, slew 41 s', 'Waiting', 'Waiting']
+  $('queue').innerHTML = QUEUE.map((q, i) => `<tr class="${q.on ? 'on' : i < 3 ? 'done' : ''}"><td class="mono">${hm(q.from)}</td><td><b>${q.name}</b></td><td>${q.who}</td><td>${q.filter}</td><td class="mono">${q.frames}</td><td class="mono">${airmass(q)}</td><td class="mono">${q.need}</td><td>${STATE[i]}</td></tr>`).join('')
+
+  /* -------------------------------------------------------------- exposure */
+
+  $('frames').innerHTML = Array.from({ length: 8 }, (_, i) => {
+    const w = 37
+    const x = i * (w + 4)
+    const fill = i === 0 ? 1 : i === 1 ? 62 / 600 : 0
+    return `<rect x="${x}" width="${w}" height="26" fill="#2a0905"/><rect x="${x}" width="${w * fill}" height="26" fill="${i ? '#ff5a38' : '#bd2d15'}"/><text class="m" x="${x}" y="42">${hm(23.601 + i * 0.1695)}</text>`
+  }).join('')
+
+  const gauss = () => Math.sqrt(-2 * Math.log(next() + 1e-9)) * Math.cos(2 * Math.PI * next())
+  let dots = ''
+  let last = [0, 0]
+  for (let i = 0; i < 190; i++) {
+    const x = 103 + gauss() * 15 + 5 * Math.sin(i / 24)
+    const y = 91 + gauss() * 13
+    dots += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="1.5" opacity="${mix(0.16, 0.9, i / 190).toFixed(2)}"/>`
+    last = [x, y]
+  }
+  $('guide').innerHTML = `<g fill="none" stroke="#5e1409"><circle cx="103" cy="91" r="28"/><circle cx="103" cy="91" r="56"/><circle cx="103" cy="91" r="84" stroke="#bd2d15"/><path d="M103 0V182M12 91H194"/></g>
+    <g fill="#f0381a">${dots}</g><circle cx="${last[0]}" cy="${last[1]}" r="3.5" fill="#ff8a6a"/>
+    <text class="m" x="124" y="68">0.2″</text><text class="m" x="144" y="48">0.4″</text><text x="103" y="204" text-anchor="middle">Guiding, 0.11″ rms</text>`
+
+  /* ------------------------------------------------------------ conditions */
+
+  const { noise } = createNoise(31)
+  const spark = (f, lo, hi, limit) => {
+    const pts = Array.from({ length: 95 }, (_, i) => [i * 2, 96 - ((f(i / 94) - lo) / (hi - lo)) * 92])
+    return `<svg width="190" height="118"><path d="M0 98L${pts.map((p) => p.map((v) => v.toFixed(1)).join(' ')).join('L')}V98Z" fill="#2a0905"/><path d="M${pts.map((p) => p.map((v) => v.toFixed(1)).join(' ')).join('L')}" fill="none" stroke="#f0381a" stroke-width="1.5"/>
+      ${limit ? `<path d="M0 ${96 - ((limit - lo) / (hi - lo)) * 92}H188" stroke="#bd2d15" stroke-dasharray="1 5" stroke-linecap="round" stroke-width="1.6"/>` : ''}
+      <circle cx="188" cy="${pts.at(-1)[1]}" r="3.5" fill="#ff5a38"/><text class="m" x="0" y="114">18:00</text><text class="m" x="188" y="114" text-anchor="end">Now</text></svg>`
+  }
+  const wind = Array.from({ length: 16 }, (_, i) => 0.12 + 0.88 * Math.exp(-(((i - 1 + 16) % 16 > 8 ? ((i - 1 + 16) % 16) - 16 : (i - 1 + 16) % 16) ** 2) / 5) * (0.75 + 0.25 * noise(i * 2.3, 4)))
+  const petals = wind.map((v, i) => {
+    const a0 = (i * 22.5 - 9) * RAD
+    const a1 = (i * 22.5 + 9) * RAD
+    const r = 10 + v * 44
+    return `<path d="M${94 + Math.sin(a0) * 9} ${58 - Math.cos(a0) * 9}L${94 + Math.sin(a0) * r} ${58 - Math.cos(a0) * r}A${r} ${r} 0 0 1 ${94 + Math.sin(a1) * r} ${58 - Math.cos(a1) * r}L${94 + Math.sin(a1) * 9} ${58 - Math.cos(a1) * 9}Z" fill="${v > 0.7 ? '#ff5a38' : v > 0.3 ? '#bd2d15' : '#5e1409'}"/>`
+  }).join('')
+  $('cond').innerHTML = `
+    <div><h2>Seeing</h2><b>0.68<small>arcsec</small></b>${spark((u) => 0.68 + 0.34 * (1 - u) ** 2 + 0.11 * noise(u * 9, 1) * (1 - u) + 0.04 * noise(u * 40, 2) * (1 - u * 0.9), 0.4, 1.3, 1)}</div>
+    <div><h2>Wind, north-east</h2><b>6.2<small>m/s</small></b><svg width="190" height="118"><circle cx="94" cy="58" r="54" fill="none" stroke="#350c06"/><circle cx="94" cy="58" r="32" fill="none" stroke="#350c06"/>${petals}<text x="94" y="1" text-anchor="middle" style="font-size:11px">N</text></svg></div>
+    <div><h2>Humidity</h2><b>18<small>%</small></b>${spark((u) => 18 + 13 * (1 - u) + 5 * noise(u * 7, 5) * (1 - u) + 1.2 * noise(u * 30, 6) * (1 - u), 0, 60, 50)}</div>
+    <div><h2>Sky brightness</h2><b>21.9<small>mag/arcsec²</small></b>${spark((u) => 21.9 - 5.4 * Math.exp(-u * 13) - 0.35 * Math.exp(-(((u - 0.36) / 0.08) ** 2)) + 0.08 * noise(u * 30, 8) * (1 - u), 16, 22.6)}</div>`
+</script>

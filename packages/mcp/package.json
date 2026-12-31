@@ -1,0 +1,39 @@
+{
+  "name": "packshot-mcp",
+  "version": "0.1.0",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Michaell14/packshot.git",
+    "directory": "packages/mcp"
+  },
+  "type": "module",
+  "description": "MCP server that lets Claude, Cursor and other AI tools direct a Packshot project.",
+  "bin": {
+    "packshot-mcp": "./dist/index.js"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "scripts": {
+    "build": "node build.mjs",
+    "prepack": "node build.mjs"
+  },
+  "engines": {
+    "node": ">=20.19"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "screenshot",
+    "mockup",
+    "3d"
+  ],
+  "devDependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.3",
+    "@packshot/core": "^0.1.0",
+    "ws": "^8.23.4",
+    "zod": "^4.6.7"
+  }
+}

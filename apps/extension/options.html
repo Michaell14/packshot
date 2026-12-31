@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Packshot settings</title>
+    <link rel="stylesheet" href="ui.css" />
+    <link rel="stylesheet" href="options.css" />
+  </head>
+  <body>
+    <form id="form">
+      <h1>Where Packshot runs</h1>
+      <p class="quiet">Captures are only ever sent to this address.</p>
+      <label id="web"><input type="radio" name="editor" value="web" /> <span>Packshot website</span></label>
+      <label><input type="radio" name="editor" value="local" /> <span>This computer, port 5173</span></label>
+      <label><input type="radio" name="editor" value="other" /> <span>Another address</span></label>
+      <input id="other" type="url" aria-label="Editor address" placeholder="https://example.com/editor/" />
+      <div class="save">
+        <p id="status" role="status" class="quiet"></p>
+        <button class="solid">Save</button>
+      </div>
+    </form>
+    <script type="module" src="options.js"></script>
+  </body>
+</html>

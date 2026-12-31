@@ -1,0 +1,167 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Redline: a contract set by what each change would cost you</title>
+<link rel="stylesheet" href="/fonts/@fontsource-variable/source-serif-4/opsz.css">
+<link rel="stylesheet" href="/fonts/@fontsource-variable/source-serif-4/opsz-italic.css">
+<link rel="stylesheet" href="/lib/base.css">
+<style>
+  :root { --blue: #0a32ff; --soft: #6d6d6d; }
+  body { background: #fff; color: #000; font: 440 14px/18px 'Source Serif 4 Variable', serif; }
+  .lights { position: absolute; left: 20px; top: 20px; display: flex; gap: 8px; }
+  .lights i { width: 12px; height: 12px; border-radius: 50%; background: #d4d4d4; }
+  .top { position: absolute; left: 96px; right: 40px; top: 14px; height: 24px; display: flex; align-items: center; justify-content: space-between; font-size: 15px; }
+  .top b { font-weight: 640; }
+  .top span { color: var(--soft); }
+  .size { display: flex; align-items: center; gap: 16px; }
+
+  /* The unchanged text recedes, it does not disappear: every word stays where the reader expects it. */
+  article { position: absolute; width: 218.6px; font-size: 7.8px; line-height: 10.5px; color: #6a6a6a; font-weight: 420; }
+  article h3 { font-size: 7.8px; line-height: 10.5px; font-weight: 700; color: #000; margin-top: 10.5px; padding-left: 21px; position: relative; }
+  article h3:first-child { margin-top: 0; }
+  article h3 span { position: absolute; left: 0; }
+  article p { padding-left: 21px; position: relative; text-wrap: pretty; }
+  article p::before { content: attr(data-n); position: absolute; left: 0; color: #969696; }
+  article ins, .change ins { text-decoration: none; color: var(--blue); }
+  article ins { font-weight: 640; }
+  article del { color: #000; text-decoration-thickness: .8px; }
+  article u { color: var(--blue); text-decoration: none; }
+
+  .change { position: absolute; color: #000; }
+  .change p { font-weight: 480; }
+  .change del { color: #bdbdbd; text-decoration: none; }
+  .change footer { display: flex; font-size: 15px; line-height: 20px; align-items: baseline; }
+  .change footer em { color: var(--soft); font-style: normal; margin-left: 8px; }
+  .change button { height: 32px; padding: 0 15px; border: 1.2px solid #000; margin-left: 8px; font-weight: 600; }
+  .change .go { background: var(--blue); border-color: var(--blue); color: #fff; margin-left: 26px; }
+  .cut { position: absolute; background: #000; }
+</style>
+<body>
+  <div class="lights"><i></i><i></i><i></i></div>
+  <div class="top"><div><b>Lease of Unit 9, Tannery Yard</b>&ensp;<span>Theirs of 3 March against yours of 20 February</span></div><div class="size"><span>Seven changes, set in the size of what they cost you</span><svg id="pages" width="104" height="19"></svg></div></div>
+  <main id="lease" lang="en-GB"></main>
+</body>
+<script type="module">
+  /* Six columns share both margins. Clauses are written as they stand, with marks: [-old-], [+new+] and [=where a large one went=]. */
+  const [LEFT, STEP] = [40, 242.68]
+  const COLUMNS = [
+    { col: 0, y: 60, text: `
+# 1 Parties and premises
+1.1 Marrable Estates is the Landlord. Idris and Vale Ceramics is the Tenant. Where a party is more than one person, each of them is bound for the whole.
+1.2 The Premises are Unit 9 on the ground floor of Tannery Yard, shown edged in black on Plan A, with the loading bay and the two parking spaces numbered 14 and 15.
+1.3 The Premises include the inside surfaces of the walls, the doors, the windows and their frames, and the pipes and cables that serve only the Premises.
+1.4 The Tenant may cross the Yard on foot and with vehicles at all hours, together with everyone else the Landlord allows.` },
+    { col: 1, y: 60, text: `
+# 2 Term and deposit
+2.1 The Term is ten years from and including 1 April. It ends at midnight on 31 March, unless it ends sooner under clause 11.
+2.2 The Tenant has the use of the Premises from the day both parties have signed, to fit out, without paying rent before the Term begins.
+2.3 [=Set large beside.=] The Landlord keeps the deposit in a separate account and pays the interest to the Tenant every April.
+2.4 The Landlord may draw on the deposit for rent that is more than fourteen days late, after telling the Tenant in writing which rent and how much.` },
+    { col: 4, y: 262, text: `
+# 3 Rent
+3.1 The rent is £21,600 a year, paid in equal parts on the first working day of each month, without being asked for and without deduction.
+3.2 [=Set large above.=]
+3.3 On review the rent becomes what a willing tenant would pay for the Premises, empty and to let on the open market, for a term as long as the years that remain.
+3.4 No account is taken of work the Tenant has paid for, of the Tenant’s own trade, or of the goodwill the Tenant has built up in the Yard.
+3.5 If the parties cannot agree by the date of review, either may ask for a surveyor, who acts as an expert and not as an arbitrator.
+# 4 Shared costs
+4.1 The Tenant pays 8.5% of what it costs to light, sweep and clear the Yard of snow, and never more than £1,400 in a year.
+# 5 Repair
+5.1 The Tenant keeps the inside of the Premises clean and in the state recorded in the photographs attached as Schedule 2, fair wear excepted.
+5.2 The Tenant replaces cracked glass within a week and services the extraction in the glaze room twice a year.
+5.3 The Landlord keeps the foundations, the outer walls and the drains of the Yard in repair, and the lift in working order.
+5.4 [=Set large at the left.=]
+5.5 Whoever has the duty to repair starts within twenty working days of being told, or at once where water is coming in.
+5.6 Where a party does not start in time the other may do the work and send the bill, with two estimates.
+5.7 The Tenant is not asked to put right a defect that was there when the Term began.` },
+    { col: 5, y: 262, text: `
+5.8 On the last day of the Term the parties walk through the Premises together, with the photographs in hand, and write down what is left to do.
+# 6 Insurance
+6.1 The Landlord insures the building for the full cost of rebuilding it, against fire, flood, storm and escape of water, and shows the policy to the Tenant once a year.
+6.2 The Tenant refunds a fair share of the premium, being 8.5% while the Yard has eleven units, within a month of seeing the bill.
+6.3 If the Premises cannot be used because of an insured risk, the rent stops from that day until they can be used again, for up to three years.
+6.4 If they cannot be used after three years, either party may end this lease by writing to the other. No one then owes anyone rent.
+6.5 The Tenant insures its own stock, wheels, kilns and moulds, and people who visit the shop, for not less than [-£2 million-] [+£5 million+].
+# 7 Use
+7.1 The Tenant uses the Premises as a pottery with a shop, and for classes of up to twelve people.
+7.2 The shop may open from 8:00 to 20:00 on any day, and until 22:00 on the two evenings of the winter market.
+7.3 [=Set large below.=]
+7.4 The Tenant keeps clay and glaze out of the drains, and empties the settling tank before it is two thirds full.
+7.5 Deliveries by lorry come before 9:30. A van may load at any time if it leaves room for others to pass.
+7.6 The Tenant may hang one sign above the door, of up to two square metres, lit from outside.
+7.7 No one sleeps in the Premises. A person watching a kiln is not asleep.` },
+    { col: 0, y: 728, text: `
+# 8 Changes to the Premises
+8.1 The Tenant may put up shelves, sinks, light walls and wiring without asking, if a qualified person does the wiring.
+8.2 For anything that touches the structure the Tenant first asks for consent[-, which the Landlord may not unreasonably withhold-].
+8.3 At the end of the Term the Tenant takes out what it put in, if the Landlord asks for that at least six months before.
+# 9 Passing the lease on
+9.1 The Tenant may share the Premises with another maker as long as no tenancy is created, and tells the Landlord the name of that maker.
+9.2 The Tenant may transfer the whole lease to someone who can show two years of accounts and a reference from a landlord.` },
+    { col: 1, y: 728, text: `
+9.3 The Tenant may not let part of the Premises, other than a bench or a shelf in the shop by the week.
+# 10 If something goes wrong
+10.1 A party that has not kept to this lease has twenty working days to put it right after a letter that says what is wrong.
+10.2 Rent paid late carries interest at 2% above the base rate from the day it was due until the day it arrives.
+10.3 The Landlord may enter to look at the state of repair after two days’ notice, or at once in an emergency. Nobody opens a kiln that is still warm.` },
+    { col: 3.44, y: 728, text: `
+# 11 Ending early` },
+    { col: 5, y: 728, text: `
+11.2 Notice is given in writing and handed over, or sent by recorded post to the address on the first page. An email is a courtesy and not a notice.
+11.3 When this lease ends early the Landlord returns the deposit and any rent paid for days after the end, within ten working days.
+# 12 General
+12.1 This is the whole agreement. What was said before it was signed does not count, unless it is written here.
+12.2 A change to this lease is only good if both parties have signed it.
+12.3 If a court strikes out one clause the others stand.
+12.4 Disputes go first to a mediator chosen together. Each party pays half.
+12.5 The law of the place where the Yard stands applies.` },
+  ]
+  const CHANGES = [
+    { col: 2, y: 55, w: 226, size: 27, lead: 30, cut: 1.5, spacing: '-.022em', text: 'On signing the Tenant pays a deposit of [-three-] [+six+] months’ rent.', clause: '2.3', cost: 'Another £5,400 tied up', foot: 9 },
+    { col: 3, y: 51, w: 704, size: 77, lead: 74, cut: 3.5, spacing: '-.035em', text: 'Rent is reviewed every [-five years-] [+year+].', clause: '3.2', cost: 'About £14,400 over ten years, if rents rise 3% a year', foot: 15 },
+    { col: 0, y: 247, w: 940, size: 144, lead: 127, cut: 6, spacing: '-.047em', text: 'The [-Landlord-]<br>[+Tenant+] keeps the<br>roof in repair.', clause: '5.4', cost: 'About £38,000. The survey gives the roof six years.', foot: 40, acts: '<button class="go">Refuse</button><button>Offer half</button><button>Accept</button>' },
+    { col: 2, y: 721, w: 330, size: 44, lead: 47.5, cut: 2.5, spacing: '-.035em', text: '[-Kilns may run overnight.-] [+No kiln runs after 22:00.+]', clause: '7.3', cost: 'A stoneware firing takes 14 hours', foot: 12 },
+    { col: 3.44, y: 739, w: 340, size: 44, lead: 47.5, cut: 2.5, spacing: '-.035em', text: '[-Either party-] [+The Landlord+] may end this lease on three months’ notice.', clause: '11.1', cost: 'You would be held for ten years', foot: 10 },
+  ]
+  const mark = (t) => t.replace(/\[-(.+?)-\]/g, '<del>$1</del>').replace(/\[\+(.+?)\+\]/g, '<ins>$1</ins>').replace(/\[=(.+?)=\]/g, '<u>$1</u>')
+  const at = (col) => LEFT + col * STEP
+  const column = ({ col, y, text }) => `<article style="left:${at(col)}px;top:${y}px">${text.trim().split('\n').map((line) => {
+    const [, n, body] = line.match(/^(#|[\d.]+) (.*)$/)
+    return n === '#' ? `<h3>${body.replace(/^\d+/, '<span>$&</span>')}</h3>` : `<p data-n="${n}">${mark(body)}</p>`
+  }).join('')}</article>`
+  const change = ({ col, y, w, size, lead, spacing, text, clause, cost, foot, acts }) => `<section class="change" style="left:${at(col)}px;top:${y}px;width:${w}px"><p style="font-size:${size}px;line-height:${lead}px;letter-spacing:${spacing}">${mark(text)}</p>
+    <footer style="margin-top:${foot}px"><b>${clause}</b><em>${cost}</em>${acts ?? ''}</footer></section>`
+  const lease = document.getElementById('lease')
+  lease.innerHTML = COLUMNS.map(column).join('') + CHANGES.map(change).join('')
+  await Promise.all([document.fonts.load("480 144px 'Source Serif 4 Variable'"), document.fonts.ready])
+
+  const pen = document.createElement('canvas').getContext('2d')
+  document.querySelectorAll('.change').forEach((section, i) => {
+    const p = section.querySelector('p')
+    const { size, cut } = CHANGES[i]
+    // Large letters carry air on their left. Take it out, so that ink and not air stands on the margin.
+    pen.font = `480 ${size}px 'Source Serif 4 Variable'`
+    p.style.marginLeft = `${pen.measureText(p.textContent.trim()[0]).actualBoundingBoxLeft}px`
+    // A strike goes over the letters, line by line, and a hair past them on both sides.
+    for (const del of p.querySelectorAll('del')) {
+      const range = document.createRange()
+      range.selectNodeContents(del)
+      const base = section.getBoundingClientRect()
+      for (const r of range.getClientRects()) {
+        if (r.width < 4) continue
+        const bar = document.createElement('i')
+        bar.className = 'cut'
+        const top = Math.round((r.top + r.height * 0.565 - base.top - cut / 2) * 2) / 2
+        bar.style.cssText = `left:${r.left - base.left + size * 0.004}px;top:${top}px;width:${r.width + size * 0.04}px;height:${cut}px`
+        section.append(bar)
+      }
+    }
+  })
+
+  // Six pages with a mark for every change, as long as it is expensive.
+  const MARKS = [[[11, 4]], [[4, 7]], [[9, 10]], [[7, 2], [12.5, 5.5]], [[5, 2]], [[6, 6]]]
+  document.getElementById('pages').innerHTML = MARKS.map((marks, i) => {
+    const x = i * 18 + 0.5
+    const lines = Array.from({ length: 9 }, (_, k) => `<path d="M${x + 2} ${2.75 + k * 1.7}h${k === 8 ? 6 : 10}" stroke="#d0d0d0" stroke-width=".6"/>`).join('')
+    return `<rect x="${x}" y=".5" width="14" height="18" fill="#fff" stroke="#8c8c8c" stroke-width=".9"/>${lines}${marks.map(([y, long]) => `<rect x="${x + 2}" y="${y - 0.9}" width="${long}" height="1.8" fill="#0a32ff"/>`).join('')}`
+  }).join('')
+</script>

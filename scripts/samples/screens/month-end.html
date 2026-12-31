@@ -1,0 +1,157 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Tallow: a month that closes like a zip</title>
+<link rel="stylesheet" href="/fonts/@fontsource-variable/wix-madefor-display/index.css">
+<link rel="stylesheet" href="/lib/base.css">
+<style>
+  :root { --ink: #0b2417; --soft: #5d7267; --deep: #087a40; }
+  body { background: #fff; color: var(--ink); font: 460 15px/21px 'Wix Madefor Display Variable', sans-serif; }
+  .lights { position: absolute; left: 20px; top: 20px; display: flex; gap: 8px; }
+  .lights i { width: 12px; height: 12px; border-radius: 50%; background: #d5ddd8; }
+  .top { position: absolute; left: 96px; right: 40px; top: 15px; display: flex; justify-content: space-between; align-items: center; height: 22px; }
+  .top b { font-weight: 640; }
+  .top span { color: var(--soft); }
+  .top svg { display: inline-block; vertical-align: -1px; margin-left: 12px; }
+  h1 { position: absolute; left: 91px; top: 64px; font-size: 80px; line-height: 82px; font-weight: 560; letter-spacing: -.052em; white-space: nowrap; }
+  h1 + p { position: absolute; left: 96px; top: 237px; font-size: 21px; line-height: 28px; letter-spacing: -.008em; }
+  .cell { display: inline-block; text-align: center; }
+  .sum { position: absolute; left: 96px; top: 752px; width: 452px; }
+  .sum li { display: flex; justify-content: space-between; align-items: baseline; font-size: 19px; line-height: 52px; }
+  .sum output { font-size: 44px; font-weight: 540; }
+  .sum li:last-child { border-top: 2px solid var(--ink); margin-top: 6px; padding-top: 5px; }
+  .sum li:last-child output { color: var(--deep); }
+  .why { position: absolute; left: 1046px; width: 426px; top: 388px; font-size: 19px; line-height: 25px; }
+  .why li { display: grid; grid-template-columns: 38px 1fr auto; padding: 9px 0 10px; }
+  .why b { font-weight: 640; }
+  .why span { letter-spacing: -.008em; }
+  .why li:last-child { border-top: 2px solid var(--ink); margin-top: 6px; padding-top: 13px; }
+  .why li:last-child output { color: var(--deep); }
+  .why output { font-weight: 560; }
+  #zip { position: absolute; left: 0; top: 0; }
+  #zip text { font-family: 'Wix Madefor Display Variable'; }
+</style>
+<body>
+  <svg id="zip" width="1512" height="982"></svg>
+  <div class="lights"><i></i><i></i><i></i></div>
+  <div class="top"><div><b>Mbatha Joinery</b>&ensp;<span>November</span></div><div><span>Nine of thirteen clients closed</span><svg id="clients" width="164" height="11"></svg></div></div>
+  <h1>November is closed<br>up to the 14th</h1>
+  <p>On the 15th it catches. One bill is in your books twice.</p>
+  <ol class="sum" id="sum"></ol>
+  <ol class="why" id="why"></ol>
+</body>
+<script type="module">
+  import { clamp } from '/lib/noise.js'
+
+  /* The month: [day, amount, what the bank calls it, what the books call it]. Money in is positive. */
+  const MONTH = [
+    [1, -1450, 'TANNER ST ESTATES', 'Workshop rent'], [1, -186.4, 'KESTREL VAN LEASE', 'Van lease'], [2, 2400, 'ACHTERBERG M', 'Achterberg, dresser'], [2, -412.75, 'FEN TIMBER LTD', 'Ash and beech'], [2, -38.2, 'PUMP 4 RINGROAD', 'Diesel'],
+    [3, 860, 'SZYMANSKI R', 'Szymański, two chairs'], [3, -64.9, 'SCREWBOX ONLINE', 'Brass screws'], [3, -9.8, 'CITY PARKING', 'Parking'], [4, 3150, 'LARKFIELD SCHOOL', 'Larkfield, shelves'], [4, -1180, 'FEN TIMBER LTD', 'Oak, four packs'], [4, -52.3, 'GRIT AND SONS', 'Sanding belts'],
+    [5, -2310, 'WAGES BATCH 44', 'Wages, week 44'], [5, 420, 'LINDQVIST H', 'Lindqvist, coat rack'], [5, -41.1, 'PUMP 4 RINGROAD', 'Diesel'], [6, 275, 'CASH PAID IN', 'Shelf, sold in shop'],
+    [8, -96, 'CALDER TELECOM', 'Phone and broadband'], [8, 1980, 'CAFE ORRERY', 'Café Orrery, counter'], [8, -318.6, 'FEN TIMBER LTD', 'Pine for crates'], [9, 740, 'MBEKI D', 'Mbeki, bed slats'], [9, -27.45, 'SCREWBOX ONLINE', 'Wood glue'], [9, -640.2, 'FEN TIMBER LTD', 'Birch ply'],
+    [10, 5200, 'ST BRIDES HALL', 'St Bride’s, first half'], [10, -12.4, 'CITY PARKING', 'Parking'], [10, -148, 'EDGE SAW SERVICE', 'Saw sharpening'], [11, 365, 'CASTELLANOS P', 'Castellanos, stool'], [11, -44.6, 'PUMP 4 RINGROAD', 'Diesel'], [11, -83.15, 'NORTHOIL PAINTS', 'Oil and wax'],
+    [12, -2310, 'WAGES BATCH 45', 'Wages, week 45'], [12, 1240, 'YILMAZ A', 'Yilmaz, first part'], [12, -210, 'HAUL AWAY SKIPS', 'Skip for offcuts'], [13, 180, 'CASH PAID IN', 'Stool, sold in shop'],
+    [15, -54, 'BALTIC HINGE', 'Cabinet hinges'], [15, -54, null, 'Cabinet hinges'], [15, 910, 'ACHTERBERG M', 'Achterberg, last part'], [15, -505.35, 'FEN TIMBER LTD', 'Oak, two packs'], [15, 2650, 'LARKFIELD SCHOOL', 'Larkfield, benches'], [15, -73.8, 'BITS DIRECT', 'Router bits'], [15, -39.9, 'PUMP 4 RINGROAD', 'Diesel'], [15, -118, 'TALLOW BOOKS', 'Your fee, thank you'],
+    [16, 1425, 'HAKIMI T', 'Hakimi, bookcase'], [16, -960, 'FEN TIMBER LTD', 'Walnut, two packs'], [17, 330, 'OSEI J', 'Osei, mirror frame'], [17, -22.6, 'GRIT AND SONS', 'Dust masks'], [17, -14.2, 'CITY PARKING', 'Parking'], [18, 4100, 'ST BRIDES HALL', 'St Bride’s, last half'], [18, -274.5, 'GLASSWORKS CO', 'Glass, six panes'],
+    [19, -2310, 'WAGES BATCH 46', 'Wages, week 46'], [19, 590, 'CAFE ORRERY', 'Café Orrery, two stools'], [19, -46.75, 'PUMP 4 RINGROAD', 'Diesel'], [20, 145, 'CASH PAID IN', 'Boards, sold in shop'],
+    [22, 1870, 'NAKAMURA K', 'Nakamura, desk'], [22, -58.4, 'SCREWBOX ONLINE', 'Brass screws'], [22, 680, 'FONTAINE A', 'Fontaine, headboard'], [22, -388.9, 'FEN TIMBER LTD', 'Ash, one pack'], [22, -165, 'VAN AND CO INS', 'Van insurance'],
+    [23, 3420, 'LARKFIELD SCHOOL', 'Larkfield, last part'], [23, -31.3, 'SCREWBOX ONLINE', 'Wood glue'], [23, -224, 'TIDEWAY POWER', 'Electricity'], [24, 515, 'ERIKSEN M', 'Eriksen, shoe bench'], [24, -11, 'CITY PARKING', 'Parking'], [24, -720.45, 'FEN TIMBER LTD', 'Ash, three packs'],
+    [25, 2275, 'YILMAZ A', 'Yilmaz, the stairs'], [25, -1630, 'TAX OFFICE', 'Tax on wages'], [25, -42.8, 'PUMP 4 RINGROAD', 'Diesel'], [25, -88, 'TOWN HALL BINS', 'Bin collection'], [26, -2310, 'WAGES BATCH 47', 'Wages, week 47'], [26, 1090, 'PAPADAKIS G', 'Papadakis, toy chest'], [26, -67.25, 'GRIT AND SONS', 'Sanding belts'], [27, 210, 'CASH PAID IN', 'Boards, sold in shop'],
+    [29, 1760, 'HAKIMI T', 'Hakimi, bookcase two'], [29, -436.1, 'FEN TIMBER LTD', 'Beech, two packs'], [29, 940, 'SZYMANSKI R', 'Szymański, table'], [29, -40.3, 'PUMP 4 RINGROAD', 'Diesel'], [29, -129.6, 'SLIDE AND RAIL', 'Drawer runners'], [29, -18, 'ACCOUNT CHARGE', null],
+    [30, 2980, 'ST BRIDES HALL', 'St Bride’s, the doors'], [30, -57.7, 'PENCIL CASE', 'Pencils and tape'], [30, -390, 'PENSION FUND', 'Pension'], [30, 5.2, 'INTEREST', null],
+  ]
+  const OPENED = 26376.15
+  const sum = (list) => Math.round(list.reduce((t, e) => t + e[1] * 100, 0)) / 100
+  const bank = OPENED + sum(MONTH.filter((e) => e[2]))
+  const books = OPENED + sum(MONTH.filter((e) => e[3]))
+  const money = (v) => `${v < 0 ? '−' : ''}${Math.abs(v).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+  /** The face has no figures of one width, so every figure gets a cell of its own. */
+  const cells = (v, size) => [...money(v)].map((c) => `<span class="cell" style="width:${(size * (/\d/.test(c) ? 0.6 : c === '−' ? 0.56 : 0.25)).toFixed(2)}px">${c}</span>`).join('')
+
+  const agree = MONTH.filter((e) => e[2] && e[3]).length
+  document.getElementById('sum').innerHTML = [['The bank says', bank], ['Your books say', books], [`${agree} of ${MONTH.length} entries agree. Out by`, bank - books]].map(([what, v]) => `<li><span>${what}</span><output>${cells(v, 44)}</output></li>`).join('')
+  document.getElementById('why').innerHTML = [[15, 'Cabinet hinges, entered twice', 54], [29, 'Account charge, not booked', -18], [30, 'Interest, not booked', 5.2]].map(([day, what, v]) => `<li><b>${day}</b><span>${what}</span><output>${cells(v, 19)}</output></li>`).join('') + `<li><b></b><span>That explains all of it</span><output>${cells(bank - books, 19)}</output></li>`
+  document.getElementById('clients').innerHTML = Array.from({ length: 13 }, (_, i) => `<rect x="${i * 12.7 + 0.5}" y=".5" width="10" height="10" fill="${i < 9 ? '#0fb15b' : i === 9 ? '#d9f3e3' : '#fff'}" stroke="${i < 10 ? '#0fb15b' : '#bccac2'}"/>`).join('')
+
+  /* ------------------------------------------------------------------- zip */
+
+  const W = 1512
+  const PITCH = 18
+  const START = 40
+  const MIDDLE = 500
+  const TAPE = 184
+  const TOOTH = 13
+  // The slider stops where the 15th begins, in front of the bill that is there twice.
+  const CATCH = MONTH.findIndex((e) => !e[2]) - 1
+  const HEAD = START + CATCH * PITCH
+  const f = (v) => v.toFixed(2)
+  /** Half the opening behind the slider. Rows stay upright, so the type keeps one angle all the way. */
+  const gape = (x) => {
+    const u = clamp((x - HEAD) / (W - HEAD))
+    return 240 * (1 - (1 - u) ** 2.1)
+  }
+  const edge = (x, up) => MIDDLE + (up ? -gape(x) : gape(x))
+  const curve = (from, to, up, off) => {
+    const points = []
+    for (let x = from; x <= to; x += 6) points.push(`${f(x)} ${f(edge(x, up) + (up ? -off : off))}`)
+    points.push(`${f(to)} ${f(edge(to, up) + (up ? -off : off))}`)
+    return points
+  }
+  let s = ''
+  for (const up of [true, false]) {
+    const a = curve(START, W + 4, up, TOOTH - 4)
+    const b = curve(START, W + 4, up, TOOTH + TAPE)
+    s += `<path d="M${a.join('L')}L${b.reverse().join('L')}Z" fill="#dcf5e6"/>`
+    s += `<path d="M${curve(START, W + 4, up, TOOTH + TAPE - 5).join('L')}" fill="none" stroke="#7fcf9f" stroke-width="1.1" stroke-dasharray="6 3.5"/>`
+    s += `<path d="M${curve(START, W + 4, up, TOOTH - 1).join('L')}" fill="none" stroke="#7fcf9f" stroke-width="3"/>`
+  }
+  const tooth = (x, up, fill, extra = '') => {
+    // Two combs: the teeth of one side sit in the gaps of the other.
+    const cx = x + (up ? -PITCH / 4 : PITCH / 4)
+    const y = edge(x, up)
+    const [top, bottom] = up ? [y - TOOTH - 5, y + 7.5] : [y - 7.5, y + TOOTH + 5]
+    return `<rect x="${f(cx - 3.7)}" y="${f(top)}" width="7.4" height="${f(bottom - top)}" rx="2.6" fill="${fill}" ${extra}/>`
+  }
+  const rows = MONTH.length + 4
+  for (let i = 0; i < rows; i++) {
+    const x = START + (i + 0.5) * PITCH
+    const [day, amount, theirs, ours] = MONTH[i] ?? [null]
+    for (const up of [false, true]) {
+      const text = up ? theirs : ours
+      const inner = edge(x, up) + (up ? -TOOTH : TOOTH)
+      const outer = inner + (up ? -TAPE : TAPE)
+      if (day && MONTH[i - 1] && MONTH[i - 1][0] !== day) s += `<path d="M${f(x - PITCH / 2)} ${f(inner + (up ? -5 : 5))}V${f(outer)}" stroke="#fff" stroke-width="1.4"/>`
+      if (!day) {
+        if (x < W - 4) s += tooth(x, up, '#bfe6cd')
+        continue
+      }
+      const alone = !theirs || !ours
+      if (!text) {
+        s += tooth(x, up, '#fff', 'stroke="#0b2417" stroke-width="1.2" stroke-dasharray="2.4 2"')
+        continue
+      }
+      if (alone) s += `<rect x="${f(x - PITCH / 2)}" y="${f(Math.min(inner, outer))}" width="${PITCH}" height="${TAPE}" fill="#0b2417"/>`
+      s += tooth(x, up, alone ? '#0b2417' : up ? '#087a40' : '#17bd67')
+      const ink = alone ? '#fff' : '#0b2417'
+      const put = (y, anchor, size, weight, color, what) => `<text transform="translate(${f(x + 3.7)} ${f(y)}) rotate(-90)" text-anchor="${anchor}" font-size="${size}" font-weight="${weight}" fill="${color}">${what}</text>`
+      s += up ? put(inner - 11, 'start', 10.4, 640, ink, money(amount)) + put(inner - 65, 'start', 9, 520, alone ? '#fff' : '#2c5c43', text) : put(inner + 11, 'end', 10.4, 640, ink, money(amount)) + put(inner + 65, 'end', 10, 480, alone ? '#fff' : '#2c5c43', text)
+    }
+  }
+  // Days along both selvedges.
+  for (let day = 1; day <= 30; day++) {
+    const mine = MONTH.flatMap((e, i) => (e[0] === day ? [i] : []))
+    if (!mine.length) continue
+    const x = START + ((mine[0] + mine.at(-1)) / 2 + 0.5) * PITCH
+    for (const up of [true, false]) s += `<text x="${f(x)}" y="${f(edge(x, up) + (up ? -TOOTH - TAPE - 7 : TOOTH + TAPE + 16))}" text-anchor="middle" font-size="13" font-weight="640" fill="#0b2417">${day}</text>`
+  }
+
+  // The slider, stuck, with a bridge on its back. The pull hangs in the bridge and is the button.
+  const y = MIDDLE
+  const box = (x, w, h, r, extra) => `<rect x="${x}" y="${y - h / 2}" width="${w}" height="${h}" rx="${r}" ${extra}/>`
+  const [B, P] = [HEAD - 84, HEAD + 66]
+  const OUT = 'fill="#0b2417" stroke="#fff" stroke-width="5" stroke-linejoin="round" paint-order="stroke"'
+  s += `<path d="M${B + 9} ${y - 25}C${B + 34} ${y - 27} ${B + 44} ${y - 46} ${B + 68} ${y - 52}Q${B + 82} ${y - 55} ${B + 82} ${y - 41}V${y + 41}Q${B + 82} ${y + 55} ${B + 68} ${y + 52}C${B + 44} ${y + 46} ${B + 34} ${y + 27} ${B + 9} ${y + 25}Q${B} ${y + 24} ${B} ${y + 15}V${y - 15}Q${B} ${y - 24} ${B + 9} ${y - 25}Z" ${OUT}/>`
+  s += `<path d="M${B + 44} ${y - 13}H${P - 22}C${P - 6} ${y - 13} ${P - 8} ${y - 29} ${P + 12} ${y - 29}H${P + 280}q12 0 12 12v34q0 12 -12 12H${P + 12}C${P - 8} ${y + 29} ${P - 6} ${y + 13} ${P - 22} ${y + 13}H${B + 44}q-9 0 -9 -9v-8q0 -9 9 -9Z" ${OUT}/>`
+  s += box(B + 46, 34, 12, 6, 'fill="#dcf5e6"') + box(B + 14, 46, 13, 6.5, OUT)
+  s += `<text x="${P + 18}" y="${y + 6.6}" font-size="19" font-weight="600" letter-spacing="-.1" fill="#fff">Remove the second hinge bill</text>`
+  document.getElementById('zip').innerHTML = s
+</script>

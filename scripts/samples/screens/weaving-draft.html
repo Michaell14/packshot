@@ -1,0 +1,343 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Heddle: a blanket on the loom, pick by pick</title>
+<link rel="stylesheet" href="/fonts/@fontsource-variable/inter/index.css">
+<link rel="stylesheet" href="/fonts/@fontsource/redaction-50/index.css">
+<link rel="stylesheet" href="/fonts/@fontsource-variable/host-grotesk/index.css">
+<link rel="stylesheet" href="/lib/base.css">
+<script type="module" src="/lib/chrome.js"></script>
+<style>
+  :root { --mint: #c4dccd; --ink: #14312a; --soft: #4d7365; --madder: #b8321f; }
+  body { background: var(--mint); color: var(--ink); font: 460 19px/25px 'Host Grotesk Variable', sans-serif; font-variant-numeric: tabular-nums; }
+  header { position: absolute; left: 44px; right: 44px; top: 46px; }
+  h1 { font: 400 80px/80px 'Redaction 50', serif; letter-spacing: -.035em; }
+  header p { color: var(--soft); margin-top: 2px; }
+  .pick { position: absolute; right: 0; top: 0; text-align: right; }
+  .pick b { display: block; font: 400 80px/80px 'Redaction 50', serif; letter-spacing: 0; color: var(--madder); }
+  .pick p { margin-top: 2px; }
+  #draft { position: absolute; left: 0; top: 0; }
+  #cloth { position: absolute; left: 44px; }
+  footer { position: absolute; left: 0; right: 0; bottom: 0; height: 158px; background: var(--ink); color: #e6f1ea; }
+  footer ul { display: flex; padding: 22px 44px 0; gap: 26px; }
+  footer li { flex: 1; display: flex; gap: 14px; align-items: center; }
+  footer canvas { width: 78px; height: 84px; flex: none; }
+  footer b { display: block; font-weight: 640; font-size: 20px; }
+  footer span { color: #94b8a8; font-size: 17.5px; line-height: 23px; display: block; }
+
+  /* An 11-inch tablet: a narrower blanket on the same loom. */
+  @media (max-width: 900px) {
+    header { left: 35px; right: 35px; }
+    #cloth { left: 35px; }
+    footer ul { padding: 26px 35px 0; gap: 14px; }
+    footer li { gap: 11px; }
+    footer canvas { width: 60px; height: 65px; }
+    footer b { font-size: 18px; }
+    footer span { font-size: 15.5px; line-height: 20px; }
+  }
+</style>
+<body>
+  <status-bar time="15:20" date="Sun 8 Feb" battery=".64"></status-bar>
+  <header>
+    <h1>Snailtrail throw</h1>
+    <p>8 shafts, 10 treadles, 1,240 ends of 2/8 lambswool</p>
+    <div class="pick"><b id="pick"></b><p>of 1,860 picks</p></div>
+  </header>
+  <canvas id="cloth"></canvas>
+  <svg id="draft" width="1032" height="1218"></svg>
+  <footer><ul id="yarns"></ul></footer>
+  <home-bar width="268" style="color:#e6f1ea"></home-bar>
+</body>
+<script type="module">
+  import { clamp, createNoise, mix, random, smooth } from '/lib/noise.js'
+
+  const $ = (id) => document.getElementById(id)
+  const { noise } = createNoise(9)
+  const YARN = {
+    madder: [178, 44, 30], indigo: [30, 58, 104], weld: [222, 164, 36], natural: [238, 226, 200],
+  }
+
+  /* ----------------------------------------------------------- the draft */
+
+  const SMALL = innerWidth < 900
+  const ENDS = SMALL ? 59 : 77
+  const PICKS = SMALL ? 72 : 90
+  const FELL = 16 // rows above this are still bare warp
+  const NOW = 412
+  const pickOf = (row) => NOW + FELL - row
+  const mod = (a, n) => ((a % n) + n) % n
+  // Pointed draw, mirrored about the middle of each repeat, so the twill closes into diamonds.
+  const MIDDLE = SMALL ? 384 : 377
+  const fold = (x, period) => Math.abs(mod(x, period * 2) - period)
+  const shaftOf = (end) => fold(end - (ENDS - 1) / 2, 26) % 8
+  const treadleOf = (row) => fold(pickOf(row) - MIDDLE, 26) % 8
+  const RAISED = [0, 1, 2, 5]
+  const lifts = (treadle, shaft) => (treadle > 7 ? shaft % 2 === treadle % 2 : RAISED.includes(mod(shaft - treadle, 8)))
+  const T = Array.from({ length: ENDS }, (_, i) => shaftOf(i))
+  const R = Array.from({ length: PICKS }, (_, j) => treadleOf(j))
+  const up = (i, j) => lifts(R[j], T[i])
+  const warpYarn = (i) => { const e = Math.min(i, ENDS - 1 - i); return e < 6 ? 'indigo' : e < 9 ? 'weld' : 'natural' }
+  const weftYarn = (j) => { const p = fold(pickOf(j) - MIDDLE, 26); return p < 17 ? 'madder' : p < 20 ? 'weld' : 'indigo' }
+
+  /* ----------------------------------------------- the cloth, thread by thread */
+
+  const CELL = 10
+  const D = 2 * CELL
+  const W = ENDS * D
+  const H = PICKS * D
+  const tone = random(77)
+  const warpTone = Array.from({ length: ENDS }, () => 1 + (tone() - 0.5) * 0.1)
+  const weftTone = Array.from({ length: PICKS }, () => 1 + (tone() - 0.5) * 0.12)
+
+  /** Light on a plied thread. `across` runs -1 to 1, `along` is measured in cells. */
+  function ply(across, along, seed, lx, ly, bend) {
+    const z = Math.sqrt(Math.max(0, 1 - across * across))
+    const twist = along * 1.7 + across * 0.55 + seed
+    const strand = Math.abs(twist - Math.floor(twist) - 0.5) * 2
+    const fibre = noise(across * 3.2 + twist * 5, along * 1.2 - across * 5 + seed * 17)
+    const light = 0.36 + 0.62 * Math.max(0, across * lx + bend * ly + z * 0.78)
+    return light * (0.72 + 0.34 * smooth(0, 0.75, strand)) * (1 + fibre * 0.12)
+  }
+
+  /** A boat shuttle on its way to the right, paying out weft from the last pick. */
+  function shuttle() {
+    const canvas = document.createElement('canvas')
+    canvas.width = W
+    canvas.height = FELL * D
+    const c = canvas.getContext('2d')
+    const x = W - 710
+    const y = (FELL - 5.2) * D
+    c.lineCap = 'round'
+    for (const [width, k] of [[17, 0.5], [13, 0.85], [6, 1.15]]) {
+      c.strokeStyle = `rgb(${YARN.madder.map((q) => q * k)})`
+      c.lineWidth = width
+      c.beginPath()
+      c.moveTo(-10, FELL * D - 10)
+      c.bezierCurveTo(240, FELL * D - 26, 520, FELL * D - 30, x + 160, y + 26)
+      c.stroke()
+    }
+    c.save()
+    c.translate(x, y)
+    c.rotate(-0.035)
+    const body = new Path2D('M0 0C70-50 150-58 270-58S470-50 540 0C470 50 390 58 270 58S70 50 0 0Z')
+    c.shadowColor = '#000a'
+    c.shadowBlur = 26
+    c.shadowOffsetY = 14
+    const wood = c.createLinearGradient(0, -58, 0, 58)
+    for (const [at, color] of [[0, '#9a7352'], [0.18, '#74502f'], [0.7, '#4f301a'], [1, '#2b170b']]) wood.addColorStop(at, color)
+    c.fillStyle = wood
+    c.fill(body)
+    c.shadowColor = 'transparent'
+    c.save()
+    c.clip(body)
+    c.lineWidth = 1.5
+    for (let k = -9; k < 10; k++) {
+      c.strokeStyle = k % 3 ? '#2b170b55' : '#2b170b99'
+      c.beginPath()
+      for (let t = 0; t <= 540; t += 12) c.lineTo(t, k * 6.5 + noise(t / 110, k) * 9)
+      c.stroke()
+    }
+    c.restore()
+    for (const [at, color] of [[22, '#d8dfe0'], [518, '#d8dfe0']]) {
+      c.fillStyle = color
+      c.beginPath()
+      c.ellipse(at, 0, 34, 10, 0, 0, 7)
+      c.fill()
+    }
+    c.beginPath()
+    c.roundRect(120, -31, 300, 62, 31)
+    c.fillStyle = '#1a0d06'
+    c.fill()
+    c.save()
+    c.clip()
+    for (let k = 0; k < 42; k++) {
+      const t = 140 + k * 6.4
+      const r = 26 - 8 * Math.max(0, (k - 24) / 18)
+      const g = c.createLinearGradient(0, -r, 0, r)
+      for (const [at, q] of [[0, 0.7], [0.3, 1.75], [0.65, 1], [1, 0.35]]) g.addColorStop(at, `rgb(${YARN.madder.map((v) => v * q)})`)
+      c.strokeStyle = g
+      c.lineWidth = 5.6
+      c.beginPath()
+      c.moveTo(t + 4, -r)
+      c.quadraticCurveTo(t - 2, 0, t - 4, r)
+      c.stroke()
+    }
+    c.restore()
+    c.strokeStyle = '#c9a27a88'
+    c.lineWidth = 2
+    c.beginPath()
+    c.roundRect(119, -32, 302, 65, 32)
+    c.stroke()
+    c.restore()
+    return c.getImageData(0, 0, W, FELL * D).data
+  }
+
+  // Float ends: how far each lifted or sunk run of a thread reaches.
+  const run = (test, at, max) => {
+    let a = at
+    let b = at + 1
+    while (a > 0 && test(a - 1)) a--
+    while (b < max && test(b)) b++
+    return [a, b]
+  }
+  const sunk = Array.from({ length: PICKS }, (_, j) => Array.from({ length: ENDS }, (_, i) => run((k) => !up(k, j), i, ENDS)))
+  const lifted = Array.from({ length: PICKS }, (_, j) => Array.from({ length: ENDS }, (_, i) => run((k) => k >= FELL && up(i, k), j, PICKS)))
+
+  const paint = (out, color, k) => { for (let c = 0; c < 3; c++) out[c] = color[c] * k }
+
+  /** Bare warp. Raised ends sit in the light, the others drop into the shed. */
+  function bareWarp(out, u, v, shed, o) {
+    const i = clamp(Math.floor(u), 0, ENDS - 1)
+    const high = up(i, FELL - 1)
+    const a = ((u - i - 0.5) * 2) / (high ? 0.74 : 0.58)
+    const base = high ? 1 : mix(0.8, 0.42, smooth(FELL - 0.2, FELL - 5, v))
+    if (Math.abs(a) < 1) paint(out, YARN[warpYarn(i)], ply(a, v, i * 0.37, -0.42, 0, 0) * base * warpTone[i] * 1.12)
+    else paint(out, [20, 49, 42], mix(0.9, 0.42, clamp((v - FELL + 3) / 3)))
+    // The shuttle rides through the shed: over the sunk ends, under the raised ones and their shadows.
+    const alpha = shed[o + 3] / 255
+    if (!alpha || (high && Math.abs(a) < 1)) return
+    const from = Math.floor(u - 0.42)
+    const cast = from >= 0 && up(from, FELL - 1) && Math.abs((u - 0.42 - from - 0.5) * 2) < 0.8 ? 0.55 : 1
+    for (let c = 0; c < 3; c++) out[c] = mix(out[c], shed[o + c] * cast, alpha)
+  }
+
+  function cloth(out, u, v) {
+    const i = clamp(Math.floor(u), 0, ENDS - 1)
+    const j = clamp(Math.floor(v), FELL, PICKS - 1)
+    const light = (warp) => {
+      const [a, b] = warp ? lifted[j][i] : sunk[j][i]
+      const along = warp ? v : u
+      const end = Math.min(along - a, b - along)
+      const half = mix(0.7, 1.02 + clamp((b - a) / 5) * 0.06, smooth(0, 0.75, end))
+      const across = ((warp ? u - i : v - j) - 0.5) * 2 / half
+      if (Math.abs(across) >= 1) return null
+      const dip = (1 - smooth(0, 0.7, end)) * (along - a < b - along ? -0.9 : 0.9)
+      const lit = warp ? ply(across, along, i * 0.37, -0.42, -0.5, dip) : ply(across, along, j * 0.61, -0.5, -0.42, dip)
+      return lit * mix(0.62, 1, smooth(0, 0.55, end))
+    }
+    const top = up(i, j)
+    const k = light(top)
+    // At the waist of a float the thread beneath shows through, in shadow.
+    const warp = k === null ? !top : top
+    paint(out, YARN[warp ? warpYarn(i) : weftYarn(j)], (k ?? 0.34) * (warp ? warpTone[i] : weftTone[j]) * 1.12)
+  }
+
+  function weave() {
+    const canvas = $('cloth')
+    canvas.width = W
+    canvas.height = H
+    canvas.style.cssText = `width:${W / 2}px;height:${H / 2}px;top:${CLOTH_Y}px`
+    const ctx = canvas.getContext('2d')
+    const image = ctx.createImageData(W, H)
+    const shed = shuttle()
+    const out = [0, 0, 0]
+    for (let y = 0, o = 0; y < H; y++)
+      for (let x = 0; x < W; x++, o += 4) {
+        // Threads are never quite straight.
+        const du = noise(x / 60, y / 90) * 0.05
+        const dv = noise(x / 70 + 40, y / 50) * 0.06
+        for (let s = 0; s < 9; s++) {
+          const u = (x + ((s % 3) + 0.5) / 3) / D + du
+          const v = (y + (Math.floor(s / 3) + 0.5) / 3) / D
+          if (v < FELL) bareWarp(out, u, v, shed, o)
+          else cloth(out, u, v + dv)
+          for (let c = 0; c < 3; c++) image.data[o + c] += out[c] / 9
+        }
+        image.data[o + 3] = 255
+      }
+    ctx.putImageData(image, 0, 0)
+  }
+
+  /* ------------------------------------------------------------ the notation */
+
+  const GRID = 14.4
+  const TOP = SMALL ? 176 : 172
+  const STRIP = 14
+  const CLOTH_Y = TOP + 8 * GRID + STRIP + 12
+  const LEFT = SMALL ? 35 : 44
+  const RIGHT = LEFT + ENDS * CELL + 30
+  const css = (name) => `rgb(${YARN[name]})`
+
+  function notation() {
+    let s = ''
+    const grid = (x, y, cols, rows, cw, ch) => {
+      let d = ''
+      for (let c = 0; c <= cols; c++) d += `M${x + c * cw} ${y}v${rows * ch}`
+      for (let r = 0; r <= rows; r++) d += `M${x} ${y + r * ch}h${cols * cw}`
+      s += `<rect x="${x}" y="${y}" width="${cols * cw}" height="${rows * ch}" fill="#dcebe1"/><path d="${d}" stroke="#8db5a2" stroke-width=".75"/>`
+    }
+    const treadle = R[FELL - 1]
+    grid(LEFT, TOP, ENDS, 8, CELL, GRID)
+    for (let i = 0; i < ENDS; i++) {
+      const on = lifts(treadle, T[i])
+      s += `<rect x="${LEFT + i * CELL}" y="${TOP + (7 - T[i]) * GRID}" width="${CELL}" height="${GRID}" fill="${on ? '#b8321f' : '#14312a'}"/><rect x="${LEFT + i * CELL + 0.5}" y="${TOP + 8 * GRID + 5}" width="${CELL - 1}" height="${STRIP - 3}" fill="${css(warpYarn(i))}"/>`
+    }
+    grid(RIGHT, TOP, 10, 8, GRID, GRID)
+    for (let t = 0; t < 10; t++)
+      for (let sh = 0; sh < 8; sh++)
+        if (lifts(t, sh)) s += `<circle cx="${RIGHT + (t + 0.5) * GRID}" cy="${TOP + (7.5 - sh) * GRID}" r="4.6" fill="${t === treadle ? '#b8321f' : '#14312a'}"/>`
+    grid(RIGHT, CLOTH_Y, 10, PICKS, GRID, CELL)
+    for (let j = 0; j < PICKS; j++) {
+      const y = CLOTH_Y + j * CELL
+      const x = RIGHT + R[j] * GRID
+      s += j < FELL - 1
+        ? `<rect x="${x + 1}" y="${y + 1}" width="${GRID - 2}" height="${CELL - 2}" fill="none" stroke="#14312a" stroke-width="1.5"/>`
+        : `<rect x="${x}" y="${y}" width="${GRID}" height="${CELL}" fill="${j === FELL - 1 ? '#b8321f' : '#14312a'}"/>`
+      s += `<rect x="${RIGHT - 21}" y="${y + 0.5}" width="12" height="${CELL - 1}" fill="${css(weftYarn(j))}"/>`
+    }
+    $('draft').innerHTML = s
+  }
+
+  /* --------------------------------------------------------------- cones */
+
+  /** Yarn cross-wound on a cone: two helices that take turns on top. */
+  function cone(canvas, yarn, fill) {
+    const [w, h] = [156, 168]
+    canvas.width = w
+    canvas.height = h
+    const c = canvas.getContext('2d')
+    c.fillStyle = '#c8b48c'
+    c.beginPath()
+    c.moveTo(62, 4)
+    c.lineTo(94, 4)
+    c.lineTo(104, 60)
+    c.lineTo(52, 60)
+    c.fill()
+    c.fillStyle = '#8d7950'
+    c.beginPath()
+    c.ellipse(78, 5, 16, 4, 0, 0, 7)
+    c.fill()
+    const image = c.getImageData(0, 0, w, h)
+    for (let y = 16; y < h; y++)
+      for (let x = 0; x < w; x++) {
+        const t = (y - 22) / 128
+        const radius = mix(24, 44, t) + fill * 24 * smooth(-0.05, 0.2, t)
+        const a = (x + 0.5 - 78) / radius
+        if (Math.abs(a) >= 1) continue
+        const lift = Math.sqrt(1 - a * a) * 10
+        const v = (y - lift - 14) / 128
+        if (v < 0 || v > 1) continue
+        const turn = Math.asin(a)
+        const p = v * 21
+        const which = noise(turn * 2.4 + 9, v * 7) + 0.6 * Math.sin(turn * 5 + v * 26) > 0
+        const f = which ? p + turn * 2.6 : p - turn * 2.6
+        const across = (f - Math.floor(f) - 0.5) * 2
+        const lit = ply(across * 0.96, turn * 6 + f, Math.floor(f) * 0.3, -0.2, 0, 0) * (0.42 + 0.75 * Math.max(0, Math.cos(turn + 0.55)))
+        const o = (y * w + x) * 4
+        const edge = clamp((1 - Math.abs(a)) * radius) * clamp(Math.min(v, 1 - v) * 128)
+        for (let k = 0; k < 3; k++) image.data[o + k] = mix(image.data[o + 3] ? image.data[o + k] : 20 + k * 11, YARN[yarn][k] * lit * 1.5, edge)
+        image.data[o + 3] = 255
+      }
+    c.putImageData(image, 0, 0)
+  }
+
+  const YARNS = [['madder', 'Madder', '820 m left', 0.8], ['indigo', 'Indigo', '96 m left', 0.22], ['weld', 'Weld', '410 m left', 0.55], ['natural', 'Natural', 'All on the warp', 0]]
+  for (const [id, name, note, fill] of YARNS) {
+    const li = document.createElement('li')
+    li.innerHTML = `<canvas></canvas><div><b>${name}</b><span>${note}</span></div>`
+    $('yarns').append(li)
+    cone(li.firstChild, id, fill)
+  }
+  notation()
+  weave()
+  $('pick').textContent = NOW
+</script>

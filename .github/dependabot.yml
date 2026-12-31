@@ -1,0 +1,12 @@
+# The actions are pinned to exact commits. This keeps them and the packages up to date, once a month and in one pull request each.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: monthly }
+    groups: { actions: { patterns: ['*'] } }
+  - package-ecosystem: npm
+    directory: /
+    schedule: { interval: monthly }
+    groups:
+      small-updates: { update-types: [minor, patch] }

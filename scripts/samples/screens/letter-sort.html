@@ -1,0 +1,185 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Pigeonhole: a morning of letters, one line of each, sorted by what people need</title>
+<link rel="stylesheet" href="/fonts/@fontsource-variable/recursive/casl.css">
+<link rel="stylesheet" href="/lib/base.css">
+<style>
+  :root { --green: #45cd82; --ink: #052311; }
+  body { background: var(--green); color: var(--ink); font: 560 16px/20px 'Recursive Variable', sans-serif; font-variation-settings: 'CASL' 1; }
+  .lights { position: absolute; left: 20px; top: 20px; display: flex; gap: 8px; }
+  .lights i { width: 12px; height: 12px; border-radius: 50%; background: #2fae69; }
+  h1 { position: absolute; left: 38px; top: 52px; font: 800 50px/58px 'Recursive Variable', sans-serif; letter-spacing: -.04em; white-space: nowrap; }
+  h1 b { font: inherit; }
+  h1 span { position: absolute; left: 100%; }
+  .switch { position: absolute; right: 40px; top: 56px; width: 440px; height: 54px; border-radius: 8px; box-shadow: inset 0 0 0 2px var(--ink); font-size: 20px; line-height: 53px; font-weight: 680; letter-spacing: -.012em; }
+  .switch div { position: absolute; inset: 0; display: flex; border-radius: 8px; }
+  .switch span { width: 186px; text-align: center; }
+  .switch span + span { width: 254px; }
+  #lit { background: var(--ink); color: #c9ffdf; }
+  .line { position: absolute; left: 0; top: 0; height: 25px; padding: 0 9px 0 10px; border-radius: 2px; background: #fff; font-size: 15.5px; line-height: 24.5px; letter-spacing: -.018em; white-space: nowrap; transform-origin: 0 0; }
+  .line div { position: absolute; inset: 0; padding: inherit; border-radius: 2px; }
+  .line small { font-size: 12.5px; margin-left: 9px; opacity: .66; }
+  .need { position: absolute; left: 0; top: 0; z-index: 30; white-space: nowrap; }
+  .need output { display: block; margin-left: -4px; font: 860 104px/84px 'Recursive Variable', sans-serif; letter-spacing: -.065em; }
+  .need b { display: block; font: 780 25px/30px 'Recursive Variable', sans-serif; letter-spacing: -.03em; margin-top: 9px; }
+  .answer { position: absolute; top: 954px; font-size: 16.5px; font-weight: 640; letter-spacing: -.014em; }
+  #cursor { position: absolute; left: 0; top: 0; z-index: 99; }
+</style>
+<body>
+  <div class="lights"><i></i><i></i><i></i></div>
+  <h1><b id="many"></b><span id="morning">&nbsp;this morning</span><span id="answers">, four answers</span></h1>
+  <div class="switch"><div><span id="came">As they came</span><span id="needs">By what they need</span></div><div id="lit"><span>As they came</span><span>By what they need</span></div></div>
+  <div id="wall"></div>
+  <div id="heads"></div>
+  <svg id="cursor" width="36" height="42" viewBox="0 0 22 26"><path d="M2 1.5V21l5-4.7L10.2 24l4-1.7-3.2-7.5h7Z" fill="#111" stroke="#fff" stroke-width="1.7" stroke-linejoin="round"/></svg>
+</body>
+<script type="module">
+  import { clamp, mix, random, smooth } from '/lib/noise.js'
+  const $ = (id) => document.getElementById(id)
+
+  const NEEDS = [
+    { ask: 'Where is my stove?', answer: 'It left on the Thursday van.', paper: '#052311', ink: '#d3ffe4', say: ['Third morning at the window', 'Tracking has said “soon” for a week', 'We leave for the lake on Friday', 'Is it lost?', 'My neighbour got hers on Monday', 'It says delivered. Not here', 'Any news of my order?', 'Shall I ask at the post office?', 'It was due on Tuesday', 'Do you need my phone number?', 'Still nothing', 'The tent came, the stove did not', 'Two emails and no reply so far', 'Could it be at the wrong house?', 'I paid for next day', 'How long is “a few days”?', 'My trip is in nine days', 'The van drove past again', 'Has it left yet?', 'Ordered 2 May, today is the 14th', 'Is there a strike?', 'Nobody rang the bell', 'When should I stay in?', 'Please just tell me a day'] },
+    { ask: 'It came broken', answer: 'The new part is in the post.', paper: '#ffffff', ink: '#052311', say: ['One leg is bent', 'The lid arrived in two halves', 'No gas comes through', 'There is a crack in the glass', 'A screw is missing, the small one', 'The box was soaked', 'It wobbles on a flat table', 'The knob came off in my hand', 'The windshield is the wrong size', 'The valve is stuck', 'Dented on one side', 'One handle is missing', 'Nothing sparks', 'The bag has a hole in it', 'The pan ring does not fit', 'It arrived without its legs', 'The hinge snapped on day one'] },
+    { ask: 'How do I light it?', answer: 'Press, count to three, then turn.', paper: '#f6f267', ink: '#052311', say: ['It clicks and clicks, no flame', 'Is the flame meant to be blue?', 'The booklet stops at step four', 'Which way is open?', 'My son says left, I say right', 'Does it light in the wind?', 'Do I wait before I press?', 'Which can fits?', 'How far do I turn it?', 'Is there a film of this?', 'Where does the match go?'] },
+    { ask: 'Thank you', answer: 'Pin these up in the kitchen.', paper: '#ffb9dc', ink: '#052311', say: ['Coffee at 2,100 metres. Thank you', 'Nine winters and still going', 'Ayo on the phone saved our trip', 'Best porridge of my life', 'My dad wants one now', 'It boiled before I sat down', 'Just to say it is lovely'] },
+  ]
+  const NAMES = 'Aino Bilal Chiara Dorota Emeka Freya Gustavo Hana Ilir Jamila Kees Lucía Mehmet Nanami Oskar Priya Quentin Rania Sipho Tuva Umut Vera Wen Xenia Yaw Zofia Anders Beatriz Cormac Divya Elif Farid Greta Hugo Imani Jonas Katya Leilani Marek Noor Owen Paloma Rasmus Saskia Tariq Ulla Viktor Wanjiru Yusuf Zanele Arjun Birgit Chidi Danilo Esther Femi Gita Hamza Iker'.split(' ')
+
+  /* ------------------------------------------------------------- positions */
+
+  const next = random(9)
+  const shuffle = (list) => {
+    for (let i = list.length - 1; i > 0; i--) {
+      const j = Math.floor(next() * (i + 1))
+      ;[list[i], list[j]] = [list[j], list[i]]
+    }
+    return list
+  }
+  const names = shuffle([...NAMES])
+  const letters = shuffle(NEEDS.flatMap((need, n) => need.say.map((say) => ({ n, say })))).map((l, i) => ({ ...l, i, name: names[i], seed: next() }))
+  const [LEFT, RIGHT, FLOOR] = [40, 1496, 944]
+  const PITCH = 27
+  const column = (n) => LEFT + n * 369
+  $('wall').innerHTML = letters.map((l) => `<div class="line">${l.say}<small>${l.name}</small><div style="background:${NEEDS[l.n].paper};color:${NEEDS[l.n].ink}">${l.say}<small>${l.name}</small></div></div>`).join('')
+  const strips = [...document.querySelectorAll('.line')]
+  const papers = strips.map((el) => el.lastElementChild)
+  $('heads').innerHTML = NEEDS.map(({ ask }) => `<div class="need"><output></output><b>${ask}</b></div>`).join('') + NEEDS.map(({ answer }, n) => `<p class="answer" style="left:${column(n)}px">${answer}</p>`).join('')
+  const heads = [...document.querySelectorAll('.need')]
+  const counts = heads.map((el) => el.querySelector('output'))
+  const answers = [...document.querySelectorAll('.answer')]
+  $('many').textContent = `${letters.length} letters`
+  await document.fonts.ready
+
+  // On the wall every line runs on from the one before, as large as fits. The morning is dealt so that rows come out full.
+  const wide = strips.map((el) => el.getBoundingClientRect().width)
+  const [TOP, GAP] = [146, 11]
+  const lay = (scale) => {
+    let left = shuffle(wide.map((_, i) => i))
+    const rows = []
+    while (left.length) {
+      let best = null
+      for (let n = 0; n < 500; n++) {
+        const row = [left[0]]
+        let free = RIGHT - LEFT - wide[left[0]] * scale
+        for (let tries = 0; tries < 12; tries++) {
+          const i = left[Math.floor(next() * left.length)]
+          const need = wide[i] * scale + GAP
+          if (row.includes(i) || need > free) continue
+          row.push(i)
+          free -= need
+        }
+        if (!best || free < best.free) best = { row, free }
+      }
+      rows.push(shuffle(best.row))
+      left = left.filter((i) => !best.row.includes(i))
+    }
+    return rows
+  }
+  const slack = (rows, scale) => Math.max(...rows.slice(0, -1).map((row) => (RIGHT - LEFT - row.reduce((t, i) => t + wide[i] * scale, 0)) / (row.length - 1)))
+  let size = 1.63
+  let rows
+  do {
+    size -= 0.01
+    rows = Array.from({ length: 6 }, () => lay(size)).sort((a, b) => a.length - b.length || slack(a, size) - slack(b, size))[0]
+  } while (rows.length * (25 * size + GAP) - GAP > FLOOR - TOP || slack(rows, size) > 24)
+  const drop = (FLOOR - TOP - 25 * size) / (rows.length - 1)
+  rows.forEach((row, r) => {
+    const free = RIGHT - LEFT - row.reduce((t, i) => t + wide[i] * size, 0)
+    const gap = r === rows.length - 1 ? GAP : free / (row.length - 1)
+    let x = LEFT
+    for (const i of row) {
+      Object.assign(letters[i], { from: [x, TOP + r * drop], row: r })
+      x += wide[i] * size + gap
+    }
+  })
+  NEEDS.forEach((_, n) => {
+    const mine = rows.flat().map((i) => letters[i]).filter((l) => l.n === n)
+    // The first to arrive lies at the bottom.
+    mine.forEach((l, k) => Object.assign(l, { k, to: [column(n), FLOOR - PITCH * (k + 1) + 2] }))
+  })
+
+  /* ------------------------------------------------------------- recording */
+
+  const glide = (a, b, t) => {
+    const x = clamp((t - a) / (b - a))
+    return x < 0.5 ? 4 * x ** 3 : 1 - 4 * (1 - x) ** 3
+  }
+  /** Leaves at once and takes its time to land. */
+  const land = (x) => 1 - (1 - (x * x * 1.1) / (x + 0.1)) ** 3.4
+  const [BACK, SORT] = [0.72, 2.6]
+  const middle = (id) => {
+    const r = $(id).getBoundingClientRect()
+    return [r.left + r.width / 2 + 46, r.top + r.height / 2 + 7]
+  }
+  const [CAME, WANT] = [middle('came'), middle('needs')]
+  const REST = [1318, 236]
+
+  /** How far a letter is from the wall (0) to its pile (1), and how much of it is marked in the colour of that pile. */
+  const state = (l, t) => {
+    const many = NEEDS[l.n].say.length
+    if (t < SORT) {
+      const x = clamp((t - BACK - 0.05 - (many - l.k) * 0.009) / 0.7)
+      return { x: 1 - x, p: 1 - land(x), mark: 1 - smooth(0.05, 0.5, x) }
+    }
+    // Reading runs over the wall line by line. Then the piles are fetched one after another, each from the bottom up.
+    const read = SORT + 0.08 + (l.row / rows.length) * 0.42 + ((l.from[0] - LEFT) / (RIGHT - LEFT)) * 0.1
+    const x = clamp((t - SORT - 0.78 - l.n * 0.19 - l.k * 0.018) / 0.58)
+    return { x, p: land(x), mark: clamp((t - read) / 0.14) }
+  }
+
+  window.seek = (t) => {
+    const over = t < SORT ? 1 - glide(BACK, BACK + 0.26, t) : glide(SORT, SORT + 0.26, t)
+    // The thumb uncovers the second set of labels, so no letter ever changes its colour halfway.
+    $('lit').style.clipPath = `inset(0 ${mix(254, 0, over)}px 0 ${mix(0, 186, over)}px round 8px)`
+    const [out, into] = t < SORT ? [1 - clamp((t - BACK) / 0.1), clamp((t - BACK - 0.1) / 0.1)] : [clamp((t - SORT - 0.1) / 0.1), 1 - clamp((t - SORT) / 0.1)]
+    $('answers').style.opacity = out
+    $('morning').style.opacity = into
+
+    const landed = NEEDS.map(() => 0)
+    letters.forEach((l, i) => {
+      const { x, p, mark } = state(l, t)
+      const flight = Math.sin(p * Math.PI)
+      const settle = t > SORT ? 2 * Math.sin(clamp((x - 0.62) / 0.3) * Math.PI) : 0
+      const style = strips[i].style
+      style.transform = `translate(${mix(l.from[0], l.to[0], p).toFixed(2)}px, ${(mix(l.from[1], l.to[1], p) + settle).toFixed(2)}px) rotate(${((l.seed - 0.5) * 5 * flight).toFixed(3)}deg) scale(${mix(size, 1, p).toFixed(4)})`
+      style.zIndex = x === 0 ? 10 : x < 1 ? 60 - l.k : 20
+      papers[i].style.clipPath = `inset(0 ${(100 - mark * 100).toFixed(1)}% 0 0)`
+      landed[l.n] += smooth(0.5, 0.92, p)
+    })
+    // A heading waits until most of its pile is down, then counts the rest.
+    NEEDS.forEach((need, n) => {
+      const full = landed[n] / need.say.length
+      const there = t < SORT ? 1 - clamp((t - BACK) / 0.14) : smooth(0.55, 0.8, full)
+      heads[n].style.transform = `translate(${column(n)}px, ${(FLOOR - need.say.length * PITCH - 134 + (t < SORT ? 0 : (1 - there) * 14)).toFixed(2)}px)`
+      heads[n].style.opacity = there.toFixed(3)
+      counts[n].textContent = t < SORT ? need.say.length : Math.round(landed[n])
+      answers[n].style.opacity = (t < SORT ? there : smooth(0.9, 1, full)).toFixed(3)
+    })
+
+    const step = (a, b, k) => [mix(a[0], b[0], k), mix(a[1], b[1], k)]
+    const cursor = step(step(step(REST, CAME, glide(0.1, 0.62, t)), WANT, glide(1.75, 2.42, t)), REST, glide(2.95, 3.7, t))
+    const press = Math.max(1 - Math.abs(t - BACK) / 0.09, 1 - Math.abs(t - SORT) / 0.09, 0)
+    $('cursor').style.transform = `translate(${cursor[0].toFixed(2)}px, ${cursor[1].toFixed(2)}px) scale(${1 - press * 0.14})`
+  }
+  window.seek(0)
+</script>

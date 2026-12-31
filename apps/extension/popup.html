@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Packshot</title>
+    <link rel="stylesheet" href="ui.css" />
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <header>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path d="M2.5 3v9.5a8 8 0 0 0 8 8h11" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" />
+        <rect x="10.5" y="4" width="8.5" height="12" rx="2.4" fill="currentColor" />
+      </svg>
+      <h1>Packshot</h1>
+      <button id="settings" class="ghost">Settings</button>
+    </header>
+
+    <p id="error" role="alert" hidden></p>
+    <div id="working" hidden>
+      <p id="busy" role="status"></p>
+      <button id="cancel" class="ghost">Cancel</button>
+    </div>
+
+    <section id="recording" hidden>
+      <span class="dot"></span>
+      <span id="elapsed" role="timer">0:00</span>
+      <button id="stop" class="solid">Stop</button>
+    </section>
+
+    <section id="capture">
+      <label class="size">
+        <span>Page size</span>
+        <select id="size">
+          <option value="">As it is now</option>
+        </select>
+      </label>
+      <div class="modes">
+        <button data-mode="visible">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="4" width="15" height="12" rx="2" /></svg>
+          Visible area
+        </button>
+        <button data-mode="page">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 1.5v15a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2v-15M10 6v8M7.5 11.5 10 14l2.5-2.5" /></svg>
+          Full page
+        </button>
+        <button data-mode="element">
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M8 16H4.5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h11a2 2 0 0 1 2 2v2.5M10.5 9.5l7 2.700-3 1.300-1.300 3z" /></svg>
+          Element
+        </button>
+      </div>
+      <div class="record">
+        <button id="record"><span class="dot"></span>Record tab</button>
+        <label><input id="sound" type="checkbox" /> With sound</label>
+      </div>
+    </section>
+
+    <section id="tray" hidden>
+      <div class="heading">
+        <h2 id="waiting">Captures</h2>
+        <button id="clear" class="ghost">Remove all</button>
+      </div>
+      <ul id="captures" aria-labelledby="waiting"></ul>
+      <p id="where" class="quiet"></p>
+      <div class="actions">
+        <button id="save" class="ghost">Save</button>
+        <button id="open" class="solid">Open in Packshot</button>
+      </div>
+    </section>
+    <script type="module" src="popup.js"></script>
+  </body>
+</html>

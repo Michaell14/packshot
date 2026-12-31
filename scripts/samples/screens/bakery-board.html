@@ -1,0 +1,209 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Proofing Room: the morning board of a small bakery</title>
+<link rel="stylesheet" href="/fonts/@fontsource-variable/inter/index.css">
+<link rel="stylesheet" href="/fonts/@fontsource/caprasimo/index.css">
+<link rel="stylesheet" href="/fonts/@fontsource-variable/figtree/index.css">
+<link rel="stylesheet" href="/lib/base.css">
+<script type="module" src="/lib/chrome.js"></script>
+<style>
+  :root { --sky: #bcd8ec; --cocoa: #3d1c0c; --flour: #fbf6ea; --mid: #5d7f97; --jam: #cf2e1f; --deep: #a4c7e0; }
+  body { background: var(--sky); color: var(--cocoa); font: 520 19px/25px 'Figtree Variable', sans-serif; font-variant-numeric: tabular-nums; }
+  header { position: absolute; left: 44px; right: 44px; top: 50px; }
+  h1 { font: 400 78px/76px 'Caprasimo', serif; letter-spacing: -.022em; }
+  header p { font-size: 21px; margin-top: 6px; color: #44687f; }
+  .soon { position: absolute; right: 0; top: 0; text-align: right; font: 400 78px/76px 'Caprasimo', serif; letter-spacing: -.02em; color: var(--jam); }
+  header .soon + p { position: absolute; right: 0; top: 76px; }
+
+  .oven { position: absolute; left: 44px; top: 190px; width: 944px; height: 246px; }
+  .oven svg text { font-family: 'Figtree Variable'; }
+
+  .board { position: absolute; left: 44px; top: 468px; width: 944px; }
+  .row { position: relative; height: 134px; border-top: 2px solid #3d1c0c; display: grid; grid-template-columns: 250px 1fr 140px; align-items: center; }
+  .row h2 { font: 400 34px/36px 'Caprasimo', serif; letter-spacing: -.012em; }
+  .row p { color: #44687f; font-size: 17.5px; line-height: 23px; margin-top: 3px; }
+  .row .left { text-align: right; font: 400 56px/56px 'Caprasimo', serif; letter-spacing: -.02em; }
+  .row .left small { display: block; font: 520 17px/20px 'Figtree Variable'; color: #44687f; letter-spacing: 0; }
+  .row.out .left { color: var(--jam); }
+
+  .orders { position: absolute; left: 0; right: 0; bottom: 0; height: 224px; background: var(--cocoa); color: var(--flour); padding: 26px 44px; }
+  .orders h3 { font: 400 30px/34px 'Caprasimo', serif; }
+  .orders ul { display: flex; gap: 14px; margin-top: 16px; }
+  .orders li { flex: 1; background: var(--flour); color: var(--cocoa); border-radius: 5px; padding: 13px 16px 0; height: 98px; font-size: 17px; line-height: 22px; position: relative; }
+  .orders li b { display: flex; justify-content: space-between; font-weight: 740; font-size: 19px; margin-bottom: 4px; }
+  .orders li.ready { background: #f6c64a; }
+
+  /* An 11-inch tablet: later in the oven plan, smaller loaves, one order less. */
+  @media (max-width: 900px) {
+    header { left: 36px; right: 36px; top: 44px; }
+    h1, .soon { font-size: 70px; line-height: 70px; }
+    header p { font-size: 18.5px; line-height: 24px; }
+    header .soon + p { top: 70px; }
+    .oven { left: 36px; top: 157px; width: 762px; }
+    .board { left: 36px; top: 420px; width: 762px; }
+    .row { height: 113px; grid-template-columns: 206px 1fr 122px; }
+    .row h2 { font-size: 29px; line-height: 31px; }
+    .row p { font-size: 16px; line-height: 21px; }
+    .row .left { font-size: 48px; line-height: 48px; }
+    .row .left small { font-size: 16px; line-height: 20px; }
+    .orders { height: 205px; padding: 22px 36px; }
+    .orders h3 { font-size: 27px; line-height: 31px; }
+    .orders ul { margin-top: 13px; }
+    .orders li:nth-child(n + 4) { display: none; }
+  }
+</style>
+<body>
+  <status-bar time="5:48" date="Sat 14 Nov" battery=".9"></status-bar>
+  <header>
+    <h1>Marl &amp; Rye</h1>
+    <p>Doors open at 7:00. Rosa is on the oven, Emeka is shaping.</p>
+    <div class="soon">4 min</div><p>until the rye comes out</p>
+  </header>
+  <section class="oven"><svg id="oven" width="944" height="246"></svg></section>
+  <section class="board" id="board"></section>
+  <section class="orders"><h3>Collect at the hatch</h3><ul id="orders"></ul></section>
+  <home-bar width="268" style="color:#fbf6ea"></home-bar>
+</body>
+<script type="module">
+  import { createNoise, mix, random } from '/lib/noise.js'
+
+  const $ = (id) => document.getElementById(id)
+  const SMALL = innerWidth < 900
+  const LOAF = SMALL ? 0.8 : 1
+  const { noise } = createNoise(21)
+  const next = random(50)
+  const CRUST = { hi: '#e2a04e', mid: '#c0752e', lo: '#8a4616', edge: '#5c2a0c', crumb: '#f6dba6', flour: '#fff3da' }
+  const DOUGH = { hi: '#fbf0d9', mid: '#f2e0bd', lo: '#e3caa0', edge: '#c9ab7c', crumb: '#fffaf0', flour: '#ffffff' }
+
+  /* ------------------------------------------------- bread, drawn at 64 px */
+
+  const shade = (id, c, x = 0.36, y = 0.3) => `<radialGradient id="${id}" cx="${x}" cy="${y}" r=".8"><stop stop-color="${c.hi}"/><stop offset=".52" stop-color="${c.mid}"/><stop offset="1" stop-color="${c.lo}"/></radialGradient>`
+
+  /** A round loaf from above: flour rings left by the basket, one long ear and a sprig of small cuts. */
+  function boule(c, id) {
+    let rings = ''
+    for (const [k, r] of [26.5, 23, 19.5, 16, 12.5, 9].entries()) {
+      let d = ''
+      for (let i = 0; i <= 60; i++) {
+        const a = (i / 60) * Math.PI * 2
+        const q = r + 0.7 * noise(Math.cos(a) * 2 + k * 5, Math.sin(a) * 2)
+        d += `${i ? 'L' : 'M'}${(32 + Math.cos(a) * q).toFixed(2)} ${(32 + Math.sin(a) * q).toFixed(2)}`
+      }
+      rings += `<path d="${d}" fill="none" stroke="${c.flour}" stroke-width="${1.5 - k * 0.08}" stroke-dasharray="${11 + k} 1.4 ${7 - k * 0.5} 2" opacity=".78"/>`
+    }
+    const cut = (x, y, a, l) => `<g transform="translate(${x} ${y}) rotate(${a})"><path d="M${-l} 0Q0-3.4 ${l} 0Q0 2.6 ${-l} 0Z" fill="${c.edge}"/><path d="M${-l * 0.86} .3Q0-1.5 ${l * 0.86} .3Q0 2.3 ${-l * 0.86} .3Z" fill="${c.crumb}"/></g>`
+    return `<symbol id="${id}" viewBox="0 0 64 64"><defs>${shade(id + 'g', c)}</defs><circle cx="32" cy="32" r="30" fill="url(#${id}g)"/>${rings}
+      <path d="M21 9C10 24 11 42 24 57C20 42 20 24 28 8C25 7 23 7 21 9Z" fill="${c.edge}"/><path d="M23 10C14 25 14 40 23.5 54C21 40 22 24 28.5 9.5C26 8.5 24.5 8.5 23 10Z" fill="${c.crumb}"/>
+      ${cut(40, 17, -48, 8)}${cut(44, 28, -30, 9)}${cut(44, 40, -10, 8.5)}${cut(39, 50, 14, 7)}
+      <circle cx="32" cy="32" r="29.4" fill="none" stroke="${c.edge}" stroke-width="1.2" opacity=".5"/></symbol>`
+  }
+
+  /** A tin loaf from the side, crowned and rolled in seeds. */
+  function tin(c, id) {
+    let seeds = ''
+    const s = random(8)
+    for (let i = 0; i < 74; i++) {
+      const u = s() * 2 - 1
+      const x = 32 + u * 27
+      const y = 13 + 11 * u * u + s() * 13
+      seeds += `<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="1.7" ry=".85" transform="rotate(${(s() * 180).toFixed(0)} ${x.toFixed(1)} ${y.toFixed(1)})" fill="${s() > 0.6 ? c.edge : s() > 0.35 ? '#fff0cf' : '#7d7a62'}"/>`
+    }
+    return `<symbol id="${id}" viewBox="0 0 64 64"><defs><linearGradient id="${id}g" x2="0" y2="1"><stop stop-color="${c.lo}"/><stop offset=".3" stop-color="${c.mid}"/><stop offset=".62" stop-color="${c.hi}"/><stop offset="1" stop-color="${c.mid}"/></linearGradient></defs>
+      <path d="M7 34C-1 28 1 15 13 11Q32 5 51 11C63 15 65 28 57 34L55.5 54Q55 58 51 58H13Q9 58 8.5 54Z" fill="url(#${id}g)"/>
+      <path d="M7 34Q32 27 57 34" fill="none" stroke="${c.edge}" stroke-width="1.5" opacity=".55"/><path d="M8 37Q32 31 56 37" fill="none" stroke="${c.flour}" stroke-width="1" opacity=".5"/>
+      ${[16, 24, 32, 40, 48].map((x) => `<path d="M${x} 39v14" stroke="${c.lo}" stroke-width="1.2" opacity=".38" stroke-linecap="round"/>`).join('')}${seeds}</symbol>`
+  }
+
+  /** A baguette standing up, five overlapping cuts. */
+  function baguette(c, id) {
+    const cuts = [14, 27, 40, 53, 66].map((y) => `<path d="M3.5 ${y + 9}Q5 ${y + 1} 12.8 ${y - 2}Q11 ${y + 7} 3.5 ${y + 9}Z" fill="${c.edge}"/><path d="M4.5 ${y + 7.5}Q6.5 ${y + 1.5} 11.8 ${y - 0.4}Q10 ${y + 6} 4.5 ${y + 7.5}Z" fill="${c.crumb}"/>`).join('')
+    return `<symbol id="${id}" viewBox="0 0 16 88"><defs><linearGradient id="${id}g"><stop stop-color="${c.lo}"/><stop offset=".38" stop-color="${c.hi}"/><stop offset=".72" stop-color="${c.mid}"/><stop offset="1" stop-color="${c.lo}"/></linearGradient></defs>
+      <path d="M8 .5C12.5 3 15.5 10 15.5 24V64C15.5 78 12.5 85 8 87.5C3.5 85 .5 78 .5 64V24C.5 10 3.5 3 8 .5Z" fill="url(#${id}g)"/>${cuts}</symbol>`
+  }
+
+  /** A croissant: seven rolled steps along an arc, largest in the middle. */
+  function croissant(c, id) {
+    const steps = [0, 6, 1, 5, 2, 4, 3]
+    const parts = steps.map((k) => {
+      const t = (k - 3) / 3
+      const a = t * 1.32
+      const x = 32 + Math.sin(a) * 23
+      const y = 46 - Math.cos(a) * 21
+      const h = mix(17.5, 7.5, Math.abs(t) ** 1.25)
+      const w = mix(9.6, 6.6, Math.abs(t))
+      const lines = [-0.42, 0, 0.42].map((q) => `<path d="M${w * q - 0.6} ${-h * 0.82}Q${w * q + 1.6} 0 ${w * q - 0.4} ${h * 0.8}" fill="none" stroke="${c.edge}" stroke-width=".9" opacity=".42"/>`).join('')
+      return `<g transform="translate(${x.toFixed(2)} ${y.toFixed(2)}) rotate(${((a * 180) / Math.PI).toFixed(1)})"><ellipse rx="${w}" ry="${h}" fill="${c.edge}"/><ellipse rx="${w - 0.9}" ry="${h - 0.9}" cy="-.3" fill="url(#${id}g)"/>${lines}<path d="M${-w * 0.5} ${-h * 0.62}Q0 ${-h * 0.95} ${w * 0.5} ${-h * 0.62}" fill="none" stroke="${c.flour}" stroke-width="1.5" stroke-linecap="round" opacity=".6"/></g>`
+    }).join('')
+    return `<symbol id="${id}" viewBox="0 0 64 58"><defs><linearGradient id="${id}g" x2="0" y2="1"><stop stop-color="${c.hi}"/><stop offset=".55" stop-color="${c.mid}"/><stop offset="1" stop-color="${c.lo}"/></linearGradient></defs>${parts}</symbol>`
+  }
+
+  /** A cardamom knot: one long ribbon wound around itself, with pearl sugar. */
+  function bun(c, id) {
+    const ribbon = (a, rx, ry, w) => `<g transform="rotate(${a} 32 32)"><ellipse cx="32" cy="32" rx="${rx}" ry="${ry}" fill="none" stroke="${c.edge}" stroke-width="${w + 1.8}"/><ellipse cx="32" cy="32" rx="${rx}" ry="${ry}" fill="none" stroke="${c.mid}" stroke-width="${w}"/>
+      <ellipse cx="32" cy="32" rx="${rx}" ry="${ry}" fill="none" stroke="${c.lo}" stroke-width="1" stroke-dasharray="3 1.5" opacity=".7"/><ellipse cx="32" cy="31" rx="${rx + w * 0.24}" ry="${ry + w * 0.2}" fill="none" stroke="${c.hi}" stroke-width="${w * 0.26}" opacity=".95"/></g>`
+    let sugar = ''
+    const s = random(4)
+    for (let i = 0; i < 30; i++) {
+      const a = s() * Math.PI * 2
+      const r = Math.sqrt(s()) * 25
+      sugar += `<rect x="${(32 + Math.cos(a) * r).toFixed(1)}" y="${(32 + Math.sin(a) * r).toFixed(1)}" width="2.5" height="2.3" rx=".7" fill="#fffdf6" transform="rotate(${(s() * 90).toFixed(0)} ${(32 + Math.cos(a) * r).toFixed(1)} ${(32 + Math.sin(a) * r).toFixed(1)})"/>`
+    }
+    return `<symbol id="${id}" viewBox="0 0 64 64"><circle cx="32" cy="32" r="27" fill="${c.lo}"/>${ribbon(8, 24, 23, 9)}${ribbon(-38, 20, 11.5, 9.5)}${ribbon(52, 19, 10, 9.5)}${ribbon(5, 11, 7.5, 9)}<circle cx="32" cy="32" r="6.5" fill="${c.edge}"/><circle cx="32" cy="31.4" r="5.6" fill="${c.hi}"/>${sugar}</symbol>`
+  }
+
+  const BREADS = [
+    { name: 'Country rye', note: 'Sourdough, 900 g, €6.80', draw: boule, w: 63, h: 63, cols: 8, dx: 66, dy: 0, ready: 8, total: 8, after: '6 more at 5:52' },
+    { name: 'Seeded tin', note: 'Sunflower, linseed, €5.40', draw: tin, w: 56, h: 56, cols: 9, dx: 58, dy: 58, ready: 11, total: 18, after: '7 more at 6:30' },
+    { name: 'Baguette', note: 'Poolish, 14 hours, €2.60', draw: baguette, w: 16.5, h: 92, cols: 32, dx: 16.6, dy: 0, ready: 19, total: 32, after: '13 more at 6:10' },
+    { name: 'Croissant', note: 'Cultured butter, €2.90', draw: croissant, w: 50, h: 45, cols: 11, dx: 48, dy: 48, ready: 22, total: 22, after: 'All out' },
+    { name: 'Cardamom knot', note: 'Pearl sugar, €3.40', draw: bun, w: 55, h: 55, cols: 9, dx: 58.5, dy: 57, ready: 4, total: 18, after: '14 more at 6:45', low: true },
+  ]
+  $('board').innerHTML = `<svg width="0" height="0" style="position:absolute">${BREADS.map((b, i) => b.draw(CRUST, `b${i}`) + b.draw(DOUGH, `d${i}`)).join('')}</svg>` + BREADS.map((b, i) => {
+    const rows = Math.ceil(b.total / b.cols)
+    const height = (rows - 1) * b.dy + b.h
+    let items = ''
+    for (let k = 0; k < b.total; k++) {
+      const x = (k % b.cols) * b.dx + 2
+      const y = Math.floor(k / b.cols) * b.dy + 4 + (b.draw === baguette ? (next() - 0.5) * 7 : 0)
+      const turn = b.draw === boule || b.draw === bun ? next() * 360 : b.draw === baguette ? (next() - 0.5) * 2.4 : (next() - 0.5) * 9
+      items += `<use href="#${k < b.ready ? 'b' : 'd'}${i}" x="${x}" y="${y}" width="${b.w}" height="${b.h}" transform="rotate(${turn.toFixed(1)} ${x + b.w / 2} ${y + b.h / 2})"/>`
+    }
+    return `<div class="row ${b.low ? 'out' : ''}"><div><h2>${b.name}</h2><p>${b.note}</p></div><svg width="${540 * LOAF}" height="${(height + 8) * LOAF}" viewBox="0 0 540 ${height + 8}">${items}</svg><div class="left">${b.ready}<small>${b.after}</small></div></div>`
+  }).join('')
+
+  /* ------------------------------------------------------------------ oven */
+
+  const WIDE = SMALL ? 762 : 944
+  const X0 = SMALL ? 112 : 132
+  const FROM = SMALL ? 4.92 : 4
+  const xAt = (h) => X0 + ((h - FROM) / (8.1 - FROM)) * (WIDE - X0)
+  const DECKS = [
+    { name: 'Lower deck', heat: '250°', bakes: [[4.1, 4.72, 'Country rye, 8'], [5.17, 5.87, 'Country rye, 6'], [6.05, 6.5, 'Seeded tin, 7'], [6.75, 7.4, 'Country rye, 8']] },
+    { name: 'Upper deck', heat: '240°', bakes: [[4.25, 4.95, 'Seeded tin, 11'], [5.05, 5.43, 'Baguette, 19'], [5.79, 6.17, 'Baguette, 13'], [6.6, 7.0, 'Baguette, 24']] },
+    { name: 'Fan oven', heat: '185°', bakes: [[4.5, 4.9, 'Croissant, 22'], [5.3, 5.62, 'Knot, 4'], [6.4, 6.75, 'Knot, 14'], [7.1, 7.5, 'Croissant, 30']] },
+  ]
+  const NOW = 5.8
+  const H = 58
+  $('oven').innerHTML = `<defs><linearGradient id="bake"><stop stop-color="#fbf0d9"/><stop offset=".4" stop-color="#f6d798"/><stop offset=".78" stop-color="#e2a04e"/><stop offset="1" stop-color="#c27a33"/></linearGradient></defs>
+    ${[4, 5, 6, 7].filter((h) => h >= FROM).map((h) => `<text x="${xAt(h)}" y="20" font-size="18" font-weight="${h === 7 ? 740 : 540}" fill="${h === 7 ? '#3d1c0c' : '#44687f'}">${h}:00</text><path d="M${xAt(h)} 30V214" stroke="${h === 7 ? '#3d1c0c' : '#8fb4cf'}" stroke-width="${h === 7 ? 2 : 1.5}"/>`).join('')}
+    ${DECKS.map((d, i) => {
+      const y = 34 + i * (H + 3)
+      return `<text x="0" y="${y + 25}" font-size="19" font-weight="700" fill="#3d1c0c">${d.name}</text><text x="0" y="${y + 47}" font-size="17.5" font-weight="520" fill="#44687f">${d.heat}</text>
+        ${d.bakes.filter(([a]) => a >= FROM).map(([a, b, label]) => {
+          const [n, c] = label.split(', ')
+          const wide = b - a > 0.5
+          return `<rect x="${xAt(a)}" y="${y}" width="${xAt(b) - xAt(a)}" height="${H}" rx="5" fill="url(#bake)"/>
+            <text x="${xAt(a) + 8}" y="${y + 24}" font-size="${wide ? 17 : 15}" font-weight="700" fill="#3d1c0c" letter-spacing="${wide ? '-.01em' : '-.035em'}">${n}</text><text x="${xAt(a) + 8}" y="${y + 45}" font-size="17" font-weight="560" fill="#3d1c0c">${c}</text>`
+        }).join('')}`
+    }).join('')}
+    <path d="M${xAt(NOW)} 26V218" stroke="#cf2e1f" stroke-width="3"/><rect x="${xAt(NOW) - 28}" y="0" width="56" height="28" rx="5" fill="#cf2e1f"/><text x="${xAt(NOW)}" y="20" font-size="17.5" font-weight="720" fill="#fff" text-anchor="middle">5:48</text>
+    <text x="${xAt(7) + 9}" y="240" font-size="17" font-weight="640" fill="#3d1c0c">Doors open</text>`
+
+  const ORDERS = [
+    ['Café Lisko', '6:15', '12 croissants, 4 rye, 6 baguettes', true],
+    ['Hotel Anker', '6:30', '10 croissants, 4 knots, 8 tins', false],
+    ['School kitchen', '6:45', '9 seeded tins, sliced', false],
+    ['Adeyemi', '7:00', '1 rye, 2 knots, candle for the cake', false],
+  ]
+  $('orders').innerHTML = ORDERS.map(([who, when, what, ready]) => `<li class="${ready ? 'ready' : ''}"><b>${who}<span>${when}</span></b>${what}</li>`).join('')
+</script>

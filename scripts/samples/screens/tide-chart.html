@@ -1,0 +1,398 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Ebbline: tide and surf, drawn as a nautical chart</title>
+<link rel="stylesheet" href="/fonts/@fontsource-variable/inter/index.css">
+<link rel="stylesheet" href="/fonts/@fontsource-variable/instrument-sans/standard.css">
+<link rel="stylesheet" href="/fonts/@fontsource-variable/instrument-sans/standard-italic.css">
+<link rel="stylesheet" href="/fonts/@fontsource-variable/source-serif-4/opsz.css">
+<link rel="stylesheet" href="/lib/base.css">
+<script type="module" src="/lib/chrome.js"></script>
+<style>
+  :root {
+    --ink: #14262e;
+    --soft: #5b6d73;
+    --deep: #fdfcf7;
+    --shoal: #a8d8ea;
+    --magenta: #b3246b;
+    --land: #f3e2b3;
+    --hair: #14262e24;
+  }
+  body { background: var(--deep); color: var(--ink); font-family: 'Instrument Sans Variable', sans-serif; font-variant-numeric: tabular-nums; }
+  #chart, #marks { position: absolute; left: 0; top: 0; width: 402px; height: 512px; }
+  #marks text { font-size: 9.5px; fill: #33505c; font-style: italic; font-stretch: 85%; letter-spacing: .01em; }
+  #marks .sub { font-size: 6.8px; }
+  #marks .place { font: 500 10.5px 'Source Serif 4 Variable'; fill: var(--ink); letter-spacing: .02em; }
+  #marks .sea { font: italic 500 10.5px 'Source Serif 4 Variable'; }
+  #marks .mag { fill: var(--magenta); font-size: 8.6px; }
+  #marks .rose text { fill: var(--magenta); font-size: 6.4px; font-style: normal; font-stretch: 100%; letter-spacing: 0; }
+
+  header { position: absolute; left: 22px; top: 70px; }
+  h1 { font: 560 33px/0.98 'Source Serif 4 Variable'; font-variation-settings: 'opsz' 60; letter-spacing: -.022em; }
+  header p { margin-top: 9px; font-size: 13px; line-height: 17px; color: var(--soft); }
+
+  .break { position: absolute; transform: translate(-7px, -50%); display: flex; align-items: center; gap: 6px; white-space: nowrap; font-size: 12.5px; font-weight: 600; letter-spacing: -.005em; }
+  .break i { width: 14px; height: 14px; border-radius: 50%; background: var(--ink); border: 3.5px solid var(--deep); box-shadow: 0 0 0 1.2px var(--ink); }
+  .break span { background: var(--ink); color: #fff; padding: 5px 9px 5px 9px; border-radius: 4px; font-variant-numeric: tabular-nums; }
+  .break b { font-weight: 500; opacity: .72; margin-left: 5px; }
+  .break.on i { background: var(--magenta); box-shadow: 0 0 0 1.2px var(--magenta); }
+  .break.on span { background: var(--magenta); }
+  .break.on b { opacity: .85; }
+
+  #edge { position: absolute; left: 0; top: 505px; }
+  main { position: absolute; inset: 519px 0 0; background: var(--deep); }
+  .level { position: absolute; left: 22px; top: 15px; display: flex; align-items: baseline; }
+  #height { font-size: 58px; line-height: 50px; font-weight: 500; letter-spacing: -.055em; font-stretch: 92%; }
+  .level small { font-size: 21px; font-weight: 500; margin-left: 5px; letter-spacing: -.02em; }
+  .next { position: absolute; right: 22px; top: 18px; text-align: right; font-size: 14px; line-height: 20px; color: var(--soft); }
+  .next strong { color: var(--ink); font-weight: 600; font-size: 16px; }
+  #curve { position: absolute; left: 0; top: 74px; }
+  #curve text { font-size: 11px; fill: var(--ink); font-weight: 500; }
+  #curve .dim { fill: var(--soft); font-weight: 450; }
+  #curve .now { fill: #fff; font-weight: 650; font-size: 12.5px; }
+  .days { position: absolute; left: 22px; right: 22px; top: 253px; display: flex; justify-content: space-between; border-top: 1px solid var(--hair); }
+  .days li { width: 40px; text-align: center; font-size: 11.5px; line-height: 15px; color: var(--soft); padding-top: 9px; position: relative; }
+  .days li b { display: block; font-weight: 600; font-size: 13px; color: var(--ink); }
+  .days li svg { margin: 6px auto 0; }
+  .days li.on::before { content: ''; position: absolute; left: 0; right: 0; top: -1.5px; height: 2px; background: var(--magenta); }
+  .days li.on, .days li.on b { color: var(--magenta); }
+  #touch { position: absolute; width: 44px; height: 44px; margin: -22px; border-radius: 50%; background: #14262e2e; border: 1px solid #14262e30; opacity: 0; z-index: 60; }
+</style>
+<body>
+  <status-bar time="10:24" battery=".74"></status-bar>
+  <canvas id="chart"></canvas>
+  <svg id="marks" viewBox="0 0 402 512"></svg>
+  <header>
+    <h1>Porth<br>Carrow</h1>
+    <p>Thu 14 May</p>
+  </header>
+  <div id="breaks"></div>
+  <svg id="edge" width="402" height="15"></svg>
+  <main>
+    <p class="level"><span id="height"></span><small>m</small></p>
+    <p class="next"><span id="trend"></span><br><strong id="target"></strong></p>
+    <svg id="curve" width="402" height="172"></svg>
+    <ul class="days" id="days"></ul>
+  </main>
+  <div id="touch"></div>
+  <home-bar></home-bar>
+</body>
+<script type="module">
+  import { clamp, createNoise, mix, random, smooth } from '/lib/noise.js'
+
+  const W = 402
+  const H = 512
+  const $ = (id) => document.getElementById(id)
+  const MHWS = 5.7
+
+  /* ------------------------------------------------------------------ tide */
+
+  // Two constituents are enough for unequal highs and a believable neap to spring cycle.
+  const tide = (hour, day = 0) => {
+    const t = hour + day * 24
+    return 3.05 + 1.95 * Math.cos((2 * Math.PI * (t - 13.9)) / 12.4206) + 0.52 * Math.cos((2 * Math.PI * (t - 13.2)) / 12) +
+      0.16 * Math.cos((2 * Math.PI * (t - 9)) / 23.93)
+  }
+  const extremes = []
+  for (let t = 0.02; t < 24; t += 1 / 60) {
+    const [a, b, c] = [tide(t - 1 / 60), tide(t), tide(t + 1 / 60)]
+    if ((b > a && b >= c) || (b < a && b <= c)) extremes.push({ t, h: b, high: b > a })
+  }
+  const clock = (t) => {
+    const m = Math.round(t * 60)
+    return `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`
+  }
+
+  /* --------------------------------------------------------------- terrain */
+
+  const { noise, fbm } = createNoise(41)
+  const bump = (x, y, cx, cy, rx, ry) => Math.exp(-(((x - cx) / rx) ** 2) - ((y - cy) / ry) ** 2)
+  const coast = (y) =>
+    300 - 34 * bump(0, y, 0, 10, 1, 60) - 118 * bump(0, y, 0, 158, 1, 52) - 150 * bump(0, y, 0, 452, 1, 62) + 62 * bump(0, y, 0, 292, 1, 66) + 8 * Math.sin(y / 23)
+
+  /** Metres above chart datum at a point on the chart. */
+  function ground(x, y) {
+    const wx = x + 13 * fbm(x / 70, y / 70, 3)
+    const wy = y + 15 * fbm(x / 64 + 40, y / 64, 3)
+    const inland = wx - coast(wy)
+    const bay = bump(0, y, 0, 300, 1, 74) * smooth(120, 260, x)
+    const slope = mix(0.21, 0.066, bay)
+    let h = 4.2 + inland * slope
+    if (h > 7.4) h = 7.4 + (h - 7.4) * 2.5
+    if (h < -4) h = -4 - (-4 - h) * 0.78
+    h += fbm(x / 34, y / 34, 4) * mix(1.5, 0.55, bay)
+    // Offshore stacks, the river across the beach and the bar it leaves behind.
+    h += 40 * bump(x, y, 74, 407, 13, 10) + 34 * bump(x, y, 47, 424, 9, 7) + 27 * bump(x, y, 96, 430, 8, 6.5)
+    const river = 296 + 15 * Math.sin(x / 27) + 5 * Math.sin(x / 9)
+    h -= 3.1 * Math.exp(-(((y - river) / 5.5) ** 2)) * smooth(228, 330, x) * smooth(420, 380, x)
+    h += 2.6 * bump(x, y, 214, 312, 30, 13)
+    return h
+  }
+
+  const scale = Math.min(3, Math.max(1, devicePixelRatio))
+  const cw = W * scale
+  const ch = H * scale
+  const canvas = $('chart')
+  canvas.width = cw
+  canvas.height = ch
+  const ctx = canvas.getContext('2d')
+  const field = new Float32Array(cw * ch)
+  // Sampled on a coarser grid and interpolated: the terrain has no detail finer than a point.
+  {
+    const gw = W + 3
+    const gh = H + 3
+    const grid = new Float32Array(gw * gh)
+    for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) grid[y * gw + x] = ground(x - 1, y - 1)
+    const cubic = (a, b, c, d, t) => b + 0.5 * t * (c - a + t * (2 * a - 5 * b + 4 * c - d + t * (3 * (b - c) + d - a)))
+    for (let py = 0; py < ch; py++) {
+      const gy = Math.min(gh - 3, py / scale + 1)
+      const iy = Math.floor(gy)
+      for (let px = 0; px < cw; px++) {
+        const gx = Math.min(gw - 3, px / scale + 1)
+        const ix = Math.floor(gx)
+        const row = (r) => {
+          const o = (iy + r) * gw + ix
+          return cubic(grid[o - 1], grid[o], grid[o + 1], grid[o + 2], gx - ix)
+        }
+        field[py * cw + px] = cubic(row(-1), row(0), row(1), row(2), gy - iy)
+      }
+    }
+  }
+  const steep = new Float32Array(cw * ch)
+  for (let y = 0; y < ch; y++)
+    for (let x = 0; x < cw; x++) {
+      const i = y * cw + x
+      const dx = field[y * cw + Math.min(cw - 1, x + 1)] - field[y * cw + Math.max(0, x - 1)]
+      const dy = field[Math.min(ch - 1, y + 1) * cw + x] - field[Math.max(0, y - 1) * cw + x]
+      steep[i] = Math.max(1e-4, Math.hypot(dx, dy) / 2)
+    }
+
+  // Contours break off behind the title, as on a printed chart.
+  const titleShade = new Float32Array(cw * ch)
+  for (let y = 0; y < ch; y++)
+    for (let x = 0; x < cw; x++) {
+      const px = x / scale
+      const py = y / scale
+      titleShade[y * cw + x] = smooth(138, 126, px) * smooth(54, 64, py) * smooth(172, 160, py)
+    }
+
+  const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16))
+  const LAND = rgb('#f3e2b3')
+  const HILL = rgb('#ebd59b')
+  const DRY = rgb('#c6d3a2')
+  const FLOOD = rgb('#93c9d6')
+  const SHOAL = rgb('#a8d8ea')
+  const MID = rgb('#d2eaf2')
+  const DEEP = rgb('#fdfcf7')
+  const COAST = rgb('#14262e')
+  const DEPTH = rgb('#5e97b1')
+  const RELIEF = rgb('#c9a75c')
+  const FOAM = rgb('#ffffff')
+  const WET = rgb('#14607a')
+
+  function drawChart(level) {
+    const image = ctx.createImageData(cw, ch)
+    const out = image.data
+    const c = [0, 0, 0]
+    const fill = (k, a) => {
+      c[0] += (k[0] - c[0]) * a
+      c[1] += (k[1] - c[1]) * a
+      c[2] += (k[2] - c[2]) * a
+    }
+    for (let i = 0, o = 0; i < field.length; i++, o += 4) {
+      const h = field[i]
+      const g = steep[i]
+      // Distance to a contour in device pixels, from the local gradient.
+      const over = (l) => clamp((h - l) / g + 0.5)
+      const line = (l, width) => clamp(width * scale * 0.5 + 0.5 - Math.abs(h - l) / g)
+      const quiet = 1 - titleShade[i]
+      c[0] = DEEP[0]
+      c[1] = DEEP[1]
+      c[2] = DEEP[2]
+      fill(MID, over(-10))
+      fill(SHOAL, over(-5))
+      fill(FLOOD, over(0))
+      fill(DRY, Math.min(over(0), over(level)))
+      fill(LAND, over(MHWS))
+      fill(HILL, over(17))
+      if (h < 1) {
+        fill(DEPTH, line(-20, 0.7) * 0.75 * quiet)
+        fill(DEPTH, line(-15, 0.7) * 0.5 * quiet)
+        fill(DEPTH, line(-10, 0.8) * 0.85 * quiet)
+        fill(DEPTH, line(-5, 0.8) * 0.9)
+        fill(DEPTH, line(-2, 0.7) * 0.8)
+        fill(DEPTH, line(0, 0.8))
+      } else if (h > 8) {
+        fill(RELIEF, line(17, 0.7))
+        fill(RELIEF, line(27, 0.7))
+        fill(RELIEF, line(37, 0.7))
+      }
+      if (level < MHWS - 0.02) {
+        const shore = (level - h) / g
+        if (shore > -scale && shore < 26 * scale) {
+          fill(FOAM, 0.85 * clamp(1 - Math.abs(shore / scale - 2.4) + 0.4))
+          fill(FOAM, 0.45 * clamp(0.8 - Math.abs(shore / scale - 6.6) + 0.2))
+          fill(WET, line(level, 1.3))
+        }
+      }
+      fill(COAST, line(MHWS, 1.25))
+      out[o] = c[0]
+      out[o + 1] = c[1]
+      out[o + 2] = c[2]
+      out[o + 3] = 255
+    }
+    ctx.putImageData(image, 0, 0)
+  }
+
+  /* ----------------------------------------------------------- annotations */
+
+  const BREAKS = [
+    { name: 'The Sisters', size: 1.8, x: 108, y: 376 },
+    { name: 'Carrow Bar', size: 1.4, x: 222, y: 318, on: true },
+    { name: 'Slip Reef', size: 0.9, x: 190, y: 212 },
+  ]
+  $('breaks').innerHTML = BREAKS.map(
+    (b) => `<div class="break${b.on ? ' on' : ''}" style="left:${b.x}px;top:${b.y}px"><i></i><span>${b.name}<b>${b.size.toFixed(1)}</b></span></div>`,
+  ).join('')
+
+  const keepClear = [
+    [10, 60, 128, 166], [0, 0, 402, 56], ...BREAKS.map((b) => [b.x - 16, b.y - 17, b.x + 118, b.y + 17]),
+    [6, 196, 158, 346], [176, 112, 300, 172], [236, 440, 402, 512], [202, 338, 226, 362], [330, 214, 402, 246], [16, 452, 84, 474], [26, 392, 116, 440],
+  ]
+  const free = (x, y) => !keepClear.some(([a, b, c, d]) => x > a - 6 && x < c + 6 && y > b - 6 && y < d + 6)
+  const next = random(7)
+  const spots = []
+  for (let i = 0; i < 5000 && spots.length < 130; i++) {
+    const x = 8 + next() * (W - 16)
+    const y = 60 + next() * (H - 74)
+    const h = ground(x, y)
+    if (h > 4.6 || !free(x, y) || spots.some((s) => Math.hypot(s.x - x, (s.y - y) * 1.15) < 25)) continue
+    // Stay off contour lines, as a cartographer would.
+    const lean = Math.hypot(ground(x + 1, y) - h, ground(x, y + 1) - h)
+    if ([0, -2, -5, -10, -15, -20, 2.85, MHWS].some((l) => Math.abs(h - l) < lean * (l === 2.85 ? 9 : 5.5))) continue
+    spots.push({ x, y, h })
+  }
+  const BED = ['S', 'fS', 'R', 'S.Sh', 'P', 'Wd']
+  const soundings = spots
+    .map(({ x, y, h }, i) => {
+      if (i % 11 === 5 && h < -3) return `<text x="${x}" y="${y}" text-anchor="middle" font-size="8.4">${BED[i % BED.length]}</text>`
+      const v = Math.abs(h)
+      const whole = Math.floor(v)
+      const tenth = Math.floor((v - whole) * 10)
+      const sub = v < 21 && tenth ? `<tspan class="sub" dy="2.4">${tenth}</tspan>` : ''
+      const w = String(whole).length * 5.2 + (sub ? 3.8 : 0)
+      const dries = h > 0 ? `<path d="M${x - w / 2} ${y + 2.2}h${w - (sub ? 3.6 : 0)}" stroke="#33505c" stroke-width=".7"/>` : ''
+      return `<text x="${x}" y="${y}" text-anchor="middle">${whole}${sub}</text>${dries}`
+    })
+    .join('')
+
+  function rose(cx, cy, r) {
+    const ring = (radius, turn, minor) => {
+      let d = ''
+      for (let a = 0; a < 360; a += minor) {
+        const len = a % 30 === 0 ? 7 : a % 10 === 0 ? 5.4 : a % 5 === 0 ? 3.8 : 2.2
+        const s = Math.sin(((a + turn) * Math.PI) / 180)
+        const c = -Math.cos(((a + turn) * Math.PI) / 180)
+        d += `M${(s * radius).toFixed(2)} ${(c * radius).toFixed(2)}L${(s * (radius - len)).toFixed(2)} ${(c * (radius - len)).toFixed(2)}`
+      }
+      return `<path d="${d}" stroke-width=".42"/><circle r="${radius}" stroke-width=".55"/>`
+    }
+    let labels = ''
+    for (let a = 0; a < 360; a += 30)
+      labels += `<text transform="rotate(${a}) translate(0 ${-r - 2.6})" text-anchor="middle">${a}</text>`
+    return `<g class="rose" transform="translate(${cx} ${cy})"><g fill="none" stroke="#b3246b">
+      ${ring(r, 0, 1)}${ring(r * 0.72, -1.1, 2)}
+      <path d="M0 ${-r - 14}V${r * 0.5}M${-r * 0.5} 0H${r * 0.5}" stroke-width=".55"/>
+      <g transform="rotate(-1.1)"><path d="M0 ${-r * 0.72}V${r * 0.3}" stroke-width=".55"/><path d="M0 ${-r * 0.72 - 1}l-2.4 8 2.4-1.8Z" fill="#b3246b" stroke="none"/></g></g>
+      <path d="M0 ${-r - 21}l1.6 4.6 4.8.1-3.8 2.9 1.4 4.6-4-2.7-4 2.7 1.4-4.6-3.8-2.9 4.8-.1Z" fill="#b3246b"/>
+      <text y="${r * 0.72 - 13}" text-anchor="middle" style="font-size:5.6px">Var 1°05′W (2026)</text>${labels}</g>`
+  }
+
+  const flare = (x, y, a) => `<path transform="translate(${x} ${y}) rotate(${a})" d="M0 0C-4-7-3.6-13.5 0-17c3.6 3.5 4 10 0 17Z" fill="#b3246b" opacity=".82"/>`
+  const rock = (x, y) => `<path d="M${x - 2.6} ${y}h5.200M${x} ${y - 2.6}v5.2" stroke="#14262e" stroke-width=".8"/>`
+  const text = (x, y, cls, str, extra = '') => `<text x="${x}" y="${y}" class="${cls}" ${extra}>${str}</text>`
+  $('marks').innerHTML = `
+    ${rose(82, 268, 52)}
+    ${soundings}
+    ${flare(214, 160, -58)}<path transform="translate(214 160) scale(.62)" d="m0-6 1.5 4.2 4.5.1-3.6 2.7 1.3 4.300L0 2.700l-3.7 2.600L-2.4 1-6-1.700l4.5-.100Z" fill="#14262e"/>
+    ${text(224, 158, 'place', 'Carrow Head')}${text(224, 169, 'mag', 'Fl(3) 15s 38m 18M')}
+    ${text(326, 470, 'place', 'Gull Down')}
+    <path d="M312 479l3.6-6 3.6 6Z" fill="none" stroke="#14262e" stroke-width=".8"/><circle cx="315.6" cy="476.9" r=".7"/>${text(323, 482, '', '42', 'style="font-size:8.500px"')}
+    ${text(334, 236, 'sea', 'River Enn')}
+    ${rock(100, 412)}${rock(110, 436)}${rock(58, 402)}${rock(34, 418)}${rock(182, 178)}${rock(190, 190)}${rock(172, 168)}
+    ${flare(28, 466, 40)}<path d="M28 466l-3.2-7h6.400ZM24.8 457.400h6.400L28 451Z" fill="#14262e"/><path d="M22 466h12" stroke="#14262e" stroke-width=".8"/><circle cx="28" cy="466" r="1.5" fill="#fdfcf7" stroke="#14262e" stroke-width=".8"/>
+    ${text(42, 462, 'mag', 'Q(9) 15s')}
+    <g transform="translate(214 350)" fill="none" stroke="#b3246b" stroke-width="1"><circle cy="-6.5" r="1.7"/><path d="M0-4.800V6.500M-3.2-2.600h6.400M-5.5 2.200C-5 5.2-2.6 6.5 0 6.500S5 5.2 5.5 2.2"/></g>`
+
+  $('edge').innerHTML = (() => {
+    let bars = ''
+    for (let i = 0; i < 24; i++) if (i % 2) bars += `<rect x="${i * 17.4 - 6}" y="4.2" width="17.4" height="3" fill="#14262e"/>`
+    let ticks = ''
+    for (let i = 0; i < 118; i++) ticks += `M${(i * 3.48 - 6).toFixed(2)} 8.400v${i % 5 ? 2.2 : 4}`
+    return `<rect width="402" height="15" fill="#fdfcf7"/><path d="M0 .4H402" stroke="#14262e" stroke-width=".8"/>
+      <path d="M0 3.700H402M0 7.700H402" stroke="#14262e" stroke-width="1"/>${bars}<path d="${ticks}" stroke="#14262e" stroke-width=".5"/>`
+  })()
+
+  /* ----------------------------------------------------------------- curve */
+
+  const X = (t) => (t / 24) * W
+  const Y = (h) => 122 - h * 14.6
+  const track = Array.from({ length: 202 }, (_, i) => `${(i * 2).toFixed(1)} ${Y(tide((i * 2 * 24) / W)).toFixed(2)}`).join('L')
+  const SUN = [5.35, 21.02]
+  $('curve').innerHTML = `
+    <defs><clipPath id="under"><path d="M0 172L${track}L402 172Z"/></clipPath><clipPath id="past"><rect id="pastRect" height="172"/></clipPath></defs>
+    <g clip-path="url(#under)"><rect width="402" height="172" fill="#d2eaf2"/>
+      <rect width="${X(SUN[0])}" height="172" fill="#b9d6e2"/><rect x="${X(SUN[1])}" width="60" height="172" fill="#b9d6e2"/>
+      <g clip-path="url(#past)"><rect width="402" height="172" fill="#a8d8ea"/><rect width="${X(SUN[0])}" height="172" fill="#8fc4d9"/></g></g>
+    <path d="M${track}" fill="none" stroke="#14607a" stroke-width="1.6"/>
+    ${[3, 6, 9, 12, 15, 18, 21].map((t) => `<path d="M${X(t)} 168v4" stroke="#14607a" stroke-width=".8"/><text class="dim" x="${X(t)}" y="163" text-anchor="middle" style="font-size:10px">${String(t).padStart(2, '0')}</text>`).join('')}
+    ${extremes.map((e) => `<text x="${clamp(X(e.t), 34, 368)}" y="${Y(e.h) + (e.high ? -10 : 19)}" text-anchor="middle">${clock(e.t)}<tspan class="dim" dx="4">${e.h.toFixed(1)}</tspan></text>`).join('')}
+    <g id="cursor"><path d="M0 14V172" stroke="#b3246b" stroke-width="1.5"/><circle id="dot" r="6" fill="#fdfcf7" stroke="#b3246b" stroke-width="3"/>
+      <rect x="-24" y="-6" width="48" height="21" rx="4" fill="#b3246b"/><text id="stamp" class="now" y="8.8" text-anchor="middle"></text></g>`
+
+  const NAMES = ['Thu', 'Fri', 'Sat', 'Sun', 'Mon', 'Tue', 'Wed']
+  $('days').innerHTML = NAMES.map((n, i) => {
+    let hi = 0
+    let lo = 9
+    for (let t = 0; t < 24; t += 0.1) {
+      hi = Math.max(hi, tide(t, i))
+      lo = Math.min(lo, tide(t, i))
+    }
+    const y = (h) => 30 - h * 5
+    return `<li class="${i ? '' : 'on'}">${n}<b>${14 + i}</b><svg width="10" height="32"><rect x="4.5" width="1" height="31" fill="#14262e" opacity=".16"/>
+      <rect x="2" y="${y(hi)}" width="6" height="${y(lo) - y(hi)}" rx="1" fill="${i ? '#a8d8ea' : '#b3246b'}"/></svg></li>`
+  }).join('')
+
+  /* ------------------------------------------------------------ one moment */
+
+  let drawn = NaN
+  function show(time) {
+    const h = tide(time)
+    if (Math.abs(h - drawn) > 0.002 || Number.isNaN(drawn)) drawChart((drawn = h))
+    $('height').textContent = h.toFixed(1)
+    const next = extremes.find((e) => e.t > time + 0.01) ?? { t: 24 + 2.9, h: 5.2, high: true }
+    $('trend').textContent = next.high ? 'Rising until' : 'Falling until'
+    $('target').textContent = `${clock(next.t)}, ${next.h.toFixed(1)} m`
+    $('cursor').setAttribute('transform', `translate(${clamp(X(time), 27, 375)} 0)`)
+    $('dot').setAttribute('cy', Y(h))
+    $('stamp').textContent = clock(time)
+    $('pastRect').setAttribute('width', X(time))
+  }
+  show(10.4)
+
+  /* ------------------------------------------------------------- recording */
+
+  const ease = (a, b, x) => {
+    const t = clamp((x - a) / (b - a))
+    return t < 0.5 ? 8 * t ** 4 : 1 - 8 * (1 - t) ** 4
+  }
+  window.seek = (s) => {
+    const time = 10.4 + (13.95 - 10.4) * ease(0.5, 1.9, s) + (20.2 - 13.95) * ease(2.3, 4.0, s) - (20.2 - 10.4) * ease(4.4, 5.8, s)
+    show(time)
+    const down = smooth(0.25, 0.45, s) * (1 - smooth(5.8, 5.95, s))
+    const touch = $('touch')
+    touch.style.opacity = down
+    touch.style.left = `${clamp(X(time), 27, 375)}px`
+    touch.style.top = `${519 + 74 + 96}px`
+    touch.style.transform = `scale(${mix(1.5, 1, smooth(0.25, 0.45, s))})`
+  }
+</script>

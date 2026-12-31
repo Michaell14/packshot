@@ -1,0 +1,342 @@
+/*
+ * The page is a neutral room, so that colour can be judged. All colour comes from the pictures.
+ * One typeface, Special Gothic, in three sizes: a headline, text and small print. Section heads sit in between.
+ */
+@font-face {
+  font-family: 'Special Gothic';
+  src: url('../fonts/special-gothic.woff2') format('woff2');
+  font-weight: 400 700;
+  font-display: swap;
+}
+/* Arial, stretched to take the same room, so that nothing moves when the real one arrives. */
+@font-face {
+  font-family: 'Special Gothic Fallback';
+  src: local('Arial'), local('Liberation Sans'), local('Helvetica');
+  size-adjust: 95.6%;
+  ascent-override: 105.1%;
+  descent-override: 30.9%;
+  line-gap-override: 0%;
+}
+
+:root {
+  --wall: #e6e8ea;
+  --ink: #16181c;
+  --ink-2: #51565f;
+  --line: #c4c8cc;
+  /* The paper of the opening picture, and the phone's own blue, nearly black. */
+  --paper: #fcdb7d;
+  --blue-black: #171b45;
+  --dark: #151516;
+  --tally: #ff5a3c;
+
+  --text: clamp(1.0625rem, 0.95rem + 0.28vw, 1.5rem);
+  --small: clamp(0.875rem, 0.554rem + 0.357vw, 1.25rem);
+  --links: clamp(1.0625rem, 0.7rem + 0.4vw, 1.5rem);
+  --head: clamp(2.375rem, 1.2rem + 4.2vw, 8.25rem);
+  --edge: clamp(20px, 2.8vw, 72px);
+  --bar: clamp(64px, 2.9vw, 88px);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+html {
+  -webkit-text-size-adjust: 100%;
+  scroll-padding-top: calc(var(--bar) + 24px);
+  background: var(--wall);
+}
+body {
+  margin: 0;
+  background: var(--wall);
+  color: var(--ink);
+  font: 430 var(--text) / 1.42 'Special Gothic', 'Special Gothic Fallback', sans-serif;
+  letter-spacing: 0.002em;
+  -webkit-font-smoothing: antialiased;
+}
+h1,
+h2,
+p,
+figure,
+ol,
+fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+h1,
+h2 {
+  font-weight: 440;
+  letter-spacing: -0.028em;
+  line-height: 0.96;
+  text-wrap: balance;
+}
+h2 {
+  font-size: var(--head);
+}
+/* No paragraph here is longer than a few lines, and most would end in a single word. */
+p {
+  max-width: 33em;
+  text-wrap: balance;
+}
+small,
+figcaption {
+  font-size: var(--small);
+  line-height: 1.4;
+}
+b {
+  font-weight: 620;
+}
+ol {
+  list-style: none;
+}
+img,
+svg,
+video {
+  display: block;
+  max-width: 100%;
+}
+img {
+  height: auto;
+}
+a {
+  color: inherit;
+  text-underline-offset: 0.18em;
+  text-decoration-thickness: 0.07em;
+}
+/* A link among words has 44 px for a finger. They lie outside its box, so that its frame stays off the lines around it. */
+p a:not(.button) {
+  position: relative;
+}
+p a:not(.button)::after {
+  content: '';
+  position: absolute;
+  inset: calc((100% - 44px) / 2) 0;
+}
+button,
+input {
+  font: inherit;
+  letter-spacing: inherit;
+}
+/* A button that is nothing but words looks like a link. It is as far from other lines as a line, whatever there is to hit. */
+.text-button {
+  min-width: 44px;
+  min-height: 44px;
+  margin-block: calc((1lh - 44px) / 2);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+  text-decoration-thickness: 0.07em;
+  cursor: pointer;
+}
+@media (hover: hover) {
+  :is(a, .text-button):hover {
+    text-decoration-thickness: 0.14em;
+  }
+}
+:focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: 3px;
+}
+/* Among words there is only room for a thin one. */
+p a:not(.button):focus-visible {
+  outline-width: 2px;
+  outline-offset: 1px;
+}
+
+/* It answers in its own two colours, whatever they are: a mouse that comes near, and more to a press. */
+.button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 52px;
+  padding: 0 24px 1px;
+  background: color-mix(in oklab, var(--button, var(--ink)), var(--button-text, #fff) var(--answer, 0%));
+  color: var(--button-text, #fff);
+  font-weight: 540;
+  text-decoration: none;
+  white-space: nowrap;
+}
+@media (hover: hover) {
+  .button:hover {
+    --answer: 14%;
+  }
+}
+.button:active {
+  --answer: 24%;
+}
+.button:focus-visible {
+  outline-color: var(--button, var(--ink));
+}
+
+.skip {
+  position: fixed;
+  z-index: 12;
+  left: var(--edge);
+  top: calc(var(--bar) + 12px);
+  padding: 12px 18px;
+  background: var(--ink);
+  color: #fff;
+  text-decoration: none;
+}
+.skip:focus-visible {
+  outline-color: var(--ink);
+}
+.skip:not(:focus) {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Header. It is a solid bar everywhere except over pictures that are plain where it sits. */
+.bar {
+  position: sticky;
+  z-index: 10;
+  top: 0;
+  display: flex;
+  align-items: center;
+  gap: clamp(16px, 2.2vw, 34px);
+  height: var(--bar);
+  padding: 0 var(--edge);
+  background: var(--bar-back, var(--wall));
+  color: var(--bar-ink, var(--ink));
+  transition:
+    background-color 0.2s,
+    color 0.2s;
+}
+.bar a {
+  text-decoration: none;
+}
+.mark {
+  flex: none;
+}
+.bar .home,
+.foot .home {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  /* In the grid of the footer it would be as wide as its column, and so would the place that can be clicked. */
+  justify-self: start;
+  min-height: 44px;
+  font-size: clamp(1.25rem, 0.85rem + 0.44vw, 1.75rem);
+  font-weight: 560;
+  letter-spacing: -0.015em;
+  text-decoration: none;
+}
+.bar .home {
+  margin-right: 12px;
+}
+.bar nav {
+  display: flex;
+  gap: inherit;
+  margin-right: auto;
+}
+.bar nav a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: var(--links);
+  font-weight: 480;
+}
+.bar nav a:hover,
+.bar nav a[aria-current] {
+  text-decoration: underline;
+}
+.bar .button {
+  margin-left: auto;
+  color: var(--bar-text, #fff);
+  --button: var(--bar-ink, var(--ink));
+  --button-text: var(--bar-text, #fff);
+  min-height: 44px;
+  padding: 0 18px 1px;
+  font-size: var(--links);
+  transition:
+    background-color 0.2s,
+    color 0.2s;
+}
+@media (max-width: 599px), (max-height: 499px) {
+  .bar nav a[href*='github'] {
+    display: none;
+  }
+}
+@media (max-width: 599px) {
+  .bar {
+    gap: 14px;
+  }
+  .bar .home {
+    gap: 7px;
+    margin-right: 0;
+    font-size: 1.125rem;
+  }
+  .bar nav a,
+  .bar .button {
+    font-size: 1rem;
+  }
+  .bar .button {
+    padding: 0 12px 1px;
+  }
+}
+@media (max-width: 379px) {
+  .bar {
+    gap: 10px;
+  }
+  .bar .home {
+    font-size: 1.0625rem;
+  }
+  .bar .button {
+    padding: 0 9px 1px;
+  }
+}
+/* The footer has the same link. */
+@media (max-width: 349px) {
+  .bar nav {
+    display: none;
+  }
+}
+
+.room {
+  padding: 0 var(--edge);
+}
+
+.foot {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 20px 40px;
+  align-items: start;
+  padding: 36px var(--edge) 48px;
+}
+.foot nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 28px;
+}
+.foot nav a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  text-decoration: none;
+}
+.foot nav a:hover {
+  text-decoration: underline;
+}
+.foot p {
+  grid-column: 1 / -1;
+  max-width: 62em;
+  font-size: var(--small);
+  color: var(--ink-2);
+}
+@media (max-width: 799px) {
+  .foot {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* A picture that fills whatever it is in. */
+.plate img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}

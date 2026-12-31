@@ -1,0 +1,356 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Longwave: a tram line drawn as distance and time</title>
+<link rel="stylesheet" href="/fonts/@fontsource/ibm-plex-sans-condensed/400.css">
+<link rel="stylesheet" href="/fonts/@fontsource/ibm-plex-sans-condensed/500.css">
+<link rel="stylesheet" href="/fonts/@fontsource/ibm-plex-sans-condensed/600.css">
+<link rel="stylesheet" href="/lib/base.css">
+<style>
+  :root { --deep: #0a1a78; --bright: #2145f0; --pale: #a9baff; --pink: #ffb3cd; }
+  body { background: var(--deep); color: #fff; font: 400 14px/18px 'IBM Plex Sans Condensed', sans-serif; font-variant-numeric: tabular-nums; }
+  .lights { position: absolute; left: 20px; top: 20px; display: flex; gap: 8px; }
+  .lights i { width: 12px; height: 12px; border-radius: 50%; background: #3b51c4; }
+  header { position: absolute; left: 176px; top: 15px; font-size: 20px; line-height: 24px; font-weight: 600; letter-spacing: -.005em; }
+  header span { color: var(--pale); font-weight: 400; margin-left: 10px; }
+  #map { position: absolute; left: 0; top: 0; }
+  #map text { font-family: 'IBM Plex Sans Condensed'; font-variant-numeric: tabular-nums; }
+  aside { position: absolute; right: 0; top: 0; bottom: 0; width: 304px; background: var(--bright); padding: 0 28px; }
+  aside h2 { font-size: 32px; line-height: 35px; font-weight: 500; letter-spacing: -.018em; margin-top: 58px; }
+  aside h2 + p { margin-top: 12px; font-size: 15.5px; line-height: 21px; color: #dbe2ff; }
+  .holds { margin-top: 24px; }
+  .holds li { display: grid; grid-template-columns: 1fr auto; padding: 11px 0 12px; border-top: 1px solid #6d86ff; }
+  .holds b { font-size: 17px; line-height: 21px; font-weight: 600; }
+  .holds em { font-style: normal; color: #cfd8ff; }
+  .holds output { grid-row: span 2; font-size: 27px; line-height: 38px; font-weight: 500; letter-spacing: -.02em; }
+  .then { border-top: 1px solid #6d86ff; padding-top: 11px; display: grid; grid-template-columns: 1fr 58px 58px; row-gap: 3px; font-size: 15px; }
+  .then i { font-style: normal; text-align: right; }
+  .then i:nth-child(3n + 2) { color: #c3ceff; }
+  .then b { font-weight: 400; color: #dbe2ff; }
+  .then b:first-child { font-weight: 600; color: #fff; }
+  aside button { margin-top: 20px; width: 100%; height: 46px; background: #fff; color: var(--deep); font-size: 17px; font-weight: 600; border-radius: 3px; }
+  .sign { position: absolute; left: 28px; right: 28px; top: 532px; }
+  .sign canvas { width: 248px; height: 117px; border-radius: 3px; }
+  aside h3 { font-size: 15px; font-weight: 600; margin-bottom: 8px; }
+  .radio { position: absolute; left: 28px; right: 28px; top: 714px; }
+  .radio li { display: grid; grid-template-columns: 44px 1fr; color: #dbe2ff; font-size: 14.5px; line-height: 19px; margin-top: 7px; }
+  .radio time { color: #c3ceff; }
+  .radio b { color: #fff; font-weight: 600; }
+</style>
+<body>
+  <svg id="map" width="1512" height="982"></svg>
+  <div class="lights"><i></i><i></i><i></i></div>
+  <header>Line 4<span>Quarry Hill to Ferry Quay, weekday morning</span></header>
+  <aside>
+    <h2 id="what"></h2>
+    <p id="why"></p>
+    <ol class="holds" id="holds"></ol>
+    <div class="then" id="then"></div>
+    <button>Confirm both holds</button>
+    <section class="sign"><h3>Sign at Hospital</h3><canvas id="sign"></canvas></section>
+    <section class="radio"><h3>Radio</h3><ul>
+      <li><time>08:07</time><span><b>Tram 27</b> Full. Leaving eleven people at Station North.</span></li>
+      <li><time>08:06</time><span><b>Bridge</b> Locked. All yours.</span></li>
+      <li><time>08:04</time><span><b>Tram 29</b> Two prams, one wheelchair, ramp is fine.</span></li>
+      <li><time>07:58</time><span><b>Bridge</b> Opening for the <i>Marguerite</i>, gravel, no tug.</span></li>
+      <li><time>07:41</time><span><b>Tram 25</b> Points at Foundry are stiff again. Can Bilal look?</span></li></ul></section>
+  </aside>
+</body>
+<script type="module">
+  /* The line, in kilometres from the first stop, and a small simulation of the morning. */
+  const STOPS = [['Quarry Hill', 0], ['Upper Weir', 0.7], ['Foundry', 1.3], ['Laundry Lane', 1.9], ['St Anne', 2.5], ['Station North', 3.2], ['Corn Hall', 3.9], ['Museum', 4.4], ['Town Bath', 5], ['Customs House', 5.6], ['Grain Dock', 6.2], ['Ropewalk', 6.8], ['Silo Street', 7.5], ['Hospital', 8.2], ['Allotments', 8.8], ['Sandpit', 9.4], ['Lighthouse School', 10.2], ['Ferry Quay', 11]]
+  const LENGTH = 11
+  const FROM = 7 * 60 + 25
+  const UNTIL = 9 * 60 + 5
+  const NOW = 8 * 60 + 7 + 15 / 60
+  const BRIDGE = { km: 3.55, from: 7 * 60 + 58, to: 8 * 60 + 6 }
+  const HEADWAY = 6
+  const TRIP = 37
+  const FLEET = 14
+  const FIRST = 7 * 60 + 11
+  /** Trams carry their depot number, the line another one. */
+  const number = (t) => t.tram + 21
+  const PACE = 60 / 22.4
+  const DWELL = 0.46
+  const DRIVERS = ['Amara Diallo', 'Jonas Vik', 'Ilse Kramer', 'Tomasz Wrona', 'Leyla Aydin', 'Peter Oduya', 'Marta Kos', 'Ravi Pillai', 'Sanne de Wit', 'Goran Ilic', 'Hana Sato', 'Luis Prado', 'Edda Holm', 'Yusuf Kaya']
+  const clock = (m) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(Math.floor((m % 60) + 1e-6)).padStart(2, '0')}`
+
+  /** Every trip as [minute, km] corners. `holds` maps a trip to extra minutes at one stop. */
+  function run(holds = {}) {
+    const trips = []
+    const arrived = new Map()
+    const last = { down: null, up: null }
+    for (let k = -12; k < 26; k++)
+      for (const dir of ['down', 'up']) {
+        const planned = FIRST + k * HEADWAY
+        const tram = (((dir === 'down' ? k : k - 7) % FLEET) + FLEET) % FLEET
+        const ready = arrived.get(tram)
+        const stops = dir === 'down' ? STOPS.map((s) => s[1]) : STOPS.map((s) => s[1]).reverse()
+        const ahead = last[dir]
+        let t = Math.max(planned, ready ? ready + 2.2 : 0) + (holds[`${dir}${k}`]?.[0] === 0 ? holds[`${dir}${k}`][1] : 0)
+        const points = [[t, stops[0]]]
+        const at = [[t, t]]
+        for (let i = 1; i < stops.length; i++) {
+          const middle = BRIDGE.km
+          const crosses = (stops[i - 1] - middle) * (stops[i] - middle) < 0
+          if (crosses) {
+            const reach = t + Math.abs(middle - stops[i - 1]) * PACE
+            if (reach > BRIDGE.from && t < BRIDGE.to) t = Math.max(t, BRIDGE.to + 0.3)
+          }
+          if (ahead) t = Math.max(t, ahead.at[i][1] + 1.1 - Math.abs(stops[i] - stops[i - 1]) * PACE)
+          if (t > points.at(-1)[0]) points.push([t, stops[i - 1]])
+          at[i - 1][1] = t
+          t += Math.abs(stops[i] - stops[i - 1]) * PACE
+          points.push([t, stops[i]])
+          const come = t
+          const late = Math.max(0, t - (planned + (TRIP * Math.abs(stops[i] - stops[0])) / LENGTH))
+          const crowd = ahead ? Math.max(0, t - ahead.at[i][0] - HEADWAY) : 0
+          if (i < stops.length - 1) t += DWELL + Math.min(0.5, crowd * 0.045) + (holds[`${dir}${k}`]?.[0] === i ? holds[`${dir}${k}`][1] : 0) - Math.min(0.12, late * 0.01)
+          if (t > come) points.push([t, stops[i]])
+          at.push([come, t])
+        }
+        arrived.set(tram, t)
+        const trip = { dir, k, tram, points, at, planned }
+        last[dir] = trip
+        trips.push(trip)
+      }
+    return trips
+  }
+
+  const loose = run()
+  const find = (trips, dir, k) => trips.find((t) => t.dir === dir && t.k === k)
+  const lost = loose.filter((t) => t.dir === 'down' && t.at[5][0] > BRIDGE.from - 6 && t.at[5][0] < BRIDGE.to).reduce((a, b) => (gapAt(loose, b.k, 13) > gapAt(loose, a.k, 13) ? b : a)).k
+  function gapAt(trips, k, stop) {
+    const a = find(trips, 'down', k - 1)
+    const b = find(trips, 'down', k)
+    return a && b ? b.at[stop][0] - a.at[stop][0] : 0
+  }
+  const STOP = 13
+  // The tram in front of the hole waits here for those who would miss it. The other one closes the hole that comes back.
+  const HOLDS = { [`down${lost - 1}`]: [STOP, 3], [`down${lost + 4}`]: [0, 3] }
+  const fixed = run(HOLDS)
+
+  /* ---------------------------------------------------------------- drawing */
+
+  const L = 176
+  const R = 1208
+  const T = 104
+  const B = 742
+  const x = (m) => L + ((m - FROM) / (UNTIL - FROM)) * (R - L)
+  const y = (km) => T + (km / LENGTH) * (B - T)
+  const f = (v) => v.toFixed(1)
+  const path = (points) => points.map(([m, km], i) => `${i ? 'L' : 'M'}${f(x(m))} ${f(y(km))}`).join('')
+  const cut = (points, a, b) => {
+    const out = []
+    for (let i = 0; i < points.length; i++) {
+      const [m, km] = points[i]
+      const prev = points[i - 1]
+      for (const edge of [a, b]) if (prev && prev[0] < edge && m > edge) out.push([edge, prev[1] + ((km - prev[1]) * (edge - prev[0])) / (m - prev[0])])
+      if (m >= a && m <= b) out.push([m, km])
+    }
+    return out.sort((p, q) => p[0] - q[0])
+  }
+  const kmAt = (points, m) => {
+    for (let i = 1; i < points.length; i++) if (points[i][0] >= m && points[i - 1][0] <= m) return points[i - 1][1] + ((points[i][1] - points[i - 1][1]) * (m - points[i - 1][0])) / (points[i][0] - points[i - 1][0] || 1)
+    return null
+  }
+
+  let s = `<defs><clipPath id="frame"><rect x="${L}" y="${T - 14}" width="${R - L}" height="${B - T + 28}"/></clipPath></defs>`
+  for (let m = FROM; m <= UNTIL; m++) {
+    const big = m % 10 === 0
+    if (big || m % 5 === 0) s += `<path d="M${f(x(m))} ${T - 14}V${B + 14}" stroke="#2438a6" stroke-width="${big ? 1 : 0.5}"/>`
+    s += `<path d="M${f(x(m))} ${T - 14}v${big ? -9 : m % 5 === 0 ? -6 : -3.5}" stroke="#a9baff" stroke-width=".8"/>`
+    if (big && Math.abs(m - NOW) > 4) s += `<text x="${f(x(m))}" y="${T - 29}" text-anchor="middle" font-size="14" fill="#a9baff">${clock(m)}</text>`
+  }
+  STOPS.forEach(([name, km], i) => {
+    const end = i === 0 || i === STOPS.length - 1
+    const swap = ['Station North', 'Museum', 'Hospital'].includes(name)
+    s += `<path d="M${L} ${f(y(km))}H${R}" stroke="#2438a6" stroke-width="${end ? 1.2 : 0.7}"/>`
+    s += `<text x="${L - 28}" y="${f(y(km) + 4.6)}" text-anchor="end" font-size="14.5" fill="#fff" font-weight="${end || swap ? 600 : 400}">${name}</text>`
+    s += swap ? `<circle cx="${L - 13}" cy="${f(y(km))}" r="4.4" fill="#0a1a78" stroke="#fff" stroke-width="1.8"/>` : `<path d="M${L - 13 - (end ? 5 : 0)} ${f(y(km))}h${end ? 10 : 6}" stroke="#fff" stroke-width="1.8"/>`
+  })
+  s += `<path d="M${L - 13} ${y(0)}V${y(LENGTH)}" stroke="#fff" stroke-width="1.8"/>`
+
+  // The hole: everything between the last tram through and the first one held.
+  const hole = [find(fixed, 'down', lost - 1), find(fixed, 'down', lost)]
+  const edge = (trip) => trip.points.filter(([, km]) => km >= 3.2)
+  const area = `${path(edge(hole[0]))}${path(edge(hole[1]).reverse()).replace('M', 'L')}Z`
+  s += `<defs><clipPath id="hole"><path d="${area}"/></clipPath><clipPath id="sound"><path clip-rule="evenodd" d="M0 0H1512V982H0Z${area}"/></clipPath></defs><g clip-path="url(#frame)"><path d="${area}" fill="#ffb3cd"/>`
+
+  // Where each tram waits at the end of the line before it heads back.
+  for (const t of fixed) {
+    const next = fixed.find((o) => o.tram === t.tram && o.dir !== t.dir && o.at[0][1] >= t.at.at(-1)[0] - 0.01 && o.at[0][1] < t.at.at(-1)[0] + 20)
+    if (next) t.turn = [[t.at.at(-1)[0], t.points.at(-1)[1]], [next.points[0][0], next.points[0][1]]]
+  }
+  const late = (t) => t.dir === 'down' && (t.k === lost || t.k === lost + 1)
+  for (const t of fixed) {
+    const all = t.turn ? [...t.points, t.turn[1]] : t.points
+    const past = cut(all, FROM - 5, NOW)
+    const next = cut(all, NOW, UNTIL + 5)
+    const color = late(t) ? '#ffb3cd' : '#fff'
+    if (past.length > 1) s += `<path d="${path(past)}" fill="none" stroke="${color}" stroke-width="${late(t) ? 2.6 : 1.7}" stroke-linejoin="round"/>`
+    if (next.length > 1) s += `<path d="${path(next)}" fill="none" stroke="${late(t) ? '#ffb3cd' : '#b9c7ff'}" stroke-width="${late(t) ? 1.9 : 1.1}" stroke-linejoin="round"/>`
+  }
+  // Trams that run the other way cross the hole, so there they change colour.
+  s += `<g clip-path="url(#hole)">${fixed.filter((t) => t.dir === 'up').map((t) => `<path d="${path(cut(t.points, FROM - 5, NOW))}" fill="none" stroke="#0a1a78" stroke-width="1.7"/><path d="${path(cut(t.points, NOW, UNTIL + 5))}" fill="none" stroke="#0a1a78" stroke-width="1"/>`).join('')}</g></g>`
+
+  // The bridge while it was open to the water.
+  const by = y(BRIDGE.km)
+  s += `<rect x="${f(x(BRIDGE.from))}" y="${f(by - 8)}" width="${f(x(BRIDGE.to) - x(BRIDGE.from))}" height="16" fill="#0a1a78"/>`
+  s += `<text x="${f(x(BRIDGE.from) + 4.5)}" y="${f(by + 4)}" font-size="11" font-weight="600" fill="#ffb3cd">Bridge open</text>`
+
+  // Holds are flat by nature: the tram stands still while time passes.
+  for (const [key, [stop, minutes]] of Object.entries(HOLDS)) {
+    const t = find(fixed, 'down', Number(key.slice(4)))
+    const from = stop ? t.at[stop][0] : t.at[0][0] - minutes
+    const [px, py] = [x(from), y(STOPS[stop][1])]
+    const w = x(from + minutes) - px
+    s += `<rect x="${f(px)}" y="${f(py - 4.5)}" width="${f(w)}" height="9" fill="#fff" stroke="#0a1a78" stroke-width="1.6"/>`
+    s += `<text x="${f(stop ? px + 13 : px + w + 8)}" y="${f(py + (stop ? -8.5 : 5))}" font-size="14.5" font-weight="600" fill="${stop ? '#0a1a78' : '#fff'}" stroke="${stop ? '#ffb3cd' : '#0a1a78'}" stroke-width="3" stroke-linejoin="round" paint-order="stroke">Hold ${number(t)}</text>`
+  }
+
+  /* Names lie along one run between two stops, on the exact slope of that run, and only where nothing crosses them. */
+  const ruler = document.createElement('canvas').getContext('2d')
+  await document.fonts.load("400 8.6px 'IBM Plex Sans Condensed'")
+  ruler.font = "400 8.6px 'IBM Plex Sans Condensed'"
+  const drawn = fixed.map((t) => ({ t, line: [...t.points, ...(t.turn ? [t.turn[1]] : [])].map(([m, km]) => [x(m), y(km)]) }))
+  /** Does the segment pq touch the box w by h whose middle is c, turned by the unit vector u? */
+  const touches = (p, q, c, u, w, h) => {
+    const local = ([px, py]) => [(px - c[0]) * u[0] + (py - c[1]) * u[1], (py - c[1]) * u[0] - (px - c[0]) * u[1]]
+    const [a, b] = [local(p), local(q)]
+    let [lo, hi] = [0, 1]
+    for (const [k, half] of [[0, w / 2], [1, h / 2]]) {
+      const d = b[k] - a[k]
+      if (Math.abs(d) < 1e-9) {
+        if (Math.abs(a[k]) > half) return false
+        continue
+      }
+      const [s0, s1] = [(-half - a[k]) / d, (half - a[k]) / d]
+      lo = Math.max(lo, Math.min(s0, s1))
+      hi = Math.min(hi, Math.max(s0, s1))
+    }
+    return lo <= hi
+  }
+  const pinkAt = ([px, py]) => {
+    const m = FROM + ((px - L) / (R - L)) * (UNTIL - FROM)
+    const km = ((py - T) / (B - T)) * LENGTH
+    const [front, back] = hole.map((t) => kmAt(t.points, m))
+    return km > 3.2 && (front ?? (m > hole[0].points.at(-1)[0] ? LENGTH : 0)) > km && (back ?? 0) < km
+  }
+  const NEAR = [[x(NOW) - 32, x(NOW) + 32]]
+  const taken = Object.entries(HOLDS).map(([key, [stop, minutes]]) => [x(find(fixed, 'down', Number(key.slice(4))).at[stop][0] + (stop ? minutes : 0)) + 34, y(STOPS[stop][1])])
+  const spots = new Map(DRIVERS.map((name) => [name, []]))
+  for (const { t } of drawn) {
+    const name = DRIVERS[t.tram]
+    const w = ruler.measureText(name).width
+    for (let i = 1; i < STOPS.length; i++) {
+      const [p, q] = [[x(t.at[i - 1][1]), y(t.dir === 'down' ? STOPS[i - 1][1] : STOPS[17 - i + 1][1])], [x(t.at[i][0]), y(t.dir === 'down' ? STOPS[i][1] : STOPS[17 - i][1])]]
+      const long = Math.hypot(q[0] - p[0], q[1] - p[1])
+      if (long < w + 1 || p[0] < L + 8 || q[0] > R - 8) continue
+      const u = [(q[0] - p[0]) / long, (q[1] - p[1]) / long]
+      for (const side of [-1, 1]) {
+        // The edge of the letters sits 4 px off the line.
+        const off = side * 7.2
+        const c = [(p[0] + q[0]) / 2 - u[1] * off, (p[1] + q[1]) / 2 + u[0] * off]
+        const box = [c, u, w + 3, 8.4]
+        if (NEAR.some(([a, b]) => c[0] > a && c[0] < b) || drawn.some(({ line }) => line.some((v, k) => k && touches(line[k - 1], v, ...box)))) continue
+        const corners = [-1, 1].map((e) => pinkAt([c[0] + (u[0] * e * w) / 2, c[1] + (u[1] * e * w) / 2]))
+        if (corners[0] !== corners[1]) continue
+        spots.get(name).push({ c, u, pink: corners[0], past: q[0] < x(NOW) })
+      }
+    }
+  }
+  for (const [name, list] of [...spots].sort((a, b) => a[1].length - b[1].length)) {
+    const best = list
+      .map((spot) => ({ ...spot, room: Math.min(...taken.map((o) => Math.hypot(o[0] - spot.c[0], o[1] - spot.c[1]))) }))
+      .sort((a, b) => Math.min(b.room, 150) - Math.min(a.room, 150) || b.pink - a.pink)[0]
+    if (!best || best.room < 34) continue
+    taken.push(best.c)
+    const angle = (Math.atan2(best.u[1], best.u[0]) * 180) / Math.PI
+    s += `<text transform="translate(${best.c[0].toFixed(2)} ${best.c[1].toFixed(2)}) rotate(${angle.toFixed(2)})" y="2.9" text-anchor="middle" font-size="8.6" fill="${best.pink ? '#0a1a78' : best.past ? '#fff' : '#a9baff'}">${name}</text>`
+  }
+
+  // Now, and a plate for every tram where it stands. Plates that would touch are moved apart along the line.
+  const nx = x(NOW)
+  s += `<path d="M${f(nx)} ${T - 14}V${B + 202}" stroke="#fff" stroke-width="1.4"/><rect x="${f(nx - 29)}" y="${T - 47}" width="58" height="25" rx="2" fill="#fff"/><text x="${f(nx)}" y="${T - 29}" text-anchor="middle" font-size="16" font-weight="600" fill="#0a1a78">${clock(NOW)}</text>`
+  const plates = fixed.flatMap((t) => {
+    const km = kmAt(t.turn ? [...t.points, t.turn[1]] : t.points, NOW)
+    return km === null ? [] : [{ t, py: y(km), waits: km === 0 || km === LENGTH, down: t.dir === 'down' }]
+  })
+  // The plate at the stop of the hold leaves room for its bar.
+  for (const p of plates) if (!p.down && Math.abs(p.py - y(STOPS[STOP][1]) - 10) < 12) p.py = y(STOPS[STOP][1]) + 22
+  for (const down of [true, false]) {
+    const row = plates.filter((p) => p.down === down).sort((a, b) => a.py - b.py)
+    row.forEach((p, i) => { if (i) p.py = Math.max(p.py, row[i - 1].py + 27) })
+  }
+  for (const { t, py, waits, down } of plates) {
+    const [w, h, tip] = [28, 9, waits ? 0 : 6]
+    const left = down ? nx - w - 2.5 : nx + 2.5
+    const [mid, right] = [left + w / 2, left + w]
+    const shape = down
+      ? `M${f(left)} ${f(py - h)}H${f(right)}V${f(py + h)}${tip ? `L${f(mid)} ${f(py + h + tip)}` : ''}L${f(left)} ${f(py + h)}Z`
+      : `M${f(left)} ${f(py + h)}H${f(right)}V${f(py - h)}${tip ? `L${f(mid)} ${f(py - h - tip)}` : ''}L${f(left)} ${f(py - h)}Z`
+    s += `<path d="${shape}" fill="${late(t) ? '#ffb3cd' : '#fff'}" stroke="#0a1a78" stroke-width="5" stroke-linejoin="round" paint-order="stroke"/><text x="${f(mid)}" y="${f(py + 5)}" text-anchor="middle" font-size="14.5" font-weight="600" fill="#0a1a78">${number(t)}</text>`
+  }
+
+  // People on the platform: the crowd grows until a tram comes, so a hole is a tooth.
+  const RATE = 11
+  const base = 944
+  const tall = 128
+  const calls = (trips) => trips.filter((t) => t.dir === 'down').map((t) => t.at[STOP]).sort((a, b) => a[0] - b[0])
+  /** From the minute one tram shuts its doors to the minute the next one opens them. */
+  const teeth = (visits) => visits.slice(1).map(([come], i) => [visits[i][1], come]).filter(([a, b]) => b > a)
+  const saw = (visits) => teeth(visits).map(([a, b]) => `M${f(x(a))} ${base}L${f(x(b))} ${f(base - ((b - a) * RATE * tall) / 160)}V${base}`).join('')
+  s += `<defs><clipPath id="strip"><rect x="${L}" y="${base - 170}" width="${R - L}" height="171"/></clipPath><clipPath id="before"><rect x="${L}" y="${base - 170}" width="${f(nx - L)}" height="171"/></clipPath><clipPath id="after"><rect x="${f(nx)}" y="${base - 170}" width="${f(R - nx)}" height="171"/></clipPath></defs>`
+  for (const n of [50, 100, 150]) s += `<path d="M${L} ${base - (n * tall) / 160}H${R}" stroke="#2438a6" stroke-width=".7"/><text x="${L - 10}" y="${base - (n * tall) / 160 + 4.5}" text-anchor="end" font-size="13" fill="#a9baff">${n}</text>`
+  s += `<g clip-path="url(#strip)"><path d="${saw(calls(loose))}" fill="none" stroke="#ffb3cd" stroke-width="1.5" stroke-dasharray="1 3.2" stroke-linecap="round" clip-path="url(#after)"/><path d="${saw(calls(fixed))}" fill="#fff" clip-path="url(#before)"/><path d="${saw(calls(fixed))}" fill="#5470ff" clip-path="url(#after)"/><path d="${saw(hole.map((t) => t.at[STOP]))}" fill="#ffb3cd"/></g>`
+  s += `<path d="M${L} ${base}H${R}" stroke="#fff" stroke-width="1.2"/><text x="${L + 8}" y="${base - tall - 6}" font-size="15" font-weight="600" fill="#fff">People waiting at Hospital<tspan font-weight="400" fill="#a9baff" dx="7">towards Ferry Quay</tspan></text>`
+  document.getElementById('map').innerHTML = s
+
+  // The panel quotes the chart: the longest tooth of each version from now on.
+  const longest = (trips) => Math.max(...teeth(calls(trips)).filter(([, b]) => b > NOW + 6 && b < UNTIL).map(([a, b]) => b - a))
+  const [without, held] = [longest(loose), longest(fixed)]
+  const front = number(hole[0])
+  document.getElementById('what').textContent = `A ${Math.round(without)}-minute hole behind tram ${front}`
+  document.getElementById('why').textContent = `The swing bridge stood open for eight minutes. Trams ${front + 1} to ${front + 3} now follow each other two minutes apart.`
+  document.getElementById('holds').innerHTML = [[front, 'Hospital, doors open', '3:00'], [number(find(fixed, 'down', lost + 4)), 'Quarry Hill, before it leaves', '3:00']]
+    .map(([n, where, time]) => `<li><b>Hold ${n}</b><output>${time}</output><em>${where}</em></li>`).join('')
+  document.getElementById('then').innerHTML = `<b>At Hospital</b><i>as is</i><i>held</i><b>Longest wait</b><i>${Math.round(without)}</i><i>${Math.round(held)} min</i><b>Most people waiting</b><i>${Math.round(without * RATE)}</i><i>${Math.round(held * RATE)}</i>`
+
+  /* What the platforms read: a dot matrix, one bit per lamp, rows from the top. */
+  const GLYPHS = {
+    F: '11111 10000 10000 11110 10000 10000 10000', Q: '01110 10001 10001 10001 10101 10010 01101', B: '11110 10001 10001 11110 10001 10001 11110',
+    a: '0000 0000 0110 0001 0111 1001 0111', d: '0001 0001 0111 1001 1001 1001 0111', e: '0000 0000 0110 1001 1111 1000 0111', g: '0000 0000 0111 1001 1001 1001 0111 0001 0110',
+    i: '1 0 1 1 1 1 1', m: '00000 00000 11110 10101 10101 10101 10101', n: '0000 0000 1110 1001 1001 1001 1001', o: '0000 0000 0110 1001 1001 1001 0110',
+    p: '0000 0000 1110 1001 1001 1001 1110 1000 1000', r: '000 000 101 110 100 100 100', s: '0000 0000 0111 1000 0110 0001 1110', u: '0000 0000 1001 1001 1001 1001 0111',
+    w: '00000 00000 10001 10001 10101 10101 01010', y: '0000 0000 1001 1001 1001 1001 0111 0001 0110', 1: '010 110 010 010 010 010 111', 4: '00010 00110 01010 10010 11111 00010 00010',
+    0: '0110 1001 1001 1001 1001 1001 0110', 2: '0110 1001 0001 0010 0100 1000 1111', 3: '1110 0001 0001 0110 0001 0001 1110', 5: '1111 1000 1110 0001 0001 1001 0110',
+    6: '0110 1000 1000 1110 1001 1001 0110', 7: '1111 0001 0010 0010 0100 0100 0100', 8: '0110 1001 1001 0110 1001 1001 0110', 9: '0110 1001 1001 0111 0001 0001 0110', ' ': '00 00 00 00 00 00 00',
+  }
+  const columns = (text) => [...text].flatMap((c) => {
+    const rows = GLYPHS[c].split(' ')
+    return [...[...rows[0]].map((_, i) => rows.map((row) => row[i] === '1')), []]
+  }).slice(0, -1)
+  const sign = document.getElementById('sign')
+  const [WIDE, HIGH, PITCH] = [118, 53, 248 / 118.6]
+  sign.width = 248 * devicePixelRatio * 2
+  sign.height = 117 * devicePixelRatio * 2
+  const ink = sign.getContext('2d')
+  ink.scale(devicePixelRatio * 2, devicePixelRatio * 2)
+  ink.fillStyle = '#050c3d'
+  ink.fillRect(0, 0, 248, 117)
+  const lamps = new Set()
+  const write = (text, left, top) => columns(text).forEach((bits, i) => bits.forEach((bit, j) => bit && lamps.add(`${(left < 0 ? WIDE + left - columns(text).length : left) + i},${top + j}`)))
+  calls(fixed).filter(([come]) => come > NOW).slice(0, 3).forEach(([come], i) => {
+    write('4 Ferry Quay', 4, 5 + i * 12)
+    write(`${Math.round(come - NOW)} min`, -4, 5 + i * 12)
+  })
+  write('Bridge was open', 4, 41)
+  for (let j = 0; j < HIGH; j++)
+    for (let i = 0; i < WIDE; i++) {
+      const on = lamps.has(`${i},${j}`)
+      ink.fillStyle = on ? '#fff' : '#1a2776'
+      ink.beginPath()
+      ink.arc(1.5 + (i + 0.35) * PITCH, 3.1 + (j + 0.5) * PITCH, on ? 0.93 : 0.62, 0, Math.PI * 2)
+      ink.fill()
+    }
+</script>

@@ -1,0 +1,95 @@
+/* A slip of paper at the foot of the picture. It stays readable over any of them. */
+.invite {
+  position: absolute;
+  bottom: 14px;
+  left: 50%;
+  translate: -50%;
+  display: flex;
+  align-items: center;
+  width: max-content;
+  height: 36px;
+  padding: 0 4px 0 14px;
+  border-radius: var(--r-m);
+  background: #fff;
+  color: #111112;
+  box-shadow: 0 1px 2px #0003, 0 6px 20px #00000040;
+  animation: arrive 0.25s ease-out;
+}
+/* Nothing there to stay clear of. */
+.invite[data-middle] {
+  bottom: calc(50% - 18px);
+  gap: 4px;
+}
+.invite p {
+  margin: 0;
+  padding-right: 12px;
+  white-space: nowrap;
+}
+/* Upright pictures and small windows. The slip stays on the picture. */
+@container (max-width: 340px) {
+  .invite span {
+    display: none;
+  }
+}
+/* A story on a phone has room for the button alone. */
+@container (max-width: 280px) {
+  .invite {
+    padding-left: 4px;
+  }
+  .invite p {
+    display: none;
+  }
+  .invite button {
+    padding: 0 8px;
+  }
+}
+.invite button {
+  position: relative;
+  height: 28px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--r-m);
+  background: #111112;
+  color: #fff;
+  font: inherit;
+  font-weight: 560;
+  white-space: nowrap;
+}
+@media (pointer: coarse) {
+  .invite {
+    height: 48px;
+    padding-right: 6px;
+  }
+  .invite button {
+    height: 36px;
+    padding: 0 16px;
+  }
+}
+.invite button:hover {
+  background: #333336;
+}
+.invite button:active {
+  background: #000;
+}
+.invite button:focus-visible {
+  outline: 2px solid #111112;
+  outline-offset: 2px;
+}
+/* Fingers get the whole height of the slip, and a little around it. */
+.invite button::after {
+  content: '';
+  position: absolute;
+  inset: -8px -6px;
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+    translate: -50% 6px;
+  }
+}
+@media (forced-colors: active) {
+  .invite,
+  .invite button {
+    border: 1px solid ButtonBorder;
+  }
+}

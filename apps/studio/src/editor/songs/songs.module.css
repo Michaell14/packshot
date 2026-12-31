@@ -1,0 +1,73 @@
+.songs {
+  display: grid;
+  gap: 6px;
+  width: 264px;
+}
+.songs ul {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.songs li {
+  display: grid;
+  grid-template-columns: 28px 1fr;
+  align-items: stretch;
+  border-radius: var(--r-m);
+}
+.songs li:hover,
+.songs li:focus-within,
+.songs li[data-playing] {
+  background: var(--fill);
+}
+.listen,
+.song {
+  border: 0;
+  border-radius: var(--r-m);
+  background: none;
+  color: var(--text);
+}
+.listen {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  color: var(--text-2);
+}
+.listen:hover,
+li[data-playing] .listen {
+  color: var(--text);
+}
+.song {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  column-gap: 8px;
+  align-items: center;
+  padding: 5px 8px 5px 4px;
+  text-align: start;
+}
+.songs time {
+  grid-area: 1 / 2 / 3 / 3;
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+.songs small,
+.songs p {
+  color: var(--text-2);
+}
+.songs p {
+  margin: 0 0 4px 4px;
+  font-size: 11px;
+  line-height: 14px;
+}
+.songs p:last-child {
+  margin-bottom: 0;
+}
+.turning {
+  animation: turn 0.9s linear infinite;
+}
+@keyframes turn {
+  to {
+    rotate: 1turn;
+  }
+}

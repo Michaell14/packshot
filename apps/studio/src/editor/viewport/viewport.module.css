@@ -1,0 +1,425 @@
+.viewport {
+  position: relative;
+  container-type: inline-size;
+  height: 100%;
+  overflow: hidden;
+  background: var(--canvas);
+}
+.floor {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  /* Room for the bars above and below. It is there with every tool, so the picture never moves when one changes. */
+  padding: 46px 36px 60px;
+  cursor: grab;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+/* Nothing but the picture. The bar lies on it and leaves after a while. */
+.viewport[data-alone] .floor {
+  padding: 12px;
+}
+.viewport[data-quiet],
+.viewport[data-quiet] .floor {
+  cursor: none;
+}
+.viewport[data-quiet] .hud:not(:has(:focus-visible)) {
+  opacity: 0;
+  pointer-events: none;
+}
+.floor[data-tool='focus'] {
+  cursor: crosshair;
+}
+.floor[data-grip] {
+  cursor: grabbing;
+}
+.floor[data-grip='pan'] {
+  cursor: move;
+}
+.frame {
+  position: relative;
+  /* What lies on the picture goes by its width. */
+  container-type: inline-size;
+}
+.canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 0.25s;
+}
+.frame[data-ready] .canvas {
+  opacity: 1;
+}
+/* Outside the picture, so it can be seen on any of them. */
+.canvas:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 3px;
+}
+/* The picture that stands in for a template goes at once, so what is below it must not start to fade in then. */
+.frame:has(> img) .canvas {
+  opacity: 1;
+  transition: none;
+}
+/* Handles and outlines fit the project, not the move that is tried out. */
+.frame[data-rehearsal] > :not(.canvas) {
+  visibility: hidden;
+}
+.frame[data-transparent] {
+  background: repeating-conic-gradient(var(--field) 0 25%, var(--panel) 0 50%) 0 0 / 18px 18px;
+}
+
+/* The screenshot, in the place of the picture */
+.flat {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: var(--canvas);
+}
+.flat > * {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.flat[data-page] > * {
+  object-fit: cover;
+  object-position: top;
+}
+
+/* Selected layer */
+.overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.box {
+  position: absolute;
+  translate: -50% -50%;
+  outline: 1px solid #fff;
+  box-shadow: 0 0 0 2px #0005;
+  pointer-events: auto;
+  cursor: move;
+}
+/* As good as the picture itself, so it is marked and nothing more. */
+.box[data-ground] {
+  pointer-events: none;
+}
+/* The letters are those of the picture. This has the caret. */
+.words {
+  position: absolute;
+  inset: 0;
+  min-width: 100%;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: transparent;
+  white-space: pre;
+  overflow: clip;
+  resize: none;
+  cursor: text;
+  -webkit-user-select: text;
+  user-select: text;
+}
+/* A letter that is not on the picture yet has to go somewhere. */
+.words[data-align='left'] {
+  right: -2em;
+}
+.words[data-align='center'] {
+  inset-inline: -2em;
+}
+.words[data-align='right'] {
+  left: -2em;
+}
+.words::selection {
+  background: #5b9dff80;
+  color: transparent;
+}
+.outline {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: #0005;
+  stroke-width: 3;
+}
+.outline > * {
+  vector-effect: non-scaling-stroke;
+}
+.outline > :last-child {
+  stroke: #fff;
+  stroke-width: 1;
+}
+.handle,
+.edge,
+.spin {
+  position: absolute;
+  translate: -50% -50%;
+  touch-action: none;
+}
+/* Small to look at, comfortable to hit. */
+.handle::after,
+.edge::after,
+.spin::after {
+  content: '';
+  position: absolute;
+  inset: -7px;
+}
+.handle {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  background: #fff;
+  box-shadow: 0 0 0 1px #0008;
+}
+.edge {
+  border-radius: 2px;
+  background: #fff;
+  box-shadow: 0 0 0 1px #0008;
+}
+.edge[data-axis='x'] {
+  width: 4px;
+  height: 14px;
+  cursor: ew-resize;
+}
+.edge[data-axis='y'] {
+  width: 14px;
+  height: 4px;
+  cursor: ns-resize;
+}
+.spin {
+  left: 50%;
+  top: -18px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 0 1px #0008;
+  cursor: grab;
+}
+.guide {
+  position: absolute;
+  background: #fff;
+  mix-blend-mode: difference;
+}
+.guide[data-axis='x'] {
+  top: 0;
+  bottom: 0;
+  width: 1px;
+}
+.guide[data-axis='y'] {
+  left: 0;
+  right: 0;
+  height: 1px;
+}
+
+/* Focus point: four brackets that settle like a camera's autofocus */
+.reticle {
+  position: absolute;
+  width: 34px;
+  height: 34px;
+  translate: -50% -50%;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s;
+  --l: 9px;
+  background:
+    linear-gradient(#fff 0 0) 0 0 / var(--l) 1.5px,
+    linear-gradient(#fff 0 0) 0 0 / 1.5px var(--l),
+    linear-gradient(#fff 0 0) 100% 0 / var(--l) 1.5px,
+    linear-gradient(#fff 0 0) 100% 0 / 1.5px var(--l),
+    linear-gradient(#fff 0 0) 0 100% / var(--l) 1.5px,
+    linear-gradient(#fff 0 0) 0 100% / 1.5px var(--l),
+    linear-gradient(#fff 0 0) 100% 100% / var(--l) 1.5px,
+    linear-gradient(#fff 0 0) 100% 100% / 1.5px var(--l);
+  background-repeat: no-repeat;
+  filter: drop-shadow(0 0 1.5px #000a);
+}
+.reticle[data-on],
+.reticle[data-fresh] {
+  opacity: 1;
+}
+.reticle[data-fresh] {
+  animation: settle 0.28s ease-out;
+}
+@keyframes settle {
+  from {
+    scale: 1.5;
+  }
+}
+
+/* What is changed most about the selected text */
+.layerBar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: var(--r-l);
+  background: var(--panel);
+  box-shadow: var(--shadow);
+}
+.layerFont {
+  display: flex;
+  width: 128px;
+}
+.layerFont > * {
+  flex: 1;
+  min-width: 0;
+}
+.layerSize {
+  width: 132px;
+}
+.layerColour {
+  display: flex;
+  width: 96px;
+}
+/* The panel is right below the picture there, with the same rows. */
+@container (max-width: 460px) {
+  .layerBar {
+    display: none;
+  }
+}
+
+/* Floating tools */
+.hud {
+  position: absolute;
+  left: 50%;
+  bottom: 14px;
+  translate: -50%;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 36px;
+  padding: 0 4px;
+  border-radius: var(--r-l);
+  background: var(--panel);
+  box-shadow: var(--shadow);
+  transition: opacity 0.25s;
+}
+.hud > i {
+  width: 1px;
+  height: 16px;
+  margin: 0 4px;
+  background: var(--line-strong);
+}
+.readout {
+  min-width: 46px;
+  padding: 0 4px;
+  white-space: nowrap;
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+/* Between two panels in a small window the bar would be cut at both ends. The panel has these numbers too. */
+@container (max-width: 350px) {
+  .readout {
+    display: none;
+  }
+}
+@media (pointer: coarse) {
+  .hud,
+  .layerBar {
+    gap: 8px;
+  }
+  .hud {
+    height: 44px;
+  }
+  .hud > i {
+    margin: 0;
+  }
+  @container (max-width: 480px) {
+    .readout {
+      display: none;
+    }
+  }
+}
+.ring {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  color: var(--text);
+}
+.ring svg[data-done] {
+  color: var(--text-3);
+}
+.ring[data-turning] svg {
+  color: var(--text);
+  animation: turn 0.9s 0.3s linear infinite;
+}
+.ring[data-turning] circle + circle {
+  /* A quarter of the way round, whatever the last picture had. */
+  stroke-dasharray: 8.6 26;
+  stroke-dashoffset: 0;
+}
+@keyframes turn {
+  to {
+    rotate: 1turn;
+  }
+}
+
+.preparing {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  margin: 0;
+  color: var(--text-3);
+  pointer-events: none;
+}
+.preparing span {
+  animation: appear 0.4s ease-out;
+}
+/* Where the picture says next whose screenshot goes there, and on the same slip of paper. See `Invite`. */
+.preparing[data-on-picture] {
+  align-items: end;
+  padding-bottom: 14px;
+}
+.preparing[data-on-picture] span {
+  padding: 10px 14px;
+  border-radius: var(--r-m);
+  background: #fff;
+  color: #111112;
+  box-shadow: 0 1px 2px #0003, 0 6px 20px #00000040;
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+.notice {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 6px;
+  padding: 24px;
+  text-align: center;
+}
+.notice b {
+  font-size: 16px;
+  font-weight: 520;
+  line-height: 20px;
+}
+.notice p {
+  max-width: 340px;
+  margin: 0 0 8px;
+  color: var(--text-2);
+}
+
+@media (max-width: 760px), (max-width: 900px) and (orientation: portrait), (max-height: 480px) {
+  .floor {
+    padding: 12px 12px 64px;
+  }
+  .hud {
+    bottom: 10px;
+  }
+}

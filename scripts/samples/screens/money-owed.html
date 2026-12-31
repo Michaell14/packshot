@@ -1,0 +1,115 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Dues: what clients owe, set as large as the sum</title>
+<link rel="stylesheet" href="/fonts/@fontsource-variable/inter/index.css">
+<link rel="stylesheet" href="/fonts/@fontsource-variable/archivo/wdth.css">
+<link rel="stylesheet" href="/lib/base.css">
+<script type="module" src="/lib/chrome.js"></script>
+<style>
+  body { background: #fff; color: #000; font: 500 13px/1 'Archivo Variable', sans-serif; letter-spacing: .004em; word-spacing: .05em; font-variant-numeric: tabular-nums; }
+  header { position: absolute; left: 20px; right: 20px; top: 66px; }
+  h1 { font: 740 28px/30px 'Archivo Variable', sans-serif; font-stretch: 88%; letter-spacing: -.012em; font-variant-numeric: normal; }
+  header p { margin-top: 5px; font-size: 14px; line-height: 18px; }
+  header button { position: absolute; right: 0; bottom: 1px; height: 34px; padding: 1px 14px 0; background: #000; color: #ffe500; font-size: 14px; font-weight: 640; border-radius: 3px; }
+  #bands { position: absolute; left: 0; right: 0; top: 0; }
+  #bands li { position: absolute; left: 0; right: 0; }
+  .late { background: #ffe500; }
+  .soon { background: #000; color: #fff; }
+  .late + .late::before, .soon + .soon::before, .later + .later::before { content: ''; position: absolute; left: 0; right: 0; top: 0; border-top: 1px solid; }
+  .sum { position: absolute; left: 20px; white-space: nowrap; font-variant-numeric: normal; }
+  .thin .sum { font-weight: 900; font-stretch: 105%; }
+  .who { position: absolute; left: 20px; right: 20px; display: flex; gap: .6em; white-space: nowrap; }
+  .thin .who { left: 172px; }
+  .who b { font-weight: 700; }
+  .who i { font-style: normal; font-weight: 440; }
+  .who span { margin-left: auto; }
+  .part { position: absolute; right: 20px; }
+</style>
+<body>
+  <status-bar time="8:47" battery=".88"></status-bar>
+  <header>
+    <h1>Clients owe you €35,900</h1>
+    <p>€4,760 is late<br>€17,330 is due this week</p>
+    <button>Remind both late ones</button>
+  </header>
+  <ol id="bands"></ol>
+  <home-bar></home-bar>
+</body>
+<script type="module">
+  // The height of a band is its share of the total, so the whole screen is the money that is out.
+  const TOP = 146
+  const HEIGHT = 874 - TOP
+  // Height of a capital, how far round figures swell above it and how far a comma hangs below, in ems.
+  const CAP = 0.686
+  const SWELL = 0.014
+  const COMMA = 0.16
+  const SMALL = 13
+  // Above a name, and again between the name and its figure.
+  const AIR = 22 / 3
+  // Large sums get a weight, a width to fill and what their first figure has on its left, in ems.
+  const BANDS = [
+    { sum: 3580, who: 'Dvořák Dental', no: 2207, due: '12 days late', state: 'late', wght: 900, width: 190, bearing: 0.03 },
+    { sum: 1180, who: 'Pilar Quiroga', no: 2214, due: '5 days late', state: 'late' },
+    { sum: 9800, who: 'Halvorsen Boatyard', no: 2218, due: 'due tomorrow', state: 'soon', wght: 720, width: 372, bearing: 0.025 },
+    { sum: 1480, who: 'Baan & Sister', no: 2221, due: 'due Friday', state: 'soon' },
+    { sum: 6050, who: 'Okafor Architects', no: 2222, due: 'due Friday', state: 'soon', wght: 860, width: 368, bearing: 0.03 },
+    { sum: 990, who: 'Tamsin Vale', no: 2229, due: 'due 22 June', state: 'later' },
+    { sum: 3860, who: 'Lindqvist Printing', no: 2230, due: 'due 24 June', state: 'later', wght: 900, width: 222, bearing: 0.03, part: 'of 6,360, 2,500 paid' },
+    { sum: 1720, who: 'Casa Amparo', no: 2233, due: 'due 30 June', state: 'later' },
+    { sum: 7240, who: 'Nakagawa Tea', no: 2236, due: 'due 3 July', state: 'later', wght: 860, width: 371, bearing: 0.031, foot: 42 },
+  ]
+  const total = BANDS.reduce((a, b) => a + b.sum, 0)
+  const pixel = (n) => Math.round(n * 3) / 3
+  let below = 0
+  for (const b of BANDS) {
+    b.top = pixel(TOP + (below / total) * HEIGHT)
+    b.height = pixel(TOP + ((below += b.sum) / total) * HEIGHT) - b.top
+  }
+
+  const list = document.getElementById('bands')
+  list.innerHTML = BANDS.map((b) => `<li class="${b.state}${b.width ? '' : ' thin'}" style="top:${b.top}px;height:${b.height}px"><span class="sum">${b.sum.toLocaleString('en')}</span>
+    <p class="who"><b>${b.who}</b><i>${b.no}</i><span>${b.due}</span></p>${b.part ? `<p class="part">${b.part}</p>` : ''}</li>`).join('')
+
+  /** Widens or narrows the drawing of the figures, never the picture of them, until they fill the measure. */
+  const fit = (node, width) => {
+    let [lo, hi] = [62, 125]
+    for (let i = 0; i < 14; i++) {
+      const mid = (lo + hi) / 2
+      node.style.fontStretch = `${mid}%`
+      if (node.getBoundingClientRect().width > width) hi = mid
+      else lo = mid
+    }
+  }
+  /** Sets a line on its baseline. Measured, because browsers round the metrics of a line. */
+  const stand = (node, baseline, size) => {
+    node.style.cssText += `;font-size:${size}px;top:0`
+    const probe = (node.firstElementChild ?? node).appendChild(document.createElement('s'))
+    probe.style.display = 'inline-block'
+    const drop = probe.getBoundingClientRect().bottom - node.parentNode.getBoundingClientRect().top
+    probe.remove()
+    node.style.top = `${baseline - drop}px`
+  }
+  window.ready = Promise.all(['500', '900'].map((w) => document.fonts.load(`${w} 20px 'Archivo Variable'`))).then(() => {
+    BANDS.forEach((b, i) => {
+      const [sum, who, part] = list.children[i].children
+      if (!b.width) {
+        const size = (b.height * 0.55) / CAP
+        const baseline = pixel(b.height * 0.77)
+        stand(sum, baseline, size)
+        stand(who, baseline, SMALL)
+        return
+      }
+      const name = pixel(AIR + SMALL * CAP)
+      stand(who, name, SMALL)
+      const top = name + AIR
+      // The figures stand as low as their comma allows.
+      const size = b.foot ? (b.height - top - b.foot) / (SWELL + CAP) : (b.height - top - AIR) / (SWELL + CAP + COMMA)
+      const baseline = pixel(top + size * (SWELL + CAP))
+      stand(sum, baseline, size)
+      sum.style.fontWeight = b.wght
+      fit(sum, b.width)
+      sum.style.left = `${20 - size * b.bearing}px`
+      if (part) stand(part, baseline, SMALL)
+    })
+  })
+</script>

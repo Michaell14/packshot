@@ -1,0 +1,152 @@
+.plan {
+  position: relative;
+  height: 194px;
+  overflow: hidden;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.plan svg {
+  display: block;
+}
+/* What the pointer has is worked out from where it is, because things here lie over each other. */
+.plan svg * {
+  pointer-events: none;
+}
+.plan svg[data-over] {
+  cursor: grab;
+}
+.plan svg[data-over='focus'],
+.plan svg[data-over$='Height'] {
+  cursor: ns-resize;
+}
+.plan svg[data-over]:active {
+  cursor: grabbing;
+}
+.plan [role='slider'] {
+  outline: none;
+}
+.halo {
+  display: none;
+  fill: none;
+  stroke: var(--focus);
+  stroke-width: 2;
+}
+.plan [role='slider']:focus-visible > .halo {
+  display: inline;
+}
+
+/* After everything else, with a rim that keeps lines away from the letters. */
+.labels text {
+  fill: var(--text-3);
+  stroke: var(--panel);
+  stroke-width: 5;
+  stroke-linejoin: round;
+  paint-order: stroke;
+  font-size: 11px;
+}
+.labels text[data-on] {
+  fill: var(--text);
+}
+.tag {
+  position: absolute;
+  z-index: 1;
+  padding: 3px 7px;
+  border-radius: var(--r-m);
+  background: var(--raised);
+  /* Not the shadow of other tags, which would dim the lamps. */
+  box-shadow: 0 0 0 1px var(--line-strong);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+  transform: translate(-50%, calc(-100% - 14px));
+}
+.tag[data-below] {
+  transform: translate(-50%, 20px);
+}
+
+.paper path {
+  fill: none;
+  stroke: var(--text-3);
+  stroke-width: 7;
+}
+.paper path + path {
+  stroke-width: 5;
+}
+.paper path[data-none] {
+  stroke-width: 1;
+  stroke-dasharray: 3 4;
+}
+.set {
+  opacity: 0.32;
+}
+.cone {
+  fill: color-mix(in srgb, var(--text) 7%, transparent);
+  stroke: var(--text-3);
+  stroke-width: 0.75;
+}
+.ring {
+  fill: none;
+  stroke: var(--text-3);
+  stroke-width: 1;
+}
+.rig[data-on] .ring {
+  stroke: var(--text);
+}
+.lamp {
+  fill: none;
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+/* White lamps on a white panel. */
+.edge {
+  stroke: var(--text-3);
+  stroke-width: 6;
+}
+.device {
+  stroke: var(--text-3);
+  stroke-width: 1;
+}
+
+.focus line {
+  stroke: var(--text-2);
+  stroke-width: 1;
+}
+.depth {
+  fill: var(--text);
+  opacity: 0.12;
+}
+.focus[data-on] line,
+.focus:focus-visible line {
+  stroke: var(--text);
+  stroke-width: 2;
+}
+.key line {
+  stroke: var(--text-3);
+  stroke-width: 1;
+  stroke-dasharray: 2 3;
+}
+.bulb {
+  stroke: var(--text-2);
+  stroke-width: 2;
+}
+.key[data-on] .bulb,
+.key:focus-visible .bulb {
+  stroke: var(--text);
+}
+.camera path {
+  fill: var(--text-2);
+  stroke: var(--panel);
+  stroke-width: 2;
+  paint-order: stroke;
+}
+.camera[data-on] path,
+.camera:focus-visible path {
+  fill: var(--text);
+}
+.side path {
+  fill: none;
+  stroke: var(--text-3);
+  stroke-width: 1;
+}

@@ -1,0 +1,39 @@
+name: A picture looks wrong
+description: A device, light, shadow or material does not look like it would in a photograph.
+labels: [bug]
+body:
+  - type: textarea
+    id: picture
+    attributes:
+      label: The picture
+      description: Drop the export here and say where to look. A close crop of the spot helps most.
+    validations:
+      required: true
+  - type: textarea
+    id: real
+    attributes:
+      label: What should it look like?
+      description: A photo you took yourself, or a link to one. For a device, say which measurement is off if you know it.
+  - type: input
+    id: scene
+    attributes:
+      label: Device, light and set
+      placeholder: iPhone 17 Pro in silver, Rim light, Slab stack
+    validations:
+      required: true
+  - type: dropdown
+    id: when
+    attributes:
+      label: When do you see it?
+      options:
+        - In the export
+        - In the editor, once the picture has settled
+        - In the editor, only while something moves
+        - In a film
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Browser, system and graphics card
+      placeholder: Chrome 143, macOS 26, Apple M3

@@ -1,0 +1,80 @@
+@import '@fontsource-variable/geist/index.css';
+@import '@fontsource-variable/geist-mono/index.css';
+@import './tokens.css';
+
+/* The file the website uses. A visitor who comes from there has it already. */
+@font-face {
+  font-family: 'Special Gothic';
+  src: url('../site/fonts/special-gothic.woff2') format('woff2');
+  font-weight: 400 700;
+  font-display: swap;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+html,
+body,
+#root {
+  height: 100%;
+}
+/* What is written only for screen readers comes after the app, one pixel high. Without this it gives the page a scrollbar. */
+#root {
+  position: relative;
+  overflow: clip;
+}
+body {
+  margin: 0;
+  background: var(--canvas);
+  color: var(--text);
+  font: var(--type);
+  /* A number that changes must not push its neighbours around. */
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+}
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+button {
+  cursor: default;
+}
+:focus-visible {
+  outline: 1.5px solid var(--focus);
+  outline-offset: 1px;
+}
+::selection {
+  background: var(--fill-hover);
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+/* Forced colours drop every background and shadow, and with them what is chosen. */
+@media (forced-colors: active) {
+  :is([aria-checked='true'], [aria-pressed='true'], [aria-selected='true']) {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+  /* Outside of the other and thicker, so that what is chosen can be seen to have the focus as well. */
+  :focus-visible:focus-visible {
+    outline: 3px solid ButtonText;
+    outline-offset: 3px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

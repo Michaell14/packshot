@@ -1,0 +1,133 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Placement: a wedding seated by who knows whom</title>
+<link rel="stylesheet" href="/fonts/@fontsource-variable/inter/index.css">
+<link rel="stylesheet" href="/fonts/@fontsource/young-serif/index.css">
+<link rel="stylesheet" href="/fonts/@fontsource-variable/rethink-sans/index.css">
+<link rel="stylesheet" href="/lib/base.css">
+<script type="module" src="/lib/chrome.js"></script>
+<style>
+  :root { --rose: #f8dcd8; --cocoa: #47211a; --clay: #8a4f46; }
+  body { background: var(--rose); color: var(--cocoa); font: 500 14px/18px 'Rethink Sans Variable', sans-serif; font-variant-numeric: lining-nums; }
+  header { position: absolute; left: 22px; right: 22px; top: 66px; display: flex; justify-content: space-between; }
+  h1 { font: 400 27px/33px 'Young Serif', serif; letter-spacing: -.012em; }
+  header p { text-align: right; padding-top: 1px; line-height: 17px; color: var(--clay); }
+  header p b { display: block; color: var(--cocoa); font-weight: 600; }
+  #hall { position: absolute; left: 0; top: 0; }
+  #hall text { font-family: 'Young Serif'; fill: var(--cocoa); dominant-baseline: central; }
+  #hall .other { fill: var(--clay); }
+  #hall .note { font: 520 8.6px 'Rethink Sans Variable'; fill: var(--clay); }
+  footer { position: absolute; left: 0; right: 0; top: 731px; text-align: center; color: var(--rose); }
+  h2 { font: 400 22px/27px 'Young Serif', serif; font-variant-numeric: lining-nums; letter-spacing: -.008em; }
+  button { display: block; margin: 12px auto 0; height: 44px; width: 268px; border-radius: 22px; background: var(--rose); color: var(--cocoa); font-size: 15.5px; font-weight: 650; }
+</style>
+<body>
+  <svg id="hall" width="402" height="874" viewBox="0 0 402 874"></svg>
+  <status-bar time="16:35" battery=".7"></status-bar>
+  <header>
+    <h1>Adaeze &amp; Matteo</h1>
+    <p><b>111 of 118 seated</b>19 September</p>
+  </header>
+  <footer>
+    <h2>Aunt Folu knows three<br>people at table 7</h2>
+    <button>Seat her by Rui and Chiara</button>
+  </footer>
+  <home-bar style="color:#f8dcd8"></home-bar>
+</body>
+<script type="module">
+  const ROSE = '#f8dcd8'
+  const CHAIR = '#dd9b93'
+  const THREAD = '#bd8579'
+  const COCOA = '#47211a'
+  const f = (n) => +n.toFixed(2)
+  const rad = (deg) => (deg * Math.PI) / 180
+  const at = (cx, cy, r, deg) => [cx + r * Math.cos(rad(deg)), cy + r * Math.sin(rad(deg))]
+
+  /** Text on a spoke. It turns over on the left, so nobody is upside down. */
+  const spoke = (cx, cy, r, deg, size, str, extra = '', shift = 0) => {
+    const turned = Math.cos(rad(deg)) < -0.01
+    return `<text transform="translate(${f(cx)} ${f(cy)}) rotate(${f(turned ? deg + 180 : deg)}) translate(${turned ? -r : r} ${shift})" font-size="${size}" text-anchor="${turned ? 'end' : 'start'}" ${extra}>${str}</text>`
+  }
+  const chair = (cx, cy, r, deg, wide, tone, width) => {
+    const [a, b] = [at(cx, cy, r, deg - wide), at(cx, cy, r, deg + wide)]
+    return `<path d="M${f(a[0])} ${f(a[1])}A${r} ${r} 0 0 1 ${f(b[0])} ${f(b[1])}" stroke="${tone}" stroke-width="${width}" stroke-linecap="round" fill="none"/>`
+  }
+
+  /* The table in question, clockwise from the empty chair, which is straight down. */
+  const C = [201, 431]
+  const R = 86
+  const SEATS = [
+    ['Rui', 'her godson'], ['Obinna', 'vegetarian'], ['Elif', 'vegan'], ['Tunde', 'her old neighbour'], ['Giulia', 'speaks at nine'], ['Nkechi', 'no nuts'],
+    ['Kwame', 'leaves by ten'], ['Lorenzo', 'plays later'], ['Marta', 'hears best on the left'], ['Sándor', 'no fish'], ['Priya', 'high chair beside her'], ['Ifeoma', 'vegetarian'], ['Chiara', 'her pupil once'],
+  ]
+  const STEP = 360 / 14
+  const FOLU = -1
+  const seat = (i) => 90 + (i + 1) * STEP
+  const KNOWN = [[0, 2], [0, 4], [1, 2], [1, 4], [2, 6], [3, 5], [4, 5], [5, 7], [6, 9], [7, 8], [7, 11], [8, 10], [9, 11], [10, 12]]
+  const FRIENDS = [[FOLU, 0], [FOLU, 3], [FOLU, 12]]
+
+  /** How many chairs on clockwise. */
+  const ahead = (a, b) => (b - a + 14) % 14
+  // Threads leave a chair side by side, the one for the nearest neighbour outermost, so they never cross on the way out.
+  const starts = new Map()
+  for (let i = FOLU; i < SEATS.length; i++) {
+    const others = [...KNOWN, ...FRIENDS].filter((p) => p.includes(i)).map(([a, b]) => (a === i ? b : a)).sort((a, b) => ahead(i, b) - ahead(i, a))
+    others.forEach((b, k) => starts.set(`${i} ${b}`, seat(i) + (k - (others.length - 1) / 2) * (i === FOLU ? 5 : 3.4)))
+  }
+  /** One rule for all of them: an arc of the circle that meets the rim at right angles in both places. */
+  const thread = ([a, b], tone, width, dot) => {
+    if (ahead(a, b) > 7) [a, b] = [b, a]
+    const [from, to] = [starts.get(`${a} ${b}`), starts.get(`${b} ${a}`)]
+    const r = R - 4.5
+    const [p, q] = [at(...C, r, from), at(...C, r, to)]
+    const bend = r * Math.tan(rad(((to - from + 360) % 360) / 2))
+    return `<path d="M${f(p[0])} ${f(p[1])}A${f(bend)} ${f(bend)} 0 0 0 ${f(q[0])} ${f(q[1])}" stroke="${tone}" stroke-width="${width}" stroke-linecap="round" fill="none"/>
+      ${[p, q].map(([x, y]) => `<circle cx="${f(x)}" cy="${f(y)}" r="${dot}" fill="${tone}"/>`).join('')}`
+  }
+
+  let main = `<path d="M${C[0]} ${C[1] + R + 21}V600" stroke="${COCOA}" stroke-width="1.6" stroke-dasharray="0 5" stroke-linecap="round"/><circle cx="${C[0]}" cy="${C[1]}" r="${R}" fill="${COCOA}"/>`
+  main += KNOWN.map((pair) => thread(pair, THREAD, 0.8, 1.1)).join('') + FRIENDS.map((pair) => thread(pair, '#fff', 1.9, 2.4)).join('')
+  main += chair(...C, R + 9.5, 90, 7.4, COCOA, 12) + chair(...C, R + 9.5, 90, 7.4, '#fff', 8.6)
+  main += `<text x="${C[0]}" y="${C[1] - 1}" font-size="50" text-anchor="middle" style="fill:${ROSE}">7</text>`
+  const friends = FRIENDS.map(([, i]) => i)
+  SEATS.forEach(([name, note], i) => {
+    const deg = seat(i)
+    main += chair(...C, R + 9.5, deg, 7.4, friends.includes(i) ? COCOA : CHAIR, 7)
+    main += spoke(...C, R + 21, deg, 19.5, name, friends.includes(i) ? '' : 'class="other"', -4)
+    main += spoke(...C, R + 21.5, deg, 8.6, note, 'class="note"', 9.5)
+  })
+  // Between Priya and the next chair: a small seat, its tray towards the table.
+  main += `<g transform="translate(${at(...C, R + 9.5, seat(10) + STEP / 2).map(f).join(' ')}) rotate(${f(seat(10) + STEP / 2)})"><rect x="-1.2" y="-3.4" width="6.8" height="6.8" rx="2.6" fill="${CHAIR}"/><rect x="-4.6" y="-4.3" width="2" height="8.6" rx="1" fill="${COCOA}"/></g>`
+
+  /* Everybody else, further away. */
+  const NAMES = ['Yusuf', 'Leocadia', 'Anselm', 'Chidi', 'Wanjiru', 'Pietro', 'Halima', 'Bruno', 'Ngozi', 'Tove', 'Emeka', 'Saoirse', 'Donato', 'Kemi', 'Ravi', 'Agnese', 'Femi', 'Ludo', 'Zainab', 'Oskar', 'Ada', 'Vittoria', 'Musa', 'Hana', 'Cosimo', 'Ebele', 'Jun', 'Renata', 'Kofi', 'Elio', 'Amina', 'Sabine', 'Uche', 'Dario', 'Maeve', 'Bola', 'Ottavia', 'Idris', 'Noemi', 'Tariq']
+  const small = (cx, cy, n, first, turn) => {
+    const r = 36
+    let out = `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${COCOA}"/>`
+    for (let i = 0; i < 10; i++) out += chair(cx, cy, r + 5.5, turn + i * 36, 9, CHAIR, 4) + spoke(cx, cy, r + 12.5, turn + i * 36, 11, NAMES[first + i], 'class="other away"')
+    return `${out}<text x="${cx < 201 ? 10 : 392}" y="${cy - 1}" font-size="19" text-anchor="middle" style="fill:${ROSE}">${n}</text>`
+  }
+
+  /* The couple and their parents at the long table. */
+  const TOP_TABLE = ['Ugo', 'Mamma Rosa', 'Nonno Elio', 'Matteo', 'Adaeze', 'Chief Eze', 'Lady Uju', 'Bianca']
+  const long = `<rect x="58" y="206" width="286" height="20" rx="2" fill="${COCOA}"/><text x="201" y="215.5" font-size="11" text-anchor="middle" style="fill:${ROSE}">The long table</text>` + TOP_TABLE.map((name, i) => {
+    const x = 78 + i * 35.1
+    const pair = i === 3 || i === 4
+    return `<rect x="${x - 7}" y="197.5" width="14" height="5" rx="2.5" fill="${pair ? COCOA : CHAIR}"/><text transform="translate(${x} 192) rotate(-90)" font-size="${pair ? 14.5 : 11}" ${pair ? '' : 'class="other"'}>${name}</text>`
+  }).join('')
+
+  /* Those without a chair yet, waiting around the edge. */
+  const DOME = [201, 1102, 398]
+  const WAITING = ['Bence', 'Rowan', 'Mrs Hallam', 'Aunt Folu', 'Teo', 'Old Gaspar', 'Sanna']
+  const dome = `<circle cx="${DOME[0]}" cy="${DOME[1]}" r="${DOME[2]}" fill="${COCOA}"/>` + WAITING.map((name, i) =>
+    spoke(DOME[0], DOME[1], DOME[2] + 9, -90 + (i - 3) * 7.6, i === 3 ? 19.5 : 13, name, i === 3 ? '' : 'class="other"')).join('')
+
+  window.ready = Promise.all(['Young Serif', 'Rethink Sans Variable'].map((face) => document.fonts.load(`20px '${face}'`))).then(() => {
+    document.getElementById('hall').innerHTML = `${small(-14, 290, 5, 0, 4)}${small(416, 290, 6, 10, 28)}${small(-14, 588, 8, 20, 10)}${small(416, 588, 9, 30, 22)}${long}${main}${dome}`
+    // A name that the side of the screen would cut is left out.
+    for (const name of document.querySelectorAll('.away')) {
+      const { left, right } = name.getBoundingClientRect()
+      if (left < 3 || right > 399) name.remove()
+    }
+  })
+</script>

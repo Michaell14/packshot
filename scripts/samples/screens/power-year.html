@@ -1,0 +1,186 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Standby: a year of electricity woven day by day, and the thread that should not be there</title>
+<link rel="stylesheet" href="/fonts/@fontsource-variable/geist/index.css">
+<link rel="stylesheet" href="/lib/base.css">
+<style>
+  :root { --ground: #6a35f0; --ink: #16053f; --lemon: #e4ff3a; }
+  body { background: var(--ground); color: #fff; font: 460 15px/20px 'Geist Variable', sans-serif; }
+  .lights { position: absolute; left: 20px; top: 16px; display: flex; gap: 8px; }
+  .lights i { width: 12px; height: 12px; border-radius: 50%; background: #9a75ff; }
+  header { position: absolute; left: 96px; right: 28px; top: 11px; display: flex; justify-content: space-between; line-height: 22px; }
+  header b { font-weight: 680; margin-right: 8px; }
+  h1 { position: absolute; left: 92px; top: 56px; font-size: 66px; line-height: 66px; font-weight: 620; letter-spacing: -.052em; white-space: nowrap; }
+  h1 + p { position: absolute; left: 96px; top: 197px; font-size: 19px; line-height: 26px; letter-spacing: -.01em; }
+  .who { position: absolute; left: 806px; width: 664px; top: 60px; }
+  .who li { display: grid; grid-template-columns: 178px 76px 1fr; border-top: 1px solid #a382ff; padding: 7px 0 8px; font-size: 16px; line-height: 21px; }
+  .who b { font-weight: 660; }
+  .who li:first-child { background: var(--lemon); color: var(--ink); border: 0; margin: 0 -14px; padding: 8px 14px 9px; font-weight: 520; }
+  .who li:nth-child(2) { border: 0; }
+  .who + button { position: absolute; left: 792px; top: 183px; height: 44px; padding: 0 22px; background: #fff; color: var(--ink); font-size: 16.5px; font-weight: 640; }
+  #cloth, #marks { position: absolute; left: 0; top: 0; }
+  #marks text { font-family: 'Geist Variable'; }
+</style>
+<body>
+  <canvas id="cloth"></canvas>
+  <svg id="marks" width="1512" height="982"></svg>
+  <div class="lights"><i></i><i></i><i></i></div>
+  <header><div><b>Marsh Lane Baths</b>Electricity, one year of days from noon to noon</div><div>Meter read at 9:00 today, 1 December</div></header>
+  <h1>Something switches on<br>at one every night</h1>
+  <p id="cost"></p>
+  <ol class="who">
+    <li><b>Filter pump 2</b><span>3.0 kW</span><span>Has a clock of its own. Serviced on Easter Monday.</span></li>
+    <li><b>Sauna heater</b><span>2.4 kW</span><span>Follows the building clock, so it would not have moved.</span></li>
+    <li><b>Ice machine</b><span>1.1 kW</span><span>Runs by day as well.</span></li>
+  </ol>
+  <button>Ask Rui to look at pump 2</button>
+</body>
+<script type="module">
+  import { clamp, createNoise, mix, random, smooth } from '/lib/noise.js'
+
+  /* --------------------------------------------------- a year in half hours */
+
+  // Day 0 is Monday 1 December. Day 365 is this morning.
+  const MONTHS = [['Dec', 31], ['Jan', 31], ['Feb', 28], ['Mar', 31], ['Apr', 30], ['May', 31], ['Jun', 30], ['Jul', 31], ['Aug', 31], ['Sep', 30], ['Oct', 31], ['Nov', 30]]
+  const first = MONTHS.map((_, i) => MONTHS.slice(0, i).reduce((t, m) => t + m[1], 0))
+  const on = (month, date) => first[MONTHS.findIndex((m) => m[0] === month)] + date - 1
+  const [SUMMER, WINTER] = [on('Mar', 29), on('Oct', 25)]
+  const PUMP = { from: on('Apr', 7), kw: 3.1, at: 1, hours: 3.5 }
+  const TILES = [on('Aug', 10), on('Aug', 23)]
+  const EASTER = [on('Apr', 3), on('Apr', 6)]
+  const SHUT = new Set([on('Dec', 25), on('Dec', 26), on('Jan', 1)])
+  for (let d = EASTER[0]; d <= EASTER[1]; d++) SHUT.add(d)
+  const next = random(12)
+  const { fbm, noise } = createNoise(8)
+  const mood = Array.from({ length: 367 }, () => next())
+
+  const sun = (day) => {
+    const season = Math.cos(((day - 20.5) / 365) * Math.PI * 2)
+    const shift = day >= SUMMER && day < WINTER ? 1 : 0
+    return [6.05 + 2 * season + shift, 18.05 - 2.1 * season + shift]
+  }
+  const hours = (day) => {
+    if (SHUT.has(day) || (day >= TILES[0] && day <= TILES[1])) return null
+    const week = day % 7
+    if (day === on('Dec', 24) || day === on('Dec', 31)) return [6.5, 14]
+    if (day === on('Jun', 20)) return [8, 25]
+    if (day === on('Mar', 14)) return [7, 22.5]
+    return week < 5 ? [6.5, week === 4 ? 20 : 21.5] : week === 5 ? [8, 18] : [8, 17]
+  }
+  const pumpRuns = (day, h) => {
+    // Nobody told the pump that summer time was over.
+    const from = PUMP.at - (day >= WINTER ? 1 : 0)
+    return day >= PUMP.from && h >= from && h < from + PUMP.hours
+  }
+  const load = (day, h) => {
+    if (day === on('Oct', 12) && h >= 13 && h < 14.5) return 0
+    const [rise, set] = sun(day)
+    const winter = 0.5 + 0.5 * Math.cos(((day - 40) / 365) * Math.PI * 2)
+    const grain = 0.5 * noise(day * 0.93, h * 1.7) + 0.35 * (next() - 0.5)
+    let kw = 2.7 + 0.5 * winter + grain * 0.5
+    const late = day && hours(day - 1)?.[1] > 24 && h < hours(day - 1)[1] - 24
+    const open = hours(day)
+    if (day >= TILES[0] && day <= TILES[1] && day % 7 < 5 && h >= 7 && h < 16) kw += 2.4 + grain
+    if ((open && h >= open[0] - 1 && h < open[1] + 0.5) || late) {
+      const inside = late ? 1 : smooth(open[0] - 1, open[0] + 0.5, h) * (1 - smooth(open[1] - 0.5, open[1] + 1, h))
+      const dark = Math.max(1 - smooth(rise - 0.4, rise + 1.3, h), smooth(set - 1.5, set + 0.5, h))
+      const heat = mix(3.4, 9.2, winter) * mix(0.72, 1.24, mood[day]) * (1 + 0.35 * fbm(h * 0.8 + day * 3.1, day * 0.21, 2))
+      const people = 3.2 + 2.6 * Math.exp(-(((h - 8) / 1.7) ** 2)) + 4.2 * Math.exp(-(((h - 18.4) / 2) ** 2))
+      kw += inside * (heat + people + dark * 7.5 + grain * 2.2)
+      if ([1, 3].includes(day % 7) && h >= 16.5 && h < 21) kw += 5.5
+    }
+    return Math.max(0.4, kw)
+  }
+
+  /* ----------------------------------------------------------------- cloth */
+
+  const X = 96
+  const Y = 270
+  const [DAY, HALF] = [3.5, 12]
+  const [COLUMNS, ROWS] = [365, 48]
+  const [W, H] = [COLUMNS * DAY, ROWS * HALF]
+  const f = (v) => v.toFixed(1)
+  const dpr = devicePixelRatio
+  const canvas = document.getElementById('cloth')
+  canvas.width = 1512 * dpr
+  canvas.height = 982 * dpr
+  canvas.style.width = '1512px'
+  const c = canvas.getContext('2d')
+  c.scale(dpr, dpr)
+  const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16))
+  const RAMP = [[0, '#08011c'], [2.6, '#180546'], [5, '#300f8e'], [10, '#5a29d8'], [14, '#8a62fa'], [19, '#c0a8ff'], [25, '#f1ebff'], [60, '#ffffff']].map(([v, hex]) => [v, rgb(hex)])
+  const tone = (kw) => {
+    const i = Math.max(1, RAMP.findIndex(([v]) => v >= kw))
+    const [[a, p], [b, q]] = [RAMP[i - 1], RAMP[i] ?? RAMP.at(-1)]
+    return `rgb(${p.map((v, k) => Math.round(mix(v, q[k], clamp((kw - a) / (b - a || 1))))).join(' ')})`
+  }
+  c.fillStyle = '#16053f'
+  c.fillRect(X - 0.5, Y - 0.5, W + 0.5, H + 0.5)
+  const total = Array(COLUMNS).fill(0)
+  const wasted = Array(COLUMNS).fill(0)
+  const mean = Array.from({ length: ROWS }, () => [0, 0, 0])
+  for (let column = 0; column < COLUMNS; column++)
+    for (let row = 0; row < ROWS; row++) {
+      const h = (12 + row / 2) % 24
+      const day = column + (row >= 24 ? 1 : 0)
+      if (day === 365 && h >= 9) continue
+      const kw = load(day, h)
+      const extra = pumpRuns(day, h) ? PUMP.kw + 0.5 * noise(day * 0.7, h * 2) : 0
+      total[column] += (kw + extra) / 2
+      wasted[column] += extra / 2
+      mean[row][0] += kw
+      mean[row][1] += extra
+      mean[row][2]++
+      c.fillStyle = extra ? `rgb(${rgb('#e4ff3a').map((v, k) => Math.round(mix(v, [255, 255, 214][k], clamp(noise(day * 0.31, h * 0.9) * 0.6 + 0.1)))).join(' ')})` : tone(kw)
+      c.fillRect(X + column * DAY, Y + row * HALF, DAY - 0.5, HALF - 0.5)
+    }
+
+  /* ----------------------------------------------------------------- marks */
+
+  const rowOf = (h) => Y + ((h + 12) % 24) * 2 * HALF
+  const dayX = (day) => X + day * DAY
+  let s = ''
+  for (let h = 12; h <= 36; h += 3) s += `<text x="${X - 12}" y="${f(Y + (h - 12) * 2 * HALF + (h === 12 ? 9 : h === 36 ? 1 : 4.5))}" text-anchor="end" font-size="13" font-weight="${h === 24 ? 660 : 460}" fill="#fff">${h % 24}:00</text>`
+  MONTHS.forEach(([name, days], i) => {
+    if (i) s += `<path d="M${f(dayX(first[i]) - 0.25)} ${Y + H + 3}v15" stroke="#fff" stroke-width="1"/>`
+    s += `<text x="${f(dayX(first[i]) + 6)}" y="${Y + H + 17}" font-size="13" font-weight="560" fill="#fff">${name}</text>`
+  })
+  // When the lamps come on is not a matter of opening hours.
+  for (const [k, name] of [[1, 'Sunset'], [0, 'Sunrise']]) {
+    const points = Array.from({ length: COLUMNS }, (_, d) => `${f(dayX(d) + DAY / 2)} ${f(rowOf(sun(d)[k]))}`)
+    s += `<path d="M${points.join('L')}" fill="none" stroke="#16053f" stroke-width="1.5"/>`
+    const d = on('Jan', 9)
+    s += `<text x="${f(dayX(d))}" y="${f(rowOf(sun(d)[k]) + (k ? -6 : 14))}" font-size="12" font-weight="640" fill="#16053f" stroke="#fff" stroke-width="3.5" stroke-linejoin="round" paint-order="stroke">${name}</text>`
+  }
+  // What happened, above the day it happened on.
+  const EVENTS = [['Dec', 25, 'Christmas'], ['Mar', 14, 'Gala, until 22:30'], ['Apr', 3, 'Shut for Easter'], ['Jun', 20, 'Midnight swim'], ['Aug', 10, 'New tiles, two weeks'], ['Oct', 12, 'Power cut'], ['Oct', 25, 'Clocks go back']]
+  for (const [month, date, what] of EVENTS) {
+    const x = dayX(on(month, date)) + 1.5
+    const left = what === 'Gala, until 22:30' || what === 'Power cut'
+    s += `<path d="M${f(x)} ${Y - 3}v-17h${left ? -5 : 5}" fill="none" stroke="#fff" stroke-width="1"/><text x="${f(x + (left ? -9 : 9))}" y="${Y - 15.5}" text-anchor="${left ? 'end' : 'start'}" font-size="13" font-weight="500" fill="#fff">${what}</text>`
+  }
+  // The first night of it, noted in the quiet nights before.
+  const px = dayX(PUMP.from - 1)
+  const py = rowOf(PUMP.at)
+  s += `<text x="${f(px - 14)}" y="${f(py + 38)}" text-anchor="end" font-size="26" font-weight="640" letter-spacing="-.8" fill="#e4ff3a">First on 7 April</text><text x="${f(px - 14)}" y="${f(py + 60)}" text-anchor="end" font-size="15" fill="#d9ccff">Until then the building slept on 3 kW</text>`
+  // An average day, turned to lie along the hours.
+  const PX = X + W + 18
+  const wide = 84
+  const kwX = (v) => PX + (v / 22) * wide
+  const area = (k) => mean.map(([a, b, n], i) => `L${f(kwX((a + (k ? b : 0)) / n))} ${f(Y + i * HALF)}V${f(Y + (i + 1) * HALF)}`).join('')
+  s += `<path d="M${PX} ${Y}${area(1)}H${PX}Z" fill="#e4ff3a"/><path d="M${PX} ${Y}${area(0)}H${PX}Z" fill="#c0a8ff"/>`
+  for (const v of [0, 10, 20]) s += `<path d="M${f(kwX(v))} ${Y}V${Y + H}" stroke="${v ? '#6a35f0' : '#fff'}" stroke-width="1"/><text x="${f(kwX(v))}" y="${Y + H + 17}" text-anchor="${v ? 'middle' : 'start'}" font-size="13" fill="#fff">${v === 20 ? '20 kW' : v}</text>`
+  s += `<text x="${PX}" y="${Y - 15.5}" font-size="13" font-weight="500" fill="#fff">Average day</text>`
+  // Every day as a sum, with the part nobody asked for at the foot.
+  const base = 954
+  const high = (v) => (v / 420) * 66
+  for (let d = 0; d < COLUMNS; d++) {
+    const x = dayX(d)
+    if (wasted[d]) s += `<rect x="${f(x)}" y="${f(base - high(wasted[d]))}" width="3" height="${f(high(wasted[d]))}" fill="#e4ff3a"/>`
+    s += `<rect x="${f(x)}" y="${f(base - high(total[d]))}" width="3" height="${f(high(total[d] - wasted[d]))}" fill="#d9ccff"/>`
+  }
+  s += `<text x="${X - 12}" y="${f(base - high(400) + 5)}" text-anchor="end" font-size="13" fill="#fff">400 kWh</text><text x="${X - 12}" y="${f(base - high(200) + 5)}" text-anchor="end" font-size="13" fill="#fff">200</text>`
+  document.getElementById('marks').innerHTML = s
+  const spent = wasted.reduce((a, b) => a + b, 0)
+  document.getElementById('cost').textContent = `${PUMP.kw} kW for three and a half hours, since the Tuesday after Easter. £${Math.round(spent * 0.27)} so far.`
+</script>

@@ -1,0 +1,48 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Ebbline on the wrist: how much water, and until when</title>
+<link rel="stylesheet" href="/fonts/@fontsource-variable/instrument-sans/standard.css">
+<link rel="stylesheet" href="/fonts/@fontsource-variable/source-serif-4/opsz.css">
+<link rel="stylesheet" href="/lib/base.css">
+<style>
+  :root { --night: #05121a; --foam: #e9f5f8; --sky: #8fd0e6; --mag: #ff4f9a; }
+  body { background: var(--night); color: var(--foam); font: 540 17px/21px 'Instrument Sans Variable', sans-serif; font-variant-numeric: tabular-nums; }
+  svg { position: absolute; left: 0; top: 0; }
+  .top { position: absolute; left: 22px; right: 22px; top: 14px; display: flex; justify-content: space-between; font-weight: 620; }
+  .top b { font: 560 18px/21px 'Source Serif 4 Variable', serif; color: var(--sky); }
+  .now { position: absolute; left: 20px; top: 38px; font-size: 76px; line-height: 78px; font-weight: 600; letter-spacing: -.055em; font-stretch: 88%; }
+  .now small { font-size: 27px; letter-spacing: 0; font-weight: 540; margin-left: 3px; }
+  .next { position: absolute; right: 22px; top: 60px; text-align: right; color: var(--sky); }
+  .next b { display: block; font-weight: 640; color: var(--foam); }
+</style>
+<body>
+  <svg id="sea" width="211" height="257"></svg>
+  <div class="top"><b>Porth Carrow</b><span>10:24</span></div>
+  <div class="now">2.9<small>m</small></div>
+  <div class="next">up to<b>5.5 m</b></div>
+</body>
+<script type="module">
+  const NOW = 10.4
+  const HIGH = 13.68
+  const LOW = 7.55
+  // Same two turns of the tide as the phone, on a window of nine hours.
+  const height = (t) => {
+    const [a, b, ha, hb] = t < LOW ? [LOW - 6.1, LOW, 5.5, 0.7] : t < HIGH ? [LOW, HIGH, 0.7, 5.5] : [HIGH, HIGH + 6.25, 5.5, 0.5]
+    return (ha + hb) / 2 + ((ha - hb) / 2) * Math.cos(((t - a) / (b - a)) * Math.PI)
+  }
+  const X = (t) => ((t - 8.05) / 7.9) * 211
+  const Y = (h) => 222 - h * 15.6
+  const curve = (dy, from = 8, to = 16) => {
+    let d = ''
+    for (let t = from; t <= to + 0.001; t += 0.05) d += `${d ? 'L' : 'M'}${X(t).toFixed(2)} ${(Y(height(t)) + dy).toFixed(2)}`
+    return d
+  }
+  const area = (dy, fill) => `<path d="${curve(dy)}L212 257H-1Z" fill="${fill}"/>`
+  const [nx, ny] = [X(NOW), Y(height(NOW))]
+  const hours = [9, 11, 13, 15].map((h) => `<path d="M${X(h)} 257v-7" stroke="#8fd0e6" stroke-width="1.5"/>`).join('')
+  document.getElementById('sea').innerHTML = `
+    ${area(0, '#12405a')}${area(17, '#19597a')}${area(36, '#23769c')}${area(58, '#3496bd')}
+    <path d="${curve(0)}" fill="none" stroke="#e9f5f8" stroke-width="2.5"/>
+    <path d="M${nx} ${ny}V257" stroke="#ff4f9a" stroke-width="3"/><circle cx="${nx}" cy="${ny}" r="7.5" fill="#05121a" stroke="#ff4f9a" stroke-width="4"/>
+    <text x="${X(HIGH)}" y="${Y(5.5) + 26}" text-anchor="middle" font-size="19" font-weight="660" fill="#e9f5f8">13:41</text>${hours}`
+</script>

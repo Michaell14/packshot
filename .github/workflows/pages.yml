@@ -1,0 +1,59 @@
+name: Deploy to GitHub Pages
+# Publishes the site for whoever owns this copy of the repository, whatever it is called.
+#
+# 1. Settings, Pages, Source: choose "GitHub Actions". Once.
+# 2. Actions, Deploy to GitHub Pages, Run workflow.
+#
+# To publish every push to main as well, add the repository variable PUBLISH_MAIN with the value true.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pages
+  # A site that is half way up is finished first.
+  cancel-in-progress: false
+jobs:
+  build:
+    if: github.event_name == 'workflow_dispatch' || vars.PUBLISH_MAIN == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      # Only to ask where the site will be.
+      pages: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      # Stops here, before anything is built, while Pages is not switched on.
+      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6
+        id: pages
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build -w @packshot/studio
+      - run: node scripts/check-build.mjs
+      # Every page finds its files by itself, except this one. It is shown for any address, so its links are absolute.
+      - run: sed -i "s|href=\"/|href=\"$BASE/|g" apps/studio/dist/404.html
+        env:
+          BASE: ${{ steps.pages.outputs.base_path }}
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5
+        with:
+          path: apps/studio/dist
+  # Runs nothing from the repository or from a package, because it alone may publish.
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5

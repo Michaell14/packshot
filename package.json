@@ -1,0 +1,38 @@
+{
+  "name": "packshot-monorepo",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Packshot: a free, open-source 3D studio for product shots of your software.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Michaell14/packshot.git"
+  },
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "apps/studio"
+  ],
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "dev": "npm run dev -w @packshot/studio --",
+    "build": "npm run build -w @packshot/studio && npm run build -w packshot-mcp",
+    "preview": "npm run preview -w @packshot/studio --",
+    "typecheck": "tsc -b",
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "shot": "node scripts/shot.mjs",
+    "pack": "node scripts/pack.mjs"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.63.0",
+    "@types/node": "^26.6.12",
+    "@types/ws": "^8.18.2",
+    "esbuild": "^0.28.2",
+    "fake-indexeddb": "^6.2.9",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  }
+}

@@ -1,0 +1,88 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Sundry: your money, written as a short letter</title>
+<link rel="stylesheet" href="/fonts/@fontsource-variable/inter/index.css">
+<link rel="stylesheet" href="/fonts/@fontsource-variable/newsreader/opsz.css">
+<link rel="stylesheet" href="/fonts/@fontsource-variable/newsreader/opsz-italic.css">
+<link rel="stylesheet" href="/lib/base.css">
+<script type="module" src="/lib/chrome.js"></script>
+<style>
+  :root { --paper: #f9e59b; --ink: #251e10; --blue: #2139d6; --soft: #85733f; --shade: #edd373; }
+  body { background: var(--paper); color: var(--ink); font-family: 'Newsreader Variable', serif; font-size: 16.5px; line-height: 22px; font-optical-sizing: auto; }
+  header { position: absolute; left: 24px; right: 24px; top: 66px; display: flex; justify-content: space-between; align-items: center; font-size: 17px; }
+  header button { width: 36px; height: 36px; border-radius: 50%; background: var(--ink); display: grid; place-items: center; }
+  .letter { position: absolute; left: 24px; right: 18px; top: 114px; font-size: 33px; line-height: 38.5px; letter-spacing: -.021em; font-weight: 420; font-variant-numeric: oldstyle-nums; }
+  .letter p + p { margin-top: 15px; }
+  .letter em { font-style: normal; color: var(--blue); text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 4.5px; text-decoration-color: #2139d688; text-decoration-skip-ink: auto; }
+  .letter svg { display: inline-block; vertical-align: -3px; margin: 0 1px 0 2px; }
+  .day { position: absolute; left: 24px; right: 24px; top: 446px; }
+  .day h2 { font-size: 16.5px; font-weight: 420; font-style: italic; color: var(--soft); margin-bottom: 5px; }
+  .day li { display: flex; align-items: baseline; gap: 6px; font-size: 18px; line-height: 29px; letter-spacing: -.006em; }
+  .day li i { flex: 1; height: 1.6px; background: radial-gradient(circle, #251e1088 .8px, transparent .95px) 0 0 / 5.2px 1.6px; transform: translateY(-1px); }
+  .day li b { font-weight: 500; font-variant-numeric: lining-nums tabular-nums; }
+  .day li span { color: var(--soft); }
+  #ahead { position: absolute; left: 0; bottom: 0; }
+  #ahead text { font: 480 15px 'Newsreader Variable'; fill: var(--paper); }
+</style>
+<body>
+  <status-bar time="8:12" battery=".93"></status-bar>
+  <header>
+    <span>Monday 20 April</span>
+    <button><svg width="16" height="16" stroke="#f9e59b" stroke-width="1.8" stroke-linecap="round"><path d="M8 1.5v13M1.5 8h13"/></svg></button>
+  </header>
+  <div class="letter">
+    <p>You spent <em>£212</em> last week <svg id="week" width="67" height="27"></svg>, about £30 less than usual. A third of it was one long <em>dinner at Lupo’s</em>.</p>
+    <p>Rent leaves on Friday. That keeps <em>£48 a day</em> for the ten days until you are paid.</p>
+  </div>
+  <section class="day">
+    <h2>Yesterday</h2>
+    <ul>
+      <li>Fen &amp; Daughter <span>greengrocer</span><i></i><b>18.40</b></li>
+      <li>Cinema Rex <span>two seats</span><i></i><b>23.00</b></li>
+      <li>Night bus <span>home</span><i></i><b>4.10</b></li>
+    </ul>
+  </section>
+  <svg id="ahead" width="402" height="292"></svg>
+  <home-bar style="color:#f9e59b"></home-bar>
+</body>
+<script type="module">
+  const WEEK = [14.2, 8.6, 22.4, 31.9, 71, 18.4, 45.5]
+  document.getElementById('week').innerHTML = WEEK.map((v, i) => {
+    const h = 2 + (v / 71) * 25
+    return `<rect x="${i * 9.6}" y="${27 - h}" width="7" height="${h}" fill="${i === 4 ? '#2139d6' : '#251e10'}"/>`
+  }).join('')
+
+  // Balance at the end of each day until payday, spending £30 a day around the fixed bills.
+  const W = 402
+  const H = 292
+  const BILLS = { 4: 890, 7: 14 }
+  const DAYS = 10
+  const PAID = 12
+  const x = (d) => (d / DAYS) * (W - 26)
+  const y = (v) => 208 - (v / 1390) * 172
+  let balance = 1390
+  let line = `M0 ${y(balance)}`
+  for (let d = 0; d < DAYS; d++) {
+    if (BILLS[d]) balance -= BILLS[d]
+    line += `L${x(d)} ${y(balance).toFixed(1)}`
+    balance -= 30
+    line += `L${x(d + 1)} ${y(balance).toFixed(1)}`
+  }
+  const end = y(balance)
+  const LETTERS = ['M', 'T', 'W', 'T', 'F', 'S', 'S', 'M', 'T', 'W', 'T']
+  document.getElementById('ahead').innerHTML = `
+    <path d="${line}V${PAID}H402V${H}H0Z" fill="#2139d6"/>
+    ${LETTERS.map((l, d) => {
+      const cx = d === DAYS ? x(d) + 13 : x(d) + x(1) / 2
+      return `<path d="M${x(d)} 226v${d === 0 ? 0 : 5}" stroke="#f9e59b" stroke-width="1" opacity=".6"/>
+        <text x="${cx}" y="236" text-anchor="middle" style="font-size:13.5px" opacity="${d === 4 || d === DAYS ? 1 : 0.72}">${l}</text>
+        <text x="${cx}" y="252" text-anchor="middle" style="font-size:13.5px;font-variant-numeric:lining-nums" opacity="${d === 4 || d === DAYS ? 1 : 0.72}">${20 + d}</text>`
+    }).join('')}
+    <path d="M0 218H402" stroke="#f9e59b" stroke-width="1" opacity=".5"/>
+    <text x="24" y="${y(1390) + 45}" style="font-size:31px;letter-spacing:-.02em;font-weight:430">£1,390</text>
+    <text x="24" y="${y(1390) + 66}">in the account</text>
+    <text x="${x(4) + 12}" y="${y(380) - 27}" style="fill:#251e10;font-size:17px">Rent, £890</text>
+    <text x="${x(DAYS) - 12}" y="${end - 23}" text-anchor="end" style="fill:#251e10;font-size:17px">£186 left over</text>
+    <text x="${x(DAYS) + 18}" y="${PAID + 14}" text-anchor="end" transform="rotate(-90 ${x(DAYS) + 18} ${PAID + 14})" style="font-size:15.5px">Payday</text>
+    <circle cx="${x(DAYS)}" cy="${end}" r="4.5" fill="#f9e59b" stroke="#2139d6" stroke-width="2.5"/>`
+</script>

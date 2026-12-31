@@ -1,0 +1,61 @@
+import type { DeviceInfo } from './types'
+
+/** Watches. A finish is a case and a band, so its id names both. */
+export const WATCHES: DeviceInfo[] = [
+  {
+    id: 'apple-watch-ultra-3',
+    name: 'Apple Watch Ultra 3',
+    family: 'watch',
+    screen: { width: 422, height: 514 },
+    finishes: [
+      { id: 'natural-ocean', name: 'Natural titanium, blue ocean band', swatch: '#c1b8ad' },
+      { id: 'black-ocean', name: 'Black titanium, black ocean band', swatch: '#4a4645' },
+      { id: 'natural-trail', name: 'Natural titanium, blue trail loop', swatch: '#34456a' },
+      { id: 'black-trail', name: 'Black titanium, charcoal trail loop', swatch: '#4b4c50' },
+      { id: 'natural-sport', name: 'Natural titanium, starlight sport band', swatch: '#cbc5bb' },
+      { id: 'black-sport', name: 'Black titanium, black sport band', swatch: '#1f1f21' },
+    ],
+    size: [44.6, 76.9, 58.8],
+    anchor: [0, 0, -0.12],
+    radius: 0.48,
+    pose: ['strap'],
+    year: 2025,
+  },
+  {
+    id: 'apple-watch-series-11',
+    name: 'Apple Watch Series 11',
+    family: 'watch',
+    screen: { width: 416, height: 496 },
+    finishes: [
+      { id: 'silver-sport', name: 'Silver aluminium, mist blue sport band', swatch: '#9fabb7' },
+      { id: 'jet-black-sport', name: 'Jet black aluminium, black sport band', swatch: '#121214' },
+      { id: 'rose-gold-sport', name: 'Rose gold aluminium, blush sport band', swatch: '#e8c3b3' },
+      { id: 'space-gray-sport', name: 'Space grey aluminium, black sport band', swatch: '#9a9695' },
+      { id: 'natural-loop', name: 'Natural titanium, sand sport loop', swatch: '#c4baad' },
+      { id: 'gold-sport', name: 'Gold titanium, starlight sport band', swatch: '#dcbd98' },
+      { id: 'slate-sport', name: 'Slate titanium, midnight sport band', swatch: '#736d68' },
+    ],
+    size: [41.6, 71.5, 56.1],
+    anchor: [0, 0, -0.12],
+    radius: 0.45,
+    pose: ['strap'],
+    year: 2025,
+  },
+  {
+    id: 'pixel-watch-4',
+    name: 'Pixel Watch 4',
+    family: 'watch',
+    screen: { width: 480, height: 480 },
+    finishes: [
+      { id: 'polished-silver-active', name: 'Polished silver, porcelain active band', swatch: '#cdc7bd' },
+      { id: 'matte-black-active', name: 'Matte black, obsidian active band', swatch: '#232426' },
+      { id: 'satin-moonstone-active', name: 'Satin moonstone, moonstone active band', swatch: '#798295' },
+      { id: 'matte-black-loop', name: 'Matte black, moss woven loop', swatch: '#4d5a50' },
+    ],
+    size: [47.6, 70.6, 57.9],
+    anchor: [0, 0, -0.12],
+    radius: 0.45,
+    pose: ['strap'],
+    year: 2025,
+  },
+]

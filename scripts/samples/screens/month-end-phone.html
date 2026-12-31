@@ -1,0 +1,119 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Tallow on the phone: the same zip, stuck at the same bill</title>
+<link rel="stylesheet" href="/fonts/@fontsource-variable/inter/index.css">
+<link rel="stylesheet" href="/fonts/@fontsource-variable/wix-madefor-display/index.css">
+<link rel="stylesheet" href="/lib/base.css">
+<script type="module" src="/lib/chrome.js"></script>
+<style>
+  :root { --ink: #0b2417; --soft: #5d7267; --deep: #087a40; }
+  body { background: #fff; color: var(--ink); font: 460 16px/22px 'Wix Madefor Display Variable', sans-serif; }
+  .top { position: absolute; left: 24px; right: 24px; top: 66px; display: flex; justify-content: space-between; font-size: 15px; }
+  .top b { font-weight: 640; }
+  .top span { color: var(--soft); }
+  h1 { position: absolute; left: 21px; top: 94px; font-size: 52px; line-height: 50px; font-weight: 560; letter-spacing: -.052em; word-spacing: .06em; }
+  #zip { position: absolute; left: 0; top: 0; }
+  #zip text { font-family: 'Wix Madefor Display Variable'; }
+  .out { position: absolute; left: 0; right: 0; top: 602px; text-align: center; font-size: 16px; }
+  .out output { display: block; font-size: 54px; line-height: 54px; font-weight: 540; color: var(--deep); }
+  .sum { position: absolute; left: 0; right: 0; top: 700px; bottom: 0; padding: 8px 24px; background: #fff; border-top: 2px solid var(--ink); }
+  .sum li { display: flex; justify-content: space-between; align-items: baseline; line-height: 56px; font-size: 17px; }
+  .sum li + li { border-top: 1px solid #cfe0d6; }
+  .sum output { font-size: 36px; font-weight: 540; }
+  .cell { display: inline-block; text-align: center; }
+</style>
+<body>
+  <status-bar time="9:12" battery=".64"></status-bar>
+  <svg id="zip" width="402" height="874"></svg>
+  <div class="top"><b>Mbatha Joinery</b><span>November</span></div>
+  <h1>Closed up<br>to the 14th</h1>
+  <p class="out">Out by<output id="out"></output></p>
+  <ol class="sum" id="sum"></ol>
+  <home-bar></home-bar>
+</body>
+<script type="module">
+  import { clamp } from '/lib/noise.js'
+
+  /* The middle of the month in `month-end`: [day, amount, what the bank calls it, what the books call it]. */
+  const DAYS = [
+    [10, 5200, 'ST BRIDES HALL', 'St Bride’s, first half'], [10, -12.4, 'CITY PARKING', 'Parking'], [10, -148, 'EDGE SAW SERVICE', 'Saw sharpening'],
+    [11, 365, 'CASTELLANOS P', 'Castellanos, stool'], [11, -44.6, 'PUMP 4 RINGROAD', 'Diesel'], [11, -83.15, 'NORTHOIL PAINTS', 'Oil and wax'],
+    [12, -2310, 'WAGES BATCH 45', 'Wages, week 45'], [12, 1240, 'YILMAZ A', 'Yilmaz, first part'], [12, -210, 'HAUL AWAY SKIPS', 'Skip for offcuts'], [13, 180, 'CASH PAID IN', 'Stool, sold in shop'],
+    [15, -54, 'BALTIC HINGE', 'Cabinet hinges'], [15, -54, null, 'Cabinet hinges'], [15, 910, 'ACHTERBERG M', 'Achterberg, last part'], [15, -505.35, 'FEN TIMBER LTD', 'Oak, two packs'],
+    [15, 2650, 'LARKFIELD SCHOOL', 'Larkfield, benches'], [15, -73.8, 'BITS DIRECT', 'Router bits'], [15, -39.9, 'PUMP 4 RINGROAD', 'Diesel'], [15, -118, 'TALLOW BOOKS', 'Your fee, thank you'],
+    [16, 1425, 'HAKIMI T', 'Hakimi, bookcase'], [16, -960, 'FEN TIMBER LTD', 'Walnut, two packs'], [17, 330, 'OSEI J', 'Osei, mirror frame'], [17, -22.6, 'GRIT AND SONS', 'Dust masks'], [17, -14.2, 'CITY PARKING', 'Parking'],
+    [18, 4100, 'ST BRIDES HALL', 'St Bride’s, last half'], [18, -274.5, 'GLASSWORKS CO', 'Glass, six panes'], [19, -2310, 'WAGES BATCH 46', 'Wages, week 46'], [19, 590, 'CAFE ORRERY', 'Café Orrery, two stools'], [19, -46.75, 'PUMP 4 RINGROAD', 'Diesel'],
+  ]
+  const money = (v) => `${v < 0 ? '−' : ''}${Math.abs(v).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+  /** The face has no figures of one width, so every figure gets a cell of its own. */
+  const cells = (v, size) => [...money(v)].map((c) => `<span class="cell" style="width:${(size * (/\d/.test(c) ? 0.6 : 0.25)).toFixed(2)}px">${c}</span>`).join('')
+  const [BANK, BOOKS] = [48217.6, 48176.4]
+  document.getElementById('sum').innerHTML = [['The bank says', BANK], ['Your books say', BOOKS]].map(([what, v]) => `<li><span>${what}</span><output>${cells(v, 36)}</output></li>`).join('')
+  document.getElementById('out').innerHTML = cells(BANK - BOOKS, 54)
+
+  const H = 702
+  const PITCH = 18
+  const START = 212
+  const MIDDLE = 201
+  const TAPE = 176
+  const TOOTH = 12
+  const HEAD = START + (DAYS.findIndex((e) => !e[2]) - 1) * PITCH
+  const f = (v) => v.toFixed(2)
+  /** Half the opening below the slider. */
+  const gape = (y) => {
+    const u = clamp((y - HEAD) / (H - HEAD))
+    return u && 142 * (1 - (1 - (u * u) / (u + 0.02)) ** 2.1)
+  }
+  const edge = (y, left) => MIDDLE + (left ? -gape(y) : gape(y))
+  const curve = (left, off) => {
+    const points = []
+    for (let y = START; y <= H + 4; y += 6) points.push(`${f(edge(y, left) + (left ? -off : off))} ${f(y)}`)
+    return points
+  }
+  let s = ''
+  for (const left of [true, false]) {
+    s += `<path d="M${curve(left, TOOTH - 4).join('L')}L${curve(left, TOOTH + TAPE).reverse().join('L')}Z" fill="#dcf5e6"/>`
+    s += `<path d="M${curve(left, TOOTH + TAPE - 5).join('L')}" fill="none" stroke="#7fcf9f" stroke-width="1.1" stroke-dasharray="6 3.5"/>`
+    s += `<path d="M${curve(left, TOOTH - 1).join('L')}" fill="none" stroke="#7fcf9f" stroke-width="3"/>`
+  }
+  const tooth = (y, left, fill, extra = '') => {
+    // Two combs: the teeth of one side sit in the gaps of the other.
+    const cy = y + (left ? -PITCH / 4 : PITCH / 4)
+    const x = edge(y, left)
+    const [from, to] = left ? [x - TOOTH - 5, x + 7.5] : [x - 7.5, x + TOOTH + 5]
+    return `<rect x="${f(from)}" y="${f(cy - 3.7)}" width="${f(to - from)}" height="7.4" rx="2.6" fill="${fill}" ${extra}/>`
+  }
+  DAYS.forEach(([day, amount, theirs, ours], i) => {
+    const y = START + (i + 0.5) * PITCH
+    for (const left of [false, true]) {
+      const text = left ? theirs : ours
+      const inner = edge(y, left) + (left ? -TOOTH : TOOTH)
+      const outer = inner + (left ? -TAPE : TAPE)
+      if (i && DAYS[i - 1][0] !== day) s += `<path d="M${f(inner + (left ? -5 : 5))} ${f(y - PITCH / 2)}H${f(outer)}" stroke="#fff" stroke-width="1.6"/>`
+      const alone = !theirs || !ours
+      if (!text) {
+        s += tooth(y, left, '#fff', 'stroke="#0b2417" stroke-width="1.2" stroke-dasharray="2.4 2"')
+        continue
+      }
+      if (alone) s += `<rect x="${f(Math.min(inner, outer))}" y="${f(y - PITCH / 2)}" width="${TAPE}" height="${PITCH}" fill="#0b2417"/>`
+      s += tooth(y, left, alone ? '#0b2417' : left ? '#087a40' : '#17bd67')
+      const put = (x, anchor, size, weight, color, what) => `<text x="${f(x)}" y="${f(y + 3.8)}" text-anchor="${anchor}" font-size="${size}" font-weight="${weight}" fill="${color}">${what}</text>`
+      const [ink, pale] = alone ? ['#fff', '#fff'] : ['#0b2417', '#2c5c43']
+      const [side, way] = left ? ['end', -1] : ['start', 1]
+      // Entries beside the slider make way for it.
+      const aside = clamp((y - HEAD + 74) / 46) * clamp((HEAD + 30 - y) / 12) * 21
+      s += put(inner + way * (11 + aside), side, 10.8, 640, ink, money(amount)) + put(inner + way * (69 + aside * 0.4), side, left ? 9 : 10.2, 500, pale, text)
+    }
+  })
+
+  // The slider, stuck, with a bridge on its back. The pull hangs in the bridge and is the button.
+  const x = MIDDLE
+  const box = (y, w, h, r, extra) => `<rect x="${x - w / 2}" y="${y}" width="${w}" height="${h}" rx="${r}" ${extra}/>`
+  const [B, P] = [HEAD - 66, HEAD + 82]
+  const OUT = 'fill="#0b2417" stroke="#fff" stroke-width="5" stroke-linejoin="round" paint-order="stroke"'
+  s += `<path d="M${x - 20} ${B + 9}C${x - 21} ${B + 34} ${x - 32} ${B + 44} ${x - 37} ${B + 68}Q${x - 40} ${B + 82} ${x - 28} ${B + 82}H${x + 28}Q${x + 40} ${B + 82} ${x + 37} ${B + 68}C${x + 32} ${B + 44} ${x + 21} ${B + 34} ${x + 20} ${B + 9}Q${x + 19} ${B} ${x + 11} ${B}H${x - 11}Q${x - 19} ${B} ${x - 20} ${B + 9}Z" ${OUT}/>`
+  s += `<path d="M${x - 12} ${B + 44}V${P - 14}C${x - 12} ${P + 6} ${x - 94} ${P - 6} ${x - 94} ${P + 14}V${P + 58}q0 14 14 14H${x + 80}q14 0 14 -14V${P + 14}C${x + 94} ${P - 6} ${x + 12} ${P + 6} ${x + 12} ${P - 14}V${B + 44}q0 -9 -9 -9h-6q-9 0 -9 9Z" ${OUT}/>`
+  s += box(B + 46, 12, 34, 6, 'fill="#dcf5e6"') + box(B + 14, 13, 46, 6.5, OUT)
+  for (const [i, line] of ['Remove the', 'second hinge bill'].entries()) s += `<text x="${x}" y="${P + 31 + i * 25}" text-anchor="middle" font-size="21" font-weight="600" letter-spacing="-.2" fill="#fff">${line}</text>`
+  document.getElementById('zip').innerHTML = s
+</script>

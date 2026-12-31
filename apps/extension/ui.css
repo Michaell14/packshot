@@ -1,0 +1,113 @@
+/* Tokens and controls copied from apps/studio/src/ui, so the popup looks like the studio. */
+:root {
+  color-scheme: dark;
+  --panel: #151516;
+  --field: #222224;
+  --field-hover: #29292b;
+  --fill: #3a3a3d;
+  --line: #262628;
+  --text: #ededee;
+  --text-2: #a2a2a8;
+  --text-3: #77777e;
+  --solid: #f1f1f2;
+  --solid-text: #111112;
+  --tally: #ff5a3c;
+  --r-m: 7px;
+  --row: 28px;
+}
+* {
+  box-sizing: border-box;
+}
+[hidden] {
+  display: none !important;
+}
+body {
+  margin: 0;
+  background: var(--panel);
+  color: var(--text);
+  font: 450 12px/1.4 'Geist Variable', Geist, ui-sans-serif, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+:focus-visible {
+  outline: 1.5px solid #fff;
+  outline-offset: 1px;
+}
+h1,
+h2,
+p {
+  margin: 0;
+}
+h1 {
+  font-size: 13px;
+  font-weight: 600;
+}
+h2 {
+  font-size: 12.5px;
+  font-weight: 550;
+}
+button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: var(--row);
+  padding: 0 11px;
+  border: 0;
+  border-radius: var(--r-m);
+  background: var(--field);
+  font-weight: 500;
+}
+button:hover {
+  background: var(--fill);
+}
+button:disabled {
+  opacity: 0.4;
+  pointer-events: none;
+}
+button.solid {
+  background: var(--solid);
+  color: var(--solid-text);
+}
+button.solid:hover {
+  background: #d3d3d5;
+}
+button.ghost {
+  background: none;
+  color: var(--text-2);
+}
+button.ghost:hover {
+  background: var(--field);
+  color: var(--text);
+}
+button.icon {
+  width: var(--row);
+  padding: 0;
+}
+input[type='url'],
+select {
+  width: 100%;
+  height: var(--row);
+  padding: 0 9px;
+  border: 0;
+  border-radius: var(--r-m);
+  background: var(--field);
+}
+input[type='url']:hover,
+select:hover {
+  background: var(--field-hover);
+}
+.dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--tally);
+}
+.quiet {
+  color: var(--text-2);
+}

@@ -1,0 +1,143 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Firnline, held sideways: the way down to the last chair of the day</title>
+<link rel="stylesheet" href="/fonts/@fontsource/barlow-semi-condensed/500.css">
+<link rel="stylesheet" href="/fonts/@fontsource/barlow-semi-condensed/600.css">
+<link rel="stylesheet" href="/fonts/@fontsource/barlow-semi-condensed/700.css">
+<link rel="stylesheet" href="/lib/base.css">
+<style>
+  :root { --ink: #0c2450; --route: #ff5a1f; --snow: #f7fafe; }
+  body { background: var(--snow); color: var(--ink); font: 500 15px/19px 'Barlow Semi Condensed', sans-serif; font-variant-numeric: tabular-nums; }
+  canvas, svg { position: absolute; left: 0; top: 0; width: 874px; height: 402px; }
+  svg text { font: 600 13px 'Barlow Semi Condensed'; fill: var(--ink); paint-order: stroke; stroke: var(--snow); stroke-width: 3.5px; stroke-linejoin: round; }
+  svg .peak { font-size: 15px; font-weight: 700; }
+  svg .soft { font-weight: 500; font-size: 12px; }
+  .say { position: absolute; left: 68px; top: 24px; }
+  h1 { font-size: 62px; line-height: 54px; font-weight: 700; letter-spacing: -.03em; }
+  .say p { margin-top: 10px; font-size: 17px; line-height: 21px; font-weight: 600; }
+  .legs { position: absolute; left: 68px; bottom: 27px; display: flex; background: var(--ink); color: #fff; border-radius: 12px; padding: 10px 6px 9px; }
+  .legs li { padding: 0 13px; line-height: 17px; font-size: 13.5px; }
+  .legs li + li { border-left: 1px solid #ffffff33; }
+  .legs b { display: block; font-size: 20px; line-height: 22px; font-weight: 700; }
+  .legs .on b { color: #ff8a4f; }
+</style>
+<body>
+  <canvas id="snow" width="2622" height="1206"></canvas>
+  <svg id="map" viewBox="0 0 874 402"></svg>
+  <div class="say"><h1>Nine minutes<br>to spare</h1><p>Last chair at Morrow leaves 16:10</p></div>
+  <ol class="legs">
+    <li class="on"><b>15:42</b>You, on the ridge</li>
+    <li><b>15:49</b>Otter wood</li>
+    <li><b>15:55</b>Lower bowl</li>
+    <li><b>16:01</b>Morrow</li>
+  </ol>
+</body>
+<script type="module">
+  import { clamp, createNoise, mix, random, smooth } from '/lib/noise.js'
+
+  const { noise, fbm } = createNoise(29)
+  const [W, H] = [874, 402]
+  // One long ridge from the top left to the right, spurs that fall off it, and a valley along the lower edge.
+  const crest = (x) => 118 - 46 * Math.sin(x * 0.0052 - 0.7) + 26 * noise(x * 0.008, 3.1)
+  const height = (x, y) => {
+    const off = y - crest(x)
+    const wide = off < 0 ? 210 : 300
+    const spurs = noise(x * 0.0135 + off * 0.0016, off * 0.0035 + 8) * smooth(8, 110, Math.abs(off))
+    return Math.exp(-((Math.abs(off) / wide) ** 1.35)) + 0.2 * spurs + 0.075 * fbm(x * 0.012, y * 0.012, 3, 0.36) + 0.05 * noise(x * 0.004 + 40, 2)
+  }
+
+  const canvas = document.getElementById('snow')
+  const { width: w, height: h } = canvas
+  const px = w / W
+  const ctx = canvas.getContext('2d')
+  const field = new Float32Array((w + 2) * (h + 2))
+  for (let y = 0, i = 0; y < h + 2; y++) for (let x = 0; x < w + 2; x++, i++) field[i] = height(x / px, y / px)
+  const image = ctx.createImageData(w, h)
+  const LINES = 26
+  for (let y = 0, o = 0; y < h; y++)
+    for (let x = 0; x < w; x++, o += 4) {
+      const i = y * (w + 2) + x
+      const z = field[i]
+      const gx = (field[i + 1] - z) * px
+      const gy = (field[i + w + 2] - z) * px
+      // Late sun from the lower left: slopes that turn away from it are already blue.
+      const lit = clamp(0.66 + gx * 62 - gy * 44)
+      const steep = Math.hypot(gx, gy)
+      let [r, g, b] = [mix(150, 252, lit), mix(184, 253, lit), mix(234, 255, lit)]
+      const level = z * LINES
+      const slope = Math.max(steep * LINES / px, 1e-5)
+      const away = Math.abs(level - Math.round(level)) / slope
+      const fifth = Math.round(level) % 5 === 0
+      const line = clamp((fifth ? 2.5 : 1.5) - away) * (fifth ? 0.62 : 0.4)
+      r = mix(r, 74, line)
+      g = mix(g, 122, line)
+      b = mix(b, 190, line)
+      image.data.set([r, g, b, 255], o)
+    }
+  ctx.putImageData(image, 0, 0)
+
+  // Woods below the tree line, the nearest trees drawn last.
+  const next = random(7)
+  const trees = []
+  for (let k = 0; k < 9000; k++) {
+    const [x, y] = [next() * W, next() * H]
+    const wood = noise(x * 0.012 + 5, y * 0.016 + 2) + 0.35 * noise(x * 0.05, y * 0.05)
+    if (height(x, y) < 0.72 && wood > 0.06 && y > crest(x) + 40) trees.push([x, y, 2.6 + next() * 1.8])
+  }
+  const WAY = [[628, 92], [596, 128], [622, 164], [574, 196], [548, 238], [588, 268], [642, 286], [664, 322], [724, 340]]
+  const BLUE = [[628, 92], [676, 126], [664, 170], [712, 206], [700, 256], [742, 292], [724, 340]]
+  const BLACK = [[430, 86], [448, 132], [430, 178], [462, 226], [512, 256], [548, 238]]
+  const smoothPath = (p) => {
+    let d = `M${p[0]}`
+    for (let i = 0; i < p.length - 1; i++) {
+      const [a, b, c, e] = [p[i - 1] ?? p[i], p[i], p[i + 1], p[i + 2] ?? p[i + 1]]
+      d += `C${b[0] + (c[0] - a[0]) / 5} ${b[1] + (c[1] - a[1]) / 5} ${c[0] - (e[0] - b[0]) / 5} ${c[1] - (e[1] - b[1]) / 5} ${c}`
+    }
+    return d
+  }
+  const lines = [WAY, BLUE, BLACK].map((p) => new Path2D(smoothPath(p)))
+  ctx.setTransform(px, 0, 0, px, 0, 0)
+  ctx.lineWidth = 17
+  trees.sort((a, b) => a[1] - b[1])
+  for (const [x, y, s] of trees) {
+    // Runs are cut through the wood.
+    if (lines.some((l) => ctx.isPointInStroke(l, x * px, y * px))) continue
+    ctx.fillStyle = '#7ea3cf66'
+    ctx.beginPath()
+    ctx.ellipse(x + s * 0.9, y - s * 0.2, s * 1.1, s * 0.4, -0.35, 0, 7)
+    ctx.fill()
+    ctx.fillStyle = s > 3.6 ? '#1f5a63' : '#2b6d74'
+    ctx.beginPath()
+    ctx.moveTo(x, y - s * 2)
+    ctx.lineTo(x + s * 0.72, y)
+    ctx.lineTo(x - s * 0.72, y)
+    ctx.fill()
+  }
+
+  const lift = (x1, y1, x2, y2) => {
+    const n = Math.round(Math.hypot(x2 - x1, y2 - y1) / 17)
+    const [ux, uy] = [(y2 - y1) / Math.hypot(x2 - x1, y2 - y1), (x1 - x2) / Math.hypot(x2 - x1, y2 - y1)]
+    let d = `M${x1} ${y1}L${x2} ${y2}`
+    for (let i = 1; i < n; i++) {
+      const [x, y] = [mix(x1, x2, i / n), mix(y1, y2, i / n)]
+      d += `M${x - ux * 3} ${y - uy * 3}l${ux * 6} ${uy * 6}`
+    }
+    const station = ([x, y]) => `<rect x="${x - 4.5}" y="${y - 4.5}" width="9" height="9" rx="1.5" fill="#0c2450" stroke="#f7fafe" stroke-width="1.5"/>`
+    return `<path d="${d}" stroke="#0c2450" stroke-width="1.6" fill="none"/>${station([x1, y1])}${station([x2, y2])}`
+  }
+  const [mx, my] = WAY.at(-1)
+  const [ax, ay] = WAY[0]
+  document.getElementById('map').innerHTML = `
+    <path d="${smoothPath(BLACK)}" fill="none" stroke="#f7fafe" stroke-width="5.5"/><path d="${smoothPath(BLACK)}" fill="none" stroke="#0c2450" stroke-width="2.6"/>
+    <path d="${smoothPath(BLUE)}" fill="none" stroke="#f7fafe" stroke-width="5.5"/><path d="${smoothPath(BLUE)}" fill="none" stroke="#2f6df0" stroke-width="2.6"/>
+    ${lift(mx + 14, my - 6, 806, 96)}
+    ${lift(500, 312, 430, 86)}
+    <path d="${smoothPath(WAY)}" fill="none" stroke="#fff" stroke-width="11" stroke-linecap="round"/>
+    <path d="${smoothPath(WAY)}" fill="none" stroke="#ff5a1f" stroke-width="6.5" stroke-linecap="round"/>
+    <circle cx="${ax}" cy="${ay}" r="22" fill="#ff5a1f33"/><circle cx="${ax}" cy="${ay}" r="10" fill="#ff5a1f" stroke="#fff" stroke-width="3.5"/>
+    <g transform="translate(${mx} ${my})"><circle r="11" fill="#0c2450" stroke="#fff" stroke-width="3"/><path d="M-4 0l3 3.4 5.6-6.4" fill="none" stroke="#fff" stroke-width="2.2"/></g>
+    <text class="peak" x="${ax + 20}" y="${ay - 16}">Kestrel ridge</text><text class="soft" x="${ax + 20}" y="${ay - 2}">2,318 m</text>
+    <text class="peak" x="${mx - 14}" y="${my + 31}">Morrow</text><text class="soft" x="${mx + 38}" y="${my + 31}">1,640 m</text>
+    <text x="640" y="262">Otter wood</text>
+    <text x="786" y="82" text-anchor="middle">Lark chair</text>`
+</script>

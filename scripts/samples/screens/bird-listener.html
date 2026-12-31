@@ -1,0 +1,209 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Reedbed: the dawn chorus as a falling spectrogram</title>
+<link rel="stylesheet" href="/fonts/@fontsource-variable/inter/index.css">
+<link rel="stylesheet" href="/fonts/@fontsource-variable/familjen-grotesk/index.css">
+<link rel="stylesheet" href="/fonts/@fontsource/fragment-mono/index.css">
+<link rel="stylesheet" href="/lib/base.css">
+<script type="module" src="/lib/chrome.js"></script>
+<style>
+  :root { --sky: #ffe3bd; --dim: #8b8379; }
+  body { background: #07080b; color: #f7efe4; font: 500 15px/19px 'Familjen Grotesk Variable', sans-serif; }
+  #falls { position: absolute; left: 0; top: 0; width: 402px; height: 588px; }
+  .top { position: absolute; inset: 0 0 auto; height: 132px; background: linear-gradient(#07080b 42%, #07080b00); }
+  .scale { position: absolute; left: 0; top: 62px; width: 402px; }
+  .scale text { font: 400 10.5px 'Fragment Mono'; fill: #9db4c2; }
+  .call { position: absolute; font-size: 16px; line-height: 18px; font-weight: 600; letter-spacing: -.01em; color: #dfe8ec; text-shadow: 0 0 10px #07080b, 0 0 5px #07080b; }
+  .call small { display: block; font: 400 10.5px/15px 'Fragment Mono'; color: #a9b6bc; letter-spacing: 0; }
+  .now { position: absolute; left: 0; right: 0; top: 587px; height: 2px; background: var(--sky); }
+  main { position: absolute; left: 0; right: 0; top: 589px; bottom: 0; background: #07080b; padding: 0 22px; }
+  main::before { content: ''; position: absolute; inset: 0 0 auto; height: 90px; background: linear-gradient(#ffb27329, #ffb27300); }
+  h1 { position: relative; font-size: 41px; line-height: 42px; font-weight: 560; letter-spacing: -.045em; color: var(--sky); padding-top: 17px; }
+  .sure { position: absolute; right: 22px; top: 33px; font: 400 13px/16px 'Fragment Mono'; color: var(--sky); }
+  .since { position: relative; color: var(--dim); margin-top: 3px; font-size: 15.5px; }
+  table { position: relative; width: 100%; border-collapse: collapse; margin-top: 13px; }
+  td { height: 29px; padding: 0; border-top: 1px solid #ffffff14; font-size: 15.5px; }
+  td:first-child { width: 118px; }
+  td:last-child { text-align: right; font: 400 12.5px 'Fragment Mono'; color: var(--dim); width: 42px; }
+  tr.on td { color: var(--sky); }
+</style>
+<body>
+  <canvas id="falls"></canvas>
+  <div class="top"></div>
+  <status-bar time="4:52" battery=".57"></status-bar>
+  <svg class="scale" height="24" id="scale"></svg>
+  <div id="calls"></div>
+  <div class="now"></div>
+  <main>
+    <h1>Reed warbler</h1>
+    <span class="sure">94%</span>
+    <p class="since">Five species since 04:30, Marsh Lane hide</p>
+    <table id="list"></table>
+  </main>
+  <home-bar></home-bar>
+</body>
+<script type="module">
+  import { clamp, createNoise, mix, random, smooth } from '/lib/noise.js'
+
+  const S = Math.min(3, devicePixelRatio)
+  const W = 402 * S
+  const H = 588 * S
+  const SPAN = 11
+  const LOW = 0.8
+  const HIGH = 9.2
+  const X = (khz) => ((khz - LOW) / (HIGH - LOW)) * W
+  const Y = (s) => (s / SPAN) * H
+  const power = new Float32Array(W * H)
+  const next = random(5)
+
+  /** One dab of energy, with the tail a hard reed edge gives back. */
+  function dab(t, khz, amp, sharp = 1) {
+    const cx = X(khz)
+    const cy = Y(t)
+    const sx = 1.15 * S * sharp
+    const sy = 0.62 * S
+    const x0 = Math.max(0, Math.floor(cx - sx * 4))
+    const x1 = Math.min(W - 1, Math.ceil(cx + sx * 4))
+    const y0 = Math.max(0, Math.floor(cy - sy * 4))
+    const y1 = Math.min(H - 1, Math.ceil(cy + sy * 4 + 15 * S))
+    for (let y = y0; y <= y1; y++) {
+      const dy = (y - cy) / sy
+      const tail = y > cy ? 0.085 * Math.exp(-(y - cy) / (5.5 * S)) : 0
+      const vy = Math.exp(-dy * dy * 0.5) + tail
+      for (let x = x0; x <= x1; x++) {
+        const dx = (x - cx) / sx
+        power[y * W + x] += amp * vy * Math.exp(-dx * dx * 0.5)
+      }
+    }
+  }
+
+  /** A sung note: pitch follows `f` over its length, loudness swells and fades. */
+  function note(t, length, f, amp = 1, harmonics = [0.22]) {
+    // Even spacing along the path keeps fast sweeps as solid as slow ones.
+    const coarse = Array.from({ length: 65 }, (_, i) => [X(f(i / 64)), Y((i / 64) * length)])
+    const path = coarse.slice(1).reduce((sum, p, i) => sum + Math.hypot(p[0] - coarse[i][0], (p[1] - coarse[i][1]) * 1.9), 0)
+    const steps = Math.ceil(path / (0.55 * S)) + 4
+    let u = 0
+    while (u <= 1) {
+      const speed = Math.hypot(X(f(u + 0.004)) - X(f(u)), Y(0.004 * length) * 1.9) / 0.004
+      // A fast sweep spends less time, and so less energy, at each pitch.
+      const dwell = Math.min(1, Math.pow((210 * S * length) / speed, 0.52))
+      const a = amp * dwell * Math.pow(Math.sin(Math.PI * clamp(u * 0.97 + 0.015)), 0.6)
+      const khz = f(u)
+      dab(t + u * length, khz, a)
+      harmonics.forEach((h, k) => khz * (k + 2) < HIGH && dab(t + u * length, khz * (k + 2), a * h, 1.2))
+      u += path / steps / Math.max(speed, path * 0.05)
+    }
+  }
+
+  const line = (a, b, curve = 0) => (u) => mix(a, b, u) + curve * Math.sin(Math.PI * u)
+
+  // Wren: a rattling trill between hurried phrases.
+  for (let i = 0; i < 7; i++) note(1.05 + i * 0.105, 0.06, line(5.2 + next() * 1.9, 4.1 + next() * 1.6, next() - 0.3), 0.55, [])
+  for (let i = 0; i < 15; i++) note(1.84 + i * 0.062, 0.042, line(7.7, 4.7, -0.9), 0.95, [])
+  for (let i = 0; i < 6; i++) note(2.86 + i * 0.12, 0.07, line(6.1 - i * 0.2, 7.5 - i * 0.3, -0.7), 0.5, [])
+
+  // Blackbird: slow, low and fluted, with a scratchy afterthought.
+  const flute = [[0, 0.36, 1.9, 2.35, 0.25], [0.44, 0.22, 2.7, 2.1, 0.1], [0.72, 0.5, 1.75, 2.0, 0.42], [1.34, 0.2, 2.45, 2.9, 0], [1.6, 0.46, 2.3, 1.65, -0.18]]
+  for (const at of [2.35, 5.3]) {
+    for (const [t, l, a, b, c] of flute) note(at + t, l, line(a, b, c), 1.05, [0.3, 0.08])
+    for (let i = 0; i < 9; i++) note(at + 2.14 + i * 0.05, 0.035, line(3.4 + next() * 3.8, 3 + next() * 4, next() - 0.5), 0.3, [])
+  }
+
+  // Goldcrest: a thin seesaw of two pure tones, above most of the others.
+  for (let i = 0; i < 6; i++) {
+    note(4.18 + i * 0.36, 0.15, line(6.5, 6.35, 0.05), 0.85, [])
+    note(4.36 + i * 0.36, 0.13, line(4.55, 4.35, -0.05), 0.75, [])
+  }
+
+  // Chiffchaff: says its name, slightly unevenly.
+  const chiff = [0, 1, 0, 1, 1, 0, 1, 0, 1]
+  chiff.forEach((high, i) => note(6.55 + i * 0.29 + next() * 0.02, 0.1, high ? (u) => 4.3 + 4 * Math.exp(-u * 4.4) + 0.4 * u : (u) => 3.5 + 3.3 * Math.exp(-u * 4.6) + 0.25 * u, 0.8, []))
+
+  // Reed warbler: patient, rhythmic chatter, every syllable said two or three times.
+  const syllables = [
+    [3, 0.13, (t) => [0, 1, 2, 3].forEach((k) => note(t, 0.07, line(2.5 + k * 0.62, 2.3 + k * 0.56, 0.12), 0.62 - k * 0.1, []))],
+    [2, 0.19, (t) => note(t, 0.1, line(6.9, 3.2, -0.6), 0.85, [])],
+    [3, 0.12, (t) => [0, 1, 2, 3, 4].forEach((k) => note(t, 0.045, line(3.1 + k * 0.45, 3.1 + k * 0.45), 0.42, []))],
+    [2, 0.2, (t) => note(t, 0.12, line(3.3, 5.5, 0.5), 0.85, [])],
+    [3, 0.13, (t) => [0, 1, 2, 3].forEach((k) => note(t, 0.06, line(2.2 + k * 0.7, 2.6 + k * 0.7, 0.1), 0.6 - k * 0.08, []))],
+    [3, 0.14, (t) => note(t, 0.07, line(7.6, 4.4, 0.6), 0.75, [])],
+  ]
+  let at = 8.95
+  for (const [times, gap, sing] of syllables) {
+    for (let i = 0; i < times; i++, at += gap) if (at < 10.96) sing(at)
+    at += 0.03
+  }
+
+  // Night at the top of the picture, first light where it is now.
+  const RAMPS = [
+    { y: 0, stops: ['#07080b', '#0e2434', '#2a6480', '#8cc6d8', '#effbff'] },
+    { y: 0.55, stops: ['#07080b', '#1c2036', '#6a5a7c', '#d9a7a4', '#fff4ea'] },
+    { y: 1, stops: ['#0a090b', '#3a1d1c', '#b1512f', '#ffb068', '#fff3dc'] },
+  ]
+  const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16))
+  RAMPS.forEach((r) => (r.rgb = r.stops.map(rgb)))
+  const POS = [0, 0.18, 0.46, 0.76, 1]
+  const { noise } = createNoise(12)
+
+  const canvas = document.getElementById('falls')
+  canvas.width = W
+  canvas.height = H
+  const ctx = canvas.getContext('2d')
+  const image = ctx.createImageData(W, H)
+  const table = new Uint8ClampedArray(256 * 3)
+  // Wind rumble sits in the low bins, and the recorder has a little hiss of its own.
+  const hiss = Float32Array.from({ length: W * H }, () => next() * next())
+  for (let y = 0; y < H; y++) {
+    const v = y / H
+    const k = v < RAMPS[1].y ? 0 : 1
+    const f = (v - RAMPS[k].y) / (RAMPS[k + 1].y - RAMPS[k].y)
+    for (let i = 0; i < 256; i++) {
+      const p = i / 255
+      let s = 0
+      while (s < 3 && p > POS[s + 1]) s++
+      const w = (p - POS[s]) / (POS[s + 1] - POS[s])
+      for (let c = 0; c < 3; c++) table[i * 3 + c] = mix(mix(RAMPS[k].rgb[s][c], RAMPS[k].rgb[s + 1][c], w), mix(RAMPS[k + 1].rgb[s][c], RAMPS[k + 1].rgb[s + 1][c], w), f)
+    }
+    const gust = 0.5 + 0.5 * noise(y / (46 * S), 3.7)
+    for (let x = 0; x < W; x++) {
+      const i = y * W + x
+      const a = hiss[i] + (hiss[i + 1] ?? 0) + (hiss[i + W] ?? 0) + (hiss[i + W + 1] ?? 0)
+      const low = Math.exp(-x / (30 * S)) * (0.2 + 0.36 * gust) * (0.55 + 0.45 * noise(x / (4 * S), y / (3 * S)))
+      const floor = 0.05 + 0.055 * a * (0.8 + 0.5 * noise(x / (60 * S), y / (90 * S)))
+      const p = clamp(1 - Math.exp(-1.55 * power[i]) + floor + low)
+      const o = i * 4
+      const t = Math.round(p * 255) * 3
+      image.data[o] = table[t]
+      image.data[o + 1] = table[t + 1]
+      image.data[o + 2] = table[t + 2]
+      image.data[o + 3] = 255
+    }
+  }
+  ctx.putImageData(image, 0, 0)
+
+  document.getElementById('scale').innerHTML = [1, 2, 3, 4, 5, 6, 7, 8].map((k) => `<path d="M${X(k) / S} 18v5" stroke="#9db4c2" stroke-width="1" opacity=".7"/>
+    <text x="${X(k) / S}" y="13" text-anchor="middle">${k}${k === 8 ? '<tspan dx="3">kHz</tspan>' : ''}</text>`).join('')
+
+  const CALLS = [
+    { x: 22, s: 1.92, name: 'Wren' },
+    { x: 22, s: 4.66, name: 'Blackbird' },
+    { x: 294, s: 5.5, name: 'Goldcrest' },
+    { x: 22, s: 8.35, name: 'Chiffchaff' },
+  ]
+  document.getElementById('calls').innerHTML = CALLS.map((c) => `<p class="call" style="left:${c.x}px;top:${(c.s / SPAN) * 588 - 9}px">${c.name}<small>04:52:${String(Math.round(c.s + 14)).padStart(2, '0')}</small></p>`).join('')
+
+  const LIST = [['Reed warbler', 48, 0.7, true], ['Blackbird', 61, 0.55], ['Chiffchaff', 37, 0.45], ['Wren', 22, 0.3], ['Goldcrest', 9, 0.12]]
+  const strip = (density, on, seed) => {
+    const r = random(seed)
+    let bars = ''
+    let active = false
+    for (let i = 0; i < 74; i++) {
+      if (r() < (active ? 0.24 : density * 0.36)) active = !active
+      const h = active ? 5 + r() * 10 : 2
+      bars += `<rect x="${i * 2.6}" y="${8 - h / 2}" width="1.5" height="${h}" fill="${on ? '#ffe3bd' : '#cfc6ba'}" opacity="${active ? 1 : 0.25}"/>`
+    }
+    return `<svg width="194" height="16">${bars}</svg>`
+  }
+  document.getElementById('list').innerHTML = LIST.map(([name, n, d, on], i) => `<tr class="${on ? 'on' : ''}"><td>${name}</td><td>${strip(d, on, 40 + i)}</td><td>${n}</td></tr>`).join('')
+</script>

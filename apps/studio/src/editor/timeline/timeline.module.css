@@ -1,0 +1,1124 @@
+.timeline {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  max-height: 60dvh;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.resizer {
+  position: absolute;
+  z-index: 5;
+  inset: -4px 0 auto;
+  height: 8px;
+  cursor: ns-resize;
+  touch-action: none;
+}
+.resizer::after {
+  content: '';
+  position: absolute;
+  inset: 3px 0 auto;
+  height: 1px;
+}
+.resizer:hover::after,
+.resizer:active::after {
+  background: var(--text-3);
+}
+
+/* Transport */
+.transport {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  height: 40px;
+  padding: 0 8px;
+  border-bottom: 1px solid var(--line);
+}
+.cluster {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+.clock {
+  position: relative;
+  display: flex;
+  gap: 8px;
+  --inset: 8px;
+  padding: 0 var(--inset);
+  font: var(--type-code);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.clock input {
+  width: calc(6ch + 8px);
+  height: 22px;
+  margin: 0 -4px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: var(--r-s);
+  background: none;
+  font: inherit;
+  text-align: right;
+  cursor: text;
+}
+/* Seconds and frames lie over the field until somebody types in it. */
+.clock input:not(:focus) {
+  color: transparent;
+}
+.clock input:focus + .face {
+  visibility: hidden;
+}
+.face {
+  position: absolute;
+  left: var(--inset);
+  width: 6ch;
+  text-align: right;
+  pointer-events: none;
+}
+.face small,
+.time small {
+  color: var(--text-2);
+  font-size: 0.84em;
+}
+.clock input:hover,
+.clock input:focus {
+  background: var(--field);
+}
+.clock > span {
+  align-self: center;
+}
+.total small {
+  color: inherit;
+}
+/* iOS zooms the page into any field with letters below 16px. */
+@media (pointer: coarse) {
+  .clock input:focus {
+    font-size: 16px;
+  }
+}
+.total {
+  color: var(--text-3);
+  font-weight: inherit;
+}
+.length {
+  flex: none;
+  width: 122px;
+  margin-right: 4px;
+}
+.record i {
+  width: 11px;
+  height: 11px;
+  border: 1.75px solid currentColor;
+  border-radius: 50%;
+}
+.record[aria-pressed='true'] {
+  background: var(--tally-dim);
+  color: var(--tally-text);
+  box-shadow: inset 0 0 0 1px currentColor;
+}
+.record[aria-pressed='true'] i {
+  background: var(--tally);
+}
+.recording {
+  padding-left: 4px;
+  color: var(--tally-text);
+  white-space: nowrap;
+}
+.rule {
+  flex: none;
+  width: 1px;
+  height: 16px;
+  margin: 0 6px;
+  background: var(--line-strong);
+}
+
+/* The film as one line, for phones. As tall as `.transportSpace` in app.module.css has left for it. */
+.scrubber {
+  height: 20px;
+  padding: 0 14px;
+}
+.scrubber > div {
+  --at: 0;
+  position: relative;
+  height: 100%;
+  touch-action: none;
+}
+.scrubber i {
+  position: absolute;
+  inset-block: 8px;
+  border: solid var(--panel);
+  border-width: 0 1px;
+  border-radius: 3px;
+  background: var(--fill);
+}
+.scrubber i[data-active] {
+  background: var(--text-3);
+}
+.scrubber b {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: calc(var(--at) * 100%);
+  width: 4px;
+  margin-left: -2px;
+  border-radius: 2px;
+  background: var(--tally);
+}
+
+/* Scrolling area: names stay at the left, the ruler and shots at the top, music at the bottom. */
+.body {
+  --gutter: 212px;
+  --track: 24px;
+  --music: 32px;
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+.scroll {
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+.content {
+  display: flex;
+  flex-direction: column;
+  min-width: 100%;
+  min-height: 100%;
+}
+.rulerRow,
+.stripRow {
+  position: sticky;
+  z-index: 3;
+  top: 0;
+  flex: none;
+  display: flex;
+  background: var(--panel);
+}
+.stripRow {
+  border-bottom: 1px solid var(--line);
+}
+.corner,
+.stripHead,
+.areaHead,
+.labels,
+.musicHead {
+  position: sticky;
+  z-index: 2;
+  left: 0;
+  flex: none;
+  width: var(--gutter);
+  background: var(--panel);
+  border-right: 1px solid var(--line);
+}
+.ruler,
+.lane,
+.wave {
+  position: sticky;
+  left: var(--gutter);
+  width: calc(100cqw - var(--gutter));
+}
+.body {
+  container-type: inline-size;
+}
+.ruler canvas,
+.lane canvas,
+.wave canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.ruler {
+  cursor: ew-resize;
+  touch-action: none;
+}
+
+/* Shots */
+.stripHead {
+  display: flex;
+  align-items: center;
+  padding: 0 4px 0 12px;
+}
+.corner {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding-right: 4px;
+}
+.corner button {
+  width: 25px;
+  height: 22px;
+}
+.stripHead > span {
+  flex: 1;
+  color: var(--text-2);
+}
+.stripHead button {
+  width: 25px;
+}
+.strip {
+  position: relative;
+  flex: 1;
+}
+.shot {
+  position: absolute;
+  top: 3px;
+  bottom: 4px;
+  border-radius: var(--r-m);
+  background: var(--field);
+  container-type: inline-size;
+}
+/* In a crowd the name counts for more. The length has a field of its own above. */
+@container (max-width: 128px) {
+  .shotBody em {
+    position: absolute;
+    visibility: hidden;
+  }
+}
+.shot:hover {
+  background: var(--field-hover);
+}
+/* Above its neighbours, because its edges reach over them. */
+.shot[data-active] {
+  z-index: 1;
+  background: var(--fill);
+  box-shadow: var(--chosen);
+}
+.shot[data-moving] {
+  z-index: 3;
+  opacity: 0.85;
+  box-shadow: var(--shadow);
+}
+.shotBody {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 100%;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--r-m);
+  background: none;
+  color: var(--text-2);
+  text-align: left;
+  overflow: hidden;
+  touch-action: none;
+}
+.shotBody:focus-visible {
+  outline-offset: -2px;
+}
+.shot[data-active] .shotBody {
+  color: var(--text);
+}
+.shotBody span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.shotBody em {
+  flex: none;
+  margin-left: auto;
+  color: var(--text-3);
+  font-size: 11px;
+  font-style: normal;
+}
+.shot[data-active] .shotBody em {
+  color: var(--text-2);
+}
+.still {
+  position: absolute;
+  top: 0;
+  height: 100%;
+}
+/* What the recording still had to show. */
+.cut {
+  position: absolute;
+  inset: 0 0 0 auto;
+  background: repeating-linear-gradient(-45deg, var(--text-3) 0 1px, var(--field) 1px 5px);
+}
+.rename {
+  width: 100%;
+  height: 100%;
+}
+.edge {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  /* What it takes of the shot, which always keeps its middle, and how far it goes beyond its end. */
+  --in: min(calc(var(--under, 0px) + var(--reach)), 30cqw);
+  --reach: 12px;
+  --out: 0px;
+  width: calc(var(--in) + var(--out));
+  cursor: ew-resize;
+  touch-action: none;
+}
+.shot[data-active] .edge {
+  --out: 12px;
+}
+/* Beyond the end is the transition there, so all of it is on this side. */
+.shot[data-active] .edge[data-under] {
+  --reach: 24px;
+}
+@media (pointer: coarse) {
+  .shot[data-active] .edge {
+    --reach: 22px;
+    --out: 22px;
+  }
+  .shot[data-active] .edge[data-under] {
+    --reach: 44px;
+  }
+}
+.edge[data-edge='start'] {
+  left: calc(-1 * var(--out));
+}
+.edge[data-edge='end'] {
+  right: calc(-1 * var(--out));
+}
+.edge::after {
+  content: '';
+  position: absolute;
+  top: 7px;
+  bottom: 7px;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--text-3);
+  opacity: 0;
+}
+.edge[data-edge='start']::after {
+  left: calc(var(--out) + min(var(--under, 0px) + 3px, 30cqw - 6px));
+}
+.edge[data-edge='end']::after {
+  right: calc(var(--out) + min(var(--under, 0px) + 3px, 30cqw - 6px));
+}
+.shot:hover .edge::after,
+.shot[data-active] .edge::after {
+  opacity: 0.55;
+}
+.edge:hover::after,
+.edge:focus-visible::after {
+  background: var(--text);
+  opacity: 1 !important;
+}
+.edge:focus-visible {
+  outline-offset: -2px;
+}
+.transition {
+  position: absolute;
+  z-index: 2;
+  top: 50%;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  margin: -10px 0 0 -10px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--solid);
+  color: var(--solid-text);
+  box-shadow: 0 0 0 2px var(--panel);
+}
+.transition[hidden] {
+  display: none;
+}
+.transition[data-cut] {
+  background: var(--raised);
+  color: var(--text-3);
+}
+.transition:hover,
+.transition[data-state='open'] {
+  background: var(--solid);
+  color: var(--solid-text);
+}
+.overlap {
+  position: absolute;
+  top: 3px;
+  bottom: 4px;
+  background: repeating-linear-gradient(-45deg, var(--text-3) 0 1px, transparent 1px 5px);
+  opacity: 0.5;
+  pointer-events: none;
+}
+.drop {
+  position: absolute;
+  z-index: 4;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  margin-left: -1px;
+  border-radius: 1px;
+  background: var(--text);
+}
+
+/* Focus areas */
+.areaRow {
+  position: sticky;
+  z-index: 3;
+  flex: none;
+  display: flex;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+}
+.areaHead {
+  display: flex;
+  align-items: center;
+  padding-left: 12px;
+}
+.blocks {
+  position: relative;
+  flex: 1;
+}
+.block {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  border-radius: var(--r-m);
+  background: var(--fill);
+  container-type: inline-size;
+}
+/* The camera is still there, but only because nothing calls it away yet. */
+.block::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0 calc(var(--stays) * -1) 0 0;
+  border-radius: var(--r-m);
+  background: var(--field);
+}
+.block[data-active] {
+  background: var(--solid);
+  color: var(--solid-text);
+}
+.block button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  height: 100%;
+  padding: 0 0 0 6px;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--r-m);
+  background: none;
+  color: inherit;
+  text-align: left;
+  white-space: nowrap;
+  touch-action: none;
+}
+.block button:hover {
+  box-shadow: inset 0 0 0 1px var(--text-3);
+}
+.block b {
+  font-size: 11px;
+  font-weight: 560;
+}
+.block span {
+  font-size: 11px;
+}
+@container (max-width: 92px) {
+  .block span {
+    display: none;
+  }
+}
+.block:hover .edge::after,
+.block[data-active] .edge::after {
+  opacity: 0.55;
+}
+.block .edge::after {
+  inset: 4px 3px;
+}
+.block[data-active] .edge::after {
+  background: currentColor;
+}
+
+/* When layers are there. The ends are lighter for as long as the layer takes to come and to go. */
+.spanRow {
+  display: flex;
+}
+.span {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  --ends: var(--field);
+  --bar: var(--fill);
+  border-radius: var(--r-m);
+  background: linear-gradient(90deg, var(--ends), var(--bar) var(--comes), var(--bar) calc(100% - var(--goes)), var(--ends));
+  box-shadow: inset 0 0 0 1px var(--line);
+  container-type: inline-size;
+}
+.span[data-active] {
+  box-shadow: inset 0 0 0 1px var(--text-2);
+}
+.span[data-hidden] {
+  opacity: 0.45;
+}
+/* What is reached with the Tab key comes out from under the rows that stay in place. */
+.span button,
+.span [role='slider'] {
+  scroll-margin: calc(var(--above) + 4px) 0 calc(var(--music) + 4px);
+}
+.span > button {
+  position: absolute;
+  inset: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-m);
+  background: none;
+  touch-action: none;
+}
+.span > button:hover {
+  box-shadow: inset 0 0 0 1px var(--text-3);
+}
+/* A layer that is gone for a while: two bars on one line. */
+.away {
+  position: absolute;
+  top: -1px;
+  bottom: -1px;
+  background: linear-gradient(var(--line-strong), var(--line-strong)) center / 100% 1px no-repeat var(--panel);
+  box-shadow:
+    inset 1px 0 0 var(--line),
+    inset -1px 0 0 var(--line);
+  pointer-events: none;
+}
+.way {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  max-width: calc(50% - 12px);
+  pointer-events: none;
+}
+.way[data-end='start'] {
+  left: 10px;
+}
+.way[data-end='end'] {
+  right: 10px;
+}
+.way button {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  height: 100%;
+  padding: 0 3px;
+  border: 0;
+  border-radius: var(--r-s);
+  background: none;
+  color: var(--text-2);
+  font-size: 11px;
+  white-space: nowrap;
+  pointer-events: auto;
+}
+.way button:hover,
+.way button[aria-expanded='true'] {
+  background: var(--field);
+  color: var(--text);
+}
+.way svg {
+  flex: none;
+  opacity: 0;
+}
+.span:hover .way svg,
+.span[data-active] .way svg,
+.way button:focus-visible svg,
+.way button[aria-expanded='true'] svg {
+  opacity: 1;
+}
+@media (pointer: coarse) {
+  .way svg {
+    opacity: 1;
+  }
+}
+.way span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@container (max-width: 210px) {
+  .way span {
+    display: none;
+  }
+}
+@container (max-width: 74px) {
+  .way {
+    display: none;
+  }
+}
+.span:hover .edge::after,
+.span[data-active] .edge::after {
+  opacity: 0.55;
+}
+.span .edge::after {
+  inset: 4px 3px;
+}
+
+/* Keyframes */
+.tracks {
+  position: relative;
+  flex: none;
+  display: flex;
+}
+.lanes {
+  flex: 1;
+}
+.lane {
+  overflow: clip;
+  top: var(--above);
+  outline-offset: -2px;
+  touch-action: pan-y;
+}
+/* Around the selected keys. Only its sides can be picked up, so the keys under it stay within reach. */
+.range {
+  position: absolute;
+  overflow: visible;
+  border: 1px solid var(--text-3);
+  border-inline: 0;
+  pointer-events: none;
+}
+.pull {
+  position: absolute;
+  top: -1px;
+  bottom: -1px;
+  width: 8px;
+  cursor: ew-resize;
+  pointer-events: auto;
+  touch-action: none;
+}
+.pull[data-end='start'] {
+  left: -4px;
+}
+.pull[data-end='end'] {
+  right: -4px;
+}
+.pull::after {
+  content: '';
+  position: absolute;
+  inset: 0 3px;
+  border-radius: 1px;
+  background: var(--text-2);
+}
+.pull:hover::after,
+.pull:focus-visible::after {
+  inset-inline: 2px;
+  background: var(--text);
+}
+@media (pointer: coarse) {
+  .pull {
+    width: 20px;
+  }
+  .pull[data-end='start'] {
+    left: -16px;
+  }
+  .pull[data-end='end'] {
+    right: -16px;
+  }
+  .pull::after {
+    inset-inline: 9px;
+  }
+}
+.label,
+.group {
+  display: flex;
+  align-items: center;
+  height: var(--track);
+  padding-left: 12px;
+}
+.label[data-nested] {
+  padding-left: 30px;
+}
+.group {
+  border-top: 1px solid var(--line);
+  padding-left: 8px;
+}
+.group:first-child {
+  border-top-color: transparent;
+}
+.labelName,
+.fold,
+.addMusic {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-2);
+  text-align: left;
+}
+.labelName {
+  flex: 1;
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.labelName:hover,
+.fold:hover,
+.addMusic:hover {
+  color: var(--text);
+}
+.fold {
+  flex: 1;
+  gap: 5px;
+  color: var(--text);
+}
+.fold span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.fold svg {
+  flex: none;
+  color: var(--text-3);
+}
+.fold[aria-expanded='false'] svg {
+  rotate: -90deg;
+}
+.count {
+  width: 20px;
+  color: var(--text-3);
+  text-align: center;
+}
+/* Takes no room from the name until somebody wants it. */
+.quiet {
+  width: 22px !important;
+  height: 22px !important;
+  margin-left: -22px;
+  opacity: 0;
+  pointer-events: none;
+}
+.label:hover .quiet,
+.quiet:focus-visible {
+  margin-left: 0;
+  opacity: 1;
+  pointer-events: auto;
+}
+@media (hover: none) {
+  .quiet {
+    margin-left: 0;
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+.value {
+  min-width: 40px;
+  padding-left: 6px;
+  color: var(--text-3);
+  font-size: 11px;
+  text-align: right;
+}
+.chip {
+  width: 12px;
+  height: 12px;
+  margin-left: 6px;
+  border-radius: 3px;
+  box-shadow: inset 0 0 0 1px #80808059;
+}
+/* In the column of the names, where the playhead never passes through the words. */
+.empty {
+  position: sticky;
+  left: 0;
+  flex: 1;
+  width: var(--gutter);
+  padding: 7px 12px;
+  border-right: 1px solid var(--line);
+  color: var(--text-3);
+}
+.empty p {
+  margin: 0;
+}
+
+/* Music */
+.music {
+  position: sticky;
+  z-index: 3;
+  bottom: 0;
+  flex: none;
+  display: flex;
+  height: var(--music);
+  margin-top: auto;
+  background: var(--panel);
+  border-top: 1px solid var(--line);
+}
+.musicHead {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 2px 0 12px;
+}
+.musicHead > svg {
+  flex: none;
+  color: var(--text-3);
+}
+.musicHead > span {
+  flex: 1;
+  overflow: hidden;
+  color: var(--text-2);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.addMusic {
+  gap: 7px;
+}
+.wave {
+  cursor: ew-resize;
+  outline-offset: -2px;
+  touch-action: none;
+}
+.waveNote {
+  position: absolute;
+  inset: 0 14px;
+  display: flex;
+  align-items: center;
+  color: var(--text-3);
+}
+
+/* Playhead */
+.playheadLayer {
+  position: absolute;
+  z-index: 4;
+  inset: 0 0 0 var(--gutter);
+  overflow: hidden;
+  pointer-events: none;
+}
+.playhead,
+.guide {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -0.5px;
+  width: 1px;
+  background: var(--tally);
+}
+.playhead::before {
+  content: '';
+  position: absolute;
+  top: 4px;
+  left: -5px;
+  width: 11px;
+  height: 14px;
+  border-radius: 3px 3px 6px 6px;
+  background: var(--tally);
+}
+.guide {
+  background: var(--text);
+  opacity: 0.7;
+}
+@media (forced-colors: active) {
+  .playhead,
+  .playhead::before {
+    forced-color-adjust: none;
+  }
+}
+
+/* Popovers */
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 220px;
+}
+.pairOfButtons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-top: 4px;
+}
+.easing {
+  width: 260px;
+}
+/* Two fields share a line here, and the name of a value stays while somebody types it. */
+.easing.easing [data-editing] input {
+  width: 80px;
+}
+.note {
+  margin: 2px;
+  color: var(--text-2);
+}
+.hint {
+  max-width: 260px;
+  margin: 8px 2px 2px;
+  color: var(--text-2);
+}
+.hint:first-child {
+  margin: 2px;
+}
+.graph {
+  display: block;
+  width: 100%;
+  border-radius: var(--r-m);
+  background: var(--field);
+  overflow: visible;
+  touch-action: none;
+}
+.graphGrid,
+.graphEven,
+.graphArm,
+.graphCurve {
+  fill: none;
+  stroke: var(--line-strong);
+}
+.graphEven {
+  stroke-dasharray: 2 4;
+}
+.graphArm {
+  stroke: var(--text-3);
+}
+.graphCurve {
+  stroke: var(--text);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.graphHandle {
+  fill: var(--text);
+  stroke: var(--field);
+  stroke-width: 2;
+  cursor: grab;
+}
+.graphHandle:active {
+  cursor: grabbing;
+}
+.graphHandle:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: 50%;
+}
+.preview {
+  position: relative;
+  height: 20px;
+  margin: 4px 24px 6px;
+}
+.preview::before {
+  content: '';
+  position: absolute;
+  inset: 9.5px 0 auto;
+  height: 1px;
+  background: var(--line-strong);
+}
+.preview i {
+  position: absolute;
+  top: 6px;
+  left: 0;
+  width: 8px;
+  height: 8px;
+  margin-left: -4px;
+  border-radius: 50%;
+  background: var(--text);
+}
+.eases {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+}
+.eases button {
+  display: grid;
+  justify-items: center;
+  gap: 1px;
+  padding: 5px 0;
+  border: 0;
+  border-radius: var(--r-m);
+  background: var(--field);
+  color: var(--text-2);
+  font-size: 11px;
+}
+.eases button:hover {
+  background: var(--field-hover);
+}
+.eases button[aria-checked='true'] {
+  background: var(--fill);
+  color: var(--text);
+  box-shadow: var(--chosen);
+}
+.eases svg {
+  width: 34px;
+  height: 24px;
+  overflow: visible;
+}
+.eases path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+}
+
+@media (pointer: coarse) {
+  .body {
+    --track: 44px;
+    --music: 45px;
+  }
+}
+@media (pointer: coarse) {
+  .transport {
+    height: 44px;
+  }
+  .cluster {
+    gap: 8px;
+  }
+  .stripHead {
+    gap: 8px;
+  }
+  .stripHead button {
+    width: var(--row);
+  }
+  .corner button {
+    width: var(--row);
+    height: 32px;
+  }
+}
+@media (max-width: 760px), (max-width: 900px) and (orientation: portrait), (max-height: 480px) {
+  .transport {
+    height: 44px;
+    gap: 8px;
+    padding: 0 6px;
+    /* With keyframes selected there is more than fits. */
+    overflow: auto hidden;
+    scrollbar-width: none;
+  }
+  .cluster {
+    flex: none;
+  }
+  .transport {
+    container-type: inline-size;
+  }
+  .clock {
+    --inset: 2px;
+  }
+  .length {
+    width: 110px;
+    margin-right: 0;
+  }
+  /* Small phones, and the column beside the picture on one that lies on its side. */
+  @container (max-width: 420px) {
+    .word {
+      display: none;
+    }
+  }
+  .length input {
+    width: 70px;
+    margin-left: -14px;
+  }
+  .body {
+    --gutter: 136px;
+    height: 100%;
+  }
+  .wide,
+  .recording,
+  .value,
+  .quiet,
+  .total,
+  .stripHead > span {
+    display: none;
+  }
+  .stripHead {
+    gap: 8px;
+    padding: 0 6px;
+  }
+  .label[data-nested] {
+    padding-left: 14px;
+  }
+}

@@ -1,0 +1,135 @@
+/* First, and not linked from the page: a build would put a file that two pages share after the rules that change it. */
+@import './base.css';
+@import './wall.css';
+
+main {
+  padding-bottom: clamp(80px, 10vw, 180px);
+}
+
+/*
+ * The kinds of device, in one line that stays under the header. Plain words. The chosen one is underlined, as the
+ * current page is in the header.
+ */
+.filter {
+  position: sticky;
+  z-index: 9;
+  top: var(--bar);
+  min-width: 0;
+  height: 44px;
+  margin: 0 calc(-1 * var(--edge)) clamp(14px, 1.2vw, 28px);
+  background: var(--wall);
+}
+.filter legend {
+  position: absolute;
+  clip-path: inset(50%);
+}
+.filter div {
+  display: flex;
+  gap: clamp(18px, 1.8vw, 40px);
+  height: 100%;
+  padding: 0 var(--edge);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+html:not(.js) .filter {
+  display: none;
+}
+.filter label {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  min-height: 44px;
+  color: var(--ink-2);
+}
+.filter input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.filter label:hover,
+.filter label:has(:checked) {
+  color: var(--ink);
+}
+.filter span {
+  border-bottom: 2px solid transparent;
+  padding: 2px 0 1px;
+}
+.filter :checked + span {
+  border-color: var(--ink);
+}
+.filter :focus-visible + span {
+  outline: 3px solid var(--ink);
+  outline-offset: 4px;
+}
+/* A short window needs its height for the pictures. */
+@media (max-height: 599px) {
+  .filter {
+    position: static;
+  }
+}
+html {
+  scroll-padding-top: calc(var(--bar) + 44px + 16px);
+}
+
+/* The heading hangs among the first pictures. Its letters grow with the wall. */
+.words {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+}
+.words h1 {
+  margin: -0.105em 0 0 -0.04em;
+  font-size: 16cqw;
+  line-height: 0.92;
+  letter-spacing: -0.036em;
+}
+.words p {
+  max-width: 24em;
+}
+@media (min-width: 600px) {
+  .words h1 {
+    font-size: 9.4cqw;
+  }
+}
+@media (min-width: 1100px) {
+  .words h1 {
+    font-size: 6.3cqw;
+  }
+}
+
+.found h2 {
+  padding: clamp(12px, 1.6vw, 28px) 0 clamp(20px, 2.2vw, 40px);
+  font-size: clamp(2.25rem, 1.2rem + 3.6vw, 7.25rem);
+}
+.collection + .collection {
+  margin-top: clamp(64px, 6.4vw, 140px);
+}
+.collection-words {
+  display: grid;
+  gap: 8px;
+  margin-bottom: clamp(20px, 2.2vw, 36px);
+}
+.collection-words h2 {
+  font-size: clamp(1.75rem, 1.2rem + 2vw, 4.5rem);
+}
+.collection-words p {
+  max-width: 46em;
+  color: var(--ink-2);
+}
+@media (min-width: 1100px) {
+  .collection-words {
+    grid-template-columns: auto 1fr;
+    align-items: baseline;
+    gap: 32px;
+  }
+}
+.collection[hidden],
+.found[hidden] {
+  display: none;
+}

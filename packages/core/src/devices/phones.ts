@@ -1,0 +1,131 @@
+import type { DeviceInfo, FinishInfo } from './types'
+
+const finish = (id: string, name: string, swatch: string): FinishInfo => ({ id, name, swatch })
+
+const PRO_18 = [
+  finish('silver', 'Silver', '#e4e4e3'),
+  finish('black', 'Black', '#3c3c3c'),
+  finish('glacier', 'Glacier', '#c3d1e4'),
+  finish('burgundy', 'Burgundy', '#5a2430'),
+]
+
+const PRO_17 = [
+  finish('silver', 'Silver', '#e4e4e3'),
+  finish('cosmic-orange', 'Cosmic orange', '#f77d39'),
+  finish('deep-blue', 'Deep blue', '#394673'),
+]
+
+/** Phones. */
+export const PHONES: DeviceInfo[] = [
+  {
+    id: 'iphone-18-pro',
+    name: 'iPhone 18 Pro',
+    family: 'phone',
+    screen: { width: 1206, height: 2622, notch: 186 },
+    finishes: PRO_18,
+    size: [71.85, 150.01, 8.75],
+    anchor: [0, 0, 0],
+    radius: 0.86,
+    year: 2026,
+  },
+  {
+    id: 'iphone-18-pro-max',
+    name: 'iPhone 18 Pro Max',
+    family: 'phone',
+    screen: { width: 1320, height: 2868, notch: 186 },
+    finishes: PRO_18,
+    size: [77.98, 163.43, 8.75],
+    anchor: [0, 0, 0],
+    radius: 0.93,
+    year: 2026,
+  },
+  {
+    id: 'iphone-17-pro',
+    name: 'iPhone 17 Pro',
+    family: 'phone',
+    screen: { width: 1206, height: 2622, notch: 186 },
+    finishes: PRO_17,
+    size: [71.85, 150.01, 8.75],
+    anchor: [0, 0, 0],
+    radius: 0.86,
+    year: 2025,
+  },
+  {
+    id: 'iphone-17-pro-max',
+    name: 'iPhone 17 Pro Max',
+    family: 'phone',
+    screen: { width: 1320, height: 2868, notch: 186 },
+    finishes: PRO_17,
+    size: [77.98, 163.43, 8.75],
+    anchor: [0, 0, 0],
+    radius: 0.93,
+    year: 2025,
+  },
+  {
+    id: 'iphone-17',
+    name: 'iPhone 17',
+    family: 'phone',
+    screen: { width: 1206, height: 2622, notch: 186 },
+    finishes: [
+      finish('mist-blue', 'Mist blue', '#a9bedf'),
+      finish('black', 'Black', '#444748'),
+      finish('white', 'White', '#f4f4f3'),
+      finish('sage', 'Sage', '#bac79c'),
+      finish('lavender', 'Lavender', '#e0cfeb'),
+    ],
+    size: [71.45, 149.61, 7.95],
+    anchor: [0, 0, 0],
+    radius: 0.86,
+    year: 2025,
+  },
+  {
+    id: 'iphone-air',
+    name: 'iPhone Air',
+    family: 'phone',
+    screen: { width: 1260, height: 2736, notch: 204 },
+    finishes: [
+      finish('sky-blue', 'Sky blue', '#d7e6f0'),
+      finish('space-black', 'Space black', '#1c1c1e'),
+      finish('cloud-white', 'Cloud white', '#f6f6f5'),
+      finish('light-gold', 'Light gold', '#f2e9d5'),
+    ],
+    size: [74.7, 156.18, 5.64],
+    anchor: [0, 0, 0],
+    radius: 0.89,
+    year: 2025,
+  },
+  {
+    id: 'galaxy-s26-ultra',
+    name: 'Galaxy S26 Ultra',
+    family: 'phone',
+    screen: { width: 1440, height: 3120, notch: 140 },
+    finishes: [
+      finish('cobalt-violet', 'Cobalt violet', '#4c4c66'),
+      finish('black', 'Black', '#2e3136'),
+      finish('white', 'White', '#f4f5f7'),
+      finish('sky-blue', 'Sky blue', '#cadae6'),
+      finish('silver-shadow', 'Silver shadow', '#9fa0a3'),
+      finish('pink-gold', 'Pink gold', '#ebdbce'),
+    ],
+    size: [78.1, 163.6, 7.9],
+    anchor: [0, 0, 0],
+    radius: 0.93,
+    year: 2026,
+  },
+  {
+    id: 'pixel-10-pro',
+    name: 'Pixel 10 Pro',
+    family: 'phone',
+    screen: { width: 1280, height: 2856, notch: 170 },
+    finishes: [
+      finish('moonstone', 'Moonstone', '#7e8291'),
+      finish('obsidian', 'Obsidian', '#2b2b2b'),
+      finish('porcelain', 'Porcelain', '#eeeae3'),
+      finish('jade', 'Jade', '#dde8ca'),
+    ],
+    size: [72, 152.8, 8.6],
+    anchor: [0, 0, 0],
+    radius: 0.87,
+    year: 2025,
+  },
+]

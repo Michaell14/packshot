@@ -1,0 +1,46 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Ebbline on a round watch: the same tide, set for a circle</title>
+<link rel="stylesheet" href="/fonts/@fontsource-variable/instrument-sans/standard.css">
+<link rel="stylesheet" href="/fonts/@fontsource-variable/source-serif-4/opsz.css">
+<link rel="stylesheet" href="/lib/base.css">
+<style>
+  :root { --night: #05121a; --foam: #e9f5f8; --sky: #8fd0e6; }
+  body { background: var(--night); color: var(--foam); font: 540 17px/21px 'Instrument Sans Variable', sans-serif; font-variant-numeric: tabular-nums; }
+  svg { position: absolute; left: 0; top: 0; }
+  .face { position: absolute; left: 0; right: 0; top: 13px; text-align: center; }
+  .face time { display: block; font-weight: 620; }
+  .face b { display: block; font: 560 17.5px/21px 'Source Serif 4 Variable', serif; color: var(--sky); }
+  .face strong { display: block; margin-top: -3px; font-size: 68px; line-height: 64px; font-weight: 600; letter-spacing: -.055em; font-stretch: 88%; }
+  .face small { font-size: 25px; letter-spacing: 0; font-weight: 540; margin-left: 3px; }
+  .face p { margin-top: -12px; color: var(--sky); }
+  .face i { font-style: normal; font-weight: 640; color: var(--foam); }
+</style>
+<body>
+  <svg id="sea" width="240" height="240"></svg>
+  <div class="face"><time>10:24</time><b>Porth Carrow</b><strong>2.9<small>m</small></strong><p>up to <i>5.5 m</i></p></div>
+</body>
+<script type="module">
+  const NOW = 10.4
+  const HIGH = 13.68
+  const LOW = 7.55
+  // Same two turns of the tide as the phone, on a window of nine hours.
+  const height = (t) => {
+    const [a, b, ha, hb] = t < LOW ? [LOW - 6.1, LOW, 5.5, 0.7] : t < HIGH ? [LOW, HIGH, 0.7, 5.5] : [HIGH, HIGH + 6.25, 5.5, 0.5]
+    return (ha + hb) / 2 + ((ha - hb) / 2) * Math.cos(((t - a) / (b - a)) * Math.PI)
+  }
+  const X = (t) => ((t - 7.9) / 9) * 240
+  const Y = (h) => 217 - h * 12.8
+  const curve = (dy) => {
+    let d = ''
+    for (let t = 7.8; t <= 17; t += 0.05) d += `${d ? 'L' : 'M'}${X(t).toFixed(2)} ${(Y(height(t)) + dy).toFixed(2)}`
+    return d
+  }
+  const area = (dy, fill) => `<path d="${curve(dy)}V241H-1Z" fill="${fill}"/>`
+  const [nx, ny] = [X(NOW), Y(height(NOW))]
+  document.getElementById('sea').innerHTML = `
+    ${area(0, '#12405a')}${area(15, '#19597a')}${area(32, '#23769c')}${area(52, '#3496bd')}
+    <path d="${curve(0)}" fill="none" stroke="#e9f5f8" stroke-width="2.5"/>
+    <path d="M${nx} ${ny}V240" stroke="#ff4f9a" stroke-width="3"/><circle cx="${nx}" cy="${ny}" r="7.5" fill="#05121a" stroke="#ff4f9a" stroke-width="4"/>
+    <text x="${X(HIGH)}" y="${Y(5.5) + 25}" text-anchor="middle" font-size="18.5" font-weight="660" fill="#e9f5f8">13:41</text>`
+</script>

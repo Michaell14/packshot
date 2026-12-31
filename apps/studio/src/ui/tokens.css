@@ -1,0 +1,111 @@
+/*
+ * Packshot UI tokens.
+ * Greys are strictly neutral: a tinted interface biases how you judge colour.
+ * The only hue is the tally red, used for what is recorded in time (playhead,
+ * keyframes) and never for decoration.
+ */
+:root {
+  color-scheme: dark;
+  --canvas: #0c0c0d;
+  --panel: #151516;
+  --raised: #1d1d1f;
+  --field: #222224;
+  --field-hover: #29292b;
+  --fill: #3a3a3d;
+  --fill-hover: #46464a;
+  /* Under a pressed button, a step darker than under the pointer. */
+  --field-down: #1e1e20;
+  --fill-down: #323235;
+  /* What is chosen out of a row, and the groove it lies in. */
+  --track: #1c1c1e;
+  --thumb: #4a4a4f;
+  --thumb-shadow: 0 0 #0000;
+  --line: #262628;
+  --line-strong: #38383b;
+  --text: #ededee;
+  --text-2: #acacb3;
+  --text-3: #929299;
+  --solid: #f1f1f2;
+  --solid-text: #111112;
+  --tally: #ff5a3c;
+  --tally-dim: #ff5a3c33;
+  /* The same red where it has to be read. */
+  --tally-text: #ff5a3c;
+  --focus: #ffffff;
+  /* An outline around what is chosen or switched on, for people who asked their system for more contrast. */
+  --chosen: 0 0 #0000;
+  /* As a picture, so that it can lie on the colour of whatever is chosen. */
+  --line-under: linear-gradient(var(--text) 0 0);
+  --shadow: 0 0 0 1px #ffffff12, 0 12px 40px #000000a6;
+  /* Corners inside a control, of a control, and of what floats. Pictures have none. */
+  --r-s: 2px;
+  --r-m: 3px;
+  --r-l: 6px;
+  --row: 28px;
+  /* Between two controls. */
+  --gap: 6px;
+  /* Geist has the arrows and minutes that Special Gothic lacks. */
+  --sans: 'Special Gothic', 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
+  /* For timecode, colour values and code. Everything else is set in one face. */
+  --mono: 'Geist Mono Variable', ui-monospace, Menlo, monospace;
+  /*
+   * Everything is set in the first. Small print is 11px on 14, the title of a section 13px at 560 and that of a
+   * dialog 16px on 20 at 520. Lines are whole pixels high, so that nothing below them ends up between two.
+   */
+  --type: 480 12.5px/16px var(--sans);
+  --type-code: 450 11.5px/16px var(--mono);
+}
+:root[data-theme='light'] {
+  color-scheme: light;
+  --canvas: #dededf;
+  --panel: #f7f7f8;
+  --raised: #ffffff;
+  --field: #ebebed;
+  --field-hover: #e3e3e6;
+  --fill: #d2d2d6;
+  --fill-hover: #c5c5ca;
+  --field-down: #d9d9dd;
+  --fill-down: #b8b8be;
+  --track: #e4e4e7;
+  --thumb: #ffffff;
+  --thumb-shadow: 0 0 0 0.5px #0000000f, 0 1px 1px #00000026;
+  --line: #e2e2e5;
+  --line-strong: #cbcbd0;
+  --text: #161617;
+  --text-2: #505056;
+  --text-3: #626269;
+  --solid: #161617;
+  --solid-text: #fafafa;
+  --tally: #e23d1e;
+  --tally-dim: #e23d1e2b;
+  --tally-text: #d03417;
+  --focus: #161617;
+  --shadow: 0 0 0 1px #00000014, 0 12px 36px #00000026;
+}
+@media (pointer: coarse) {
+  :root {
+    /* Together 44, which is what a finger needs. The space between two rows belongs half to each. */
+    --row: 36px;
+    --gap: 8px;
+  }
+}
+/* Drawings made of these follow the colours somebody chose for their whole system. */
+@media (forced-colors: active) {
+  :root,
+  :root[data-theme='light'] {
+    --panel: Canvas;
+    --text: CanvasText;
+    --text-2: CanvasText;
+    --text-3: CanvasText;
+    --line: ButtonBorder;
+    --line-strong: ButtonBorder;
+    --solid: Highlight;
+    --solid-text: HighlightText;
+    --focus: Highlight;
+  }
+}
+@media (prefers-contrast: more) {
+  :root {
+    --chosen: inset 0 0 0 1px var(--text);
+  }
+}

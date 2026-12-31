@@ -1,0 +1,197 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Vigil: who has which beds tonight, and the hour nobody has</title>
+<link rel="stylesheet" href="/fonts/@fontsource-variable/inter/index.css">
+<link rel="stylesheet" href="/fonts/@fontsource-variable/mona-sans/wdth.css">
+<link rel="stylesheet" href="/lib/base.css">
+<script type="module" src="/lib/chrome.js"></script>
+<style>
+  :root { --night: #07123f; --ink: #050d30; --dim: #8ea3f5; }
+  body { background: var(--night); color: #fff; font: 500 13px/17px 'Mona Sans Variable', sans-serif; }
+  header { position: absolute; left: 20px; right: 20px; top: 69px; display: flex; justify-content: space-between; align-items: flex-end; }
+  h1 { font-size: 34px; line-height: 34px; font-weight: 620; font-stretch: 88%; letter-spacing: -.03em; }
+  header p { text-align: right; color: var(--dim); }
+  header p b { display: block; color: #fff; font-weight: 600; }
+  #night { position: absolute; left: 0; top: 0; }
+  #night text { font-family: 'Mona Sans Variable'; }
+  .name { font-size: 55px; font-weight: 640; font-stretch: 80%; letter-spacing: -.035em; }
+  .note { font-size: 10.5px; font-weight: 600; font-stretch: 88%; }
+  .soft { font-weight: 500; opacity: .78; }
+  .round { font-size: 8.4px; font-weight: 600; font-stretch: 92%; }
+  .bed { font-size: 7.2px; font-weight: 620; font-stretch: 80%; fill: var(--dim); }
+  .hour { font-size: 11.5px; font-weight: 560; fill: var(--dim); }
+  .now { font-size: 12px; font-weight: 700; fill: #fff; letter-spacing: -.01em; }
+  footer { position: absolute; left: 20px; right: 20px; top: 765px; display: flex; justify-content: space-between; align-items: center; gap: 14px; }
+  footer p { font-size: 13.5px; line-height: 18px; color: #c3cffb; letter-spacing: -.012em; }
+  footer p b { display: block; color: #fff; font-weight: 620; font-size: 16px; line-height: 21px; }
+  footer button { flex: none; height: 50px; padding: 0 20px; border-radius: 7px; background: #fff; color: var(--ink); font-size: 16px; font-weight: 640; letter-spacing: -.01em; }
+</style>
+<body>
+  <status-bar time="23:15" battery=".58"></status-bar>
+  <header>
+    <h1>6 East, tonight</h1>
+    <p><b>28 beds, 27 taken</b>Fri 12 to Sat 13 June</p>
+  </header>
+  <svg id="night" width="402" height="874" viewBox="0 0 402 874"></svg>
+  <footer>
+    <p><b>Beds 18 to 23, from 03:30</b>Tomás rests then, you are free.</p>
+    <button>I have them</button>
+  </footer>
+  <home-bar></home-bar>
+</body>
+<script type="module">
+  // Beds run across, the night runs down. During a break the neighbour's colour spreads over the beds,
+  // so a night that is covered has no holes in it.
+  const LEFT = 50
+  const RIGHT = 386
+  const TOP = 144
+  // An hour is 148 device pixels, so quarters end on whole ones and every edge stays sharp.
+  const HOUR = 148 / 3
+  const WARD = [
+    { name: 'Amara', beds: 6, fill: '#3d6bff', past: '#1f3796', ink: '#fff', rest: 23.75 },
+    { name: 'Jonas', beds: 6, fill: '#b9caff', past: '#4358a8', ink: '#0a1a5c', rest: 22.25 },
+    { name: 'Leila', beds: 5, fill: '#ffffff', past: '#5b6ebc', ink: '#0a1a5c', rest: 26.25 },
+    { name: 'Tomás', beds: 6, fill: '#1d43d8', past: '#162c80', ink: '#fff', rest: 27.5 },
+    { name: 'Ewa', beds: 5, fill: '#7c9bff', past: '#374d9e', ink: '#071452', rest: 25 },
+  ]
+  // Who spreads over whom, and nobody over Tomás yet.
+  const COVER = { Jonas: 'Amara', Amara: 'Jonas', Leila: 'Jonas', Ewa: 'Tomás' }
+  const START = 19.5
+  const END = 31.5
+  /** Everything written on a block, its dots included, starts and ends this far from its edges. */
+  const INSET = 8.5
+  const DOT = 2.6
+  const y = (t) => TOP + (t - START) * HOUR
+  const clock = (t) => `${String(Math.floor(t) % 24).padStart(2, '0')}:${String(Math.round((t % 1) * 60)).padStart(2, '0')}`
+
+  let first = 0
+  for (const w of WARD) {
+    w.first = first + 1
+    w.left = LEFT + (first / 28) * (RIGHT - LEFT)
+    w.right = LEFT + ((first += w.beds) / 28) * (RIGHT - LEFT)
+  }
+  /** Beds stand closer together than the blocks are wide, so none of them touches an edge. */
+  const bed = (n) => {
+    const w = WARD.findLast((w) => w.first <= n)
+    return w.left + INSET + DOT + ((n - w.first) / (w.beds - 1)) * (w.right - w.left - 2 * (INSET + DOT))
+  }
+  const by = (name) => WARD.find((w) => w.name === name)
+
+  /** A right-angled outline. Corners are rounded inwards and outwards alike, except those marked square. */
+  const rounded = (corners, r) => {
+    const points = corners.filter((p, i) => Math.hypot(p[0] - corners.at(i - 1)[0], p[1] - corners.at(i - 1)[1]) > 0.01)
+    return points
+      .map((p, i) => {
+        const toward = (q) => {
+          const d = Math.hypot(q[0] - p[0], q[1] - p[1])
+          const k = p[2] ? 0 : Math.min(r, d / 2) / d
+          return [p[0] + (q[0] - p[0]) * k, p[1] + (q[1] - p[1]) * k]
+        }
+        const [s, e] = [toward(points.at(i - 1)), toward(points[(i + 1) % points.length])]
+        return `${i ? 'L' : 'M'}${s[0].toFixed(2)} ${s[1].toFixed(2)}Q${p[0].toFixed(2)} ${p[1].toFixed(2)} ${e[0].toFixed(2)} ${e[1].toFixed(2)}`
+      })
+      .join('') + 'Z'
+  }
+
+  const GAP = 4 / 3
+  const NOW = 23.25
+  /** The beds somebody has between two moments: their own when awake, and those of whoever rests meanwhile. */
+  const shapes = (w, begin, finish) => {
+    const covers = Object.entries(COVER).filter(([, cover]) => cover === w.name).map(([name]) => by(name))
+    return [[START, w.rest], [w.rest + 1, END]].map(([a, b]) => [Math.max(a, begin), Math.min(b, finish)]).filter(([from, to]) => from < to).map(([from, to]) => {
+      const [cutFrom, cutTo] = [from === NOW && w.rest + 1 !== NOW, to === NOW && w.rest !== NOW]
+      const [top, bottom] = [y(from) + GAP, y(to) - GAP]
+      const right = [[w.right - GAP, top, cutFrom]]
+      const left = [[w.left + GAP, top, cutFrom]]
+      for (const c of covers.filter((c) => c.rest >= from && c.rest < to).sort((a, b) => a.rest - b.rest)) {
+        const [t, b] = [y(c.rest) + GAP, y(c.rest + 1) - GAP]
+        if (c.left >= w.right - 1) right.push([w.right - GAP, t], [c.right - GAP, t], [c.right - GAP, b], [w.right - GAP, b])
+        else left.push([w.left + GAP, t], [c.left + GAP, t], [c.left + GAP, b], [w.left + GAP, b])
+      }
+      right.push([w.right - GAP, bottom, cutTo])
+      left.push([w.left + GAP, bottom, cutTo])
+      return rounded([...right, ...left.reverse()], 6)
+    })
+  }
+
+  const ward = (tone, begin, finish) => WARD.map((w) => shapes(w, begin, finish).map((d) => `<path d="${d}" fill="${w[tone]}"/>`).join('')).join('')
+  const text = (x, y, cls, str, extra = '') => `<text x="${x.toFixed(2)}" y="${y.toFixed(2)}" class="${cls}" ${extra}>${str}</text>`
+  const EMPTY = 21
+
+  const numbers = Array.from({ length: 28 }, (_, i) => text(bed(i + 1), TOP - 7, 'bed', i + 1, `text-anchor="middle"${i + 1 === EMPTY ? ' opacity=".45"' : ''}`)).join('')
+  const hours = Array.from({ length: 12 }, (_, i) => i + 20)
+    .filter((h) => Math.abs(h - NOW) > 0.3)
+    .map((h) => text(LEFT - 9, y(h) + 4, 'hour', String(h % 24).padStart(2, '0'), 'text-anchor="end"'))
+    .join('')
+
+  /** Whoever has a bed at a moment, or nobody. */
+  const keeper = (w, t) => (t >= w.rest && t < w.rest + 1 ? by(COVER[w.name]) : w)
+
+  // Rounds: a ring per bed that needs it, filled once done.
+  const ROUNDS = [
+    { t: 20.5, label: 'Obs', beds: WARD.map((w) => Array.from({ length: w.beds }, (_, i) => w.first + i)) },
+    { t: 21.9, label: 'Medicines', beds: [[1, 2, 4, 5, 6], [7, 9, 12], [13, 14, 16, 17], [18, 19, 20, 23], [24, 25, 28]] },
+    { t: 25.4, label: 'Drips', beds: [[2, 5], [], [], [], []] },
+    { t: 26.7, label: 'Turns', beds: [[1, 4], [8, 11, 12], [], [19, 22], [24, 28]] },
+    { t: 28.75, label: 'Turns', beds: [[], [], [15, 17], [], []] },
+    { t: 30.05, label: 'Obs', beds: WARD.map((w) => Array.from({ length: w.beds }, (_, i) => w.first + i)) },
+    { t: 30.75, label: 'Medicines', beds: [[1, 4, 6], [7, 9, 10, 12], [13, 16], [18, 20, 23], [25, 28]] },
+  ]
+  const rounds = ROUNDS.map(({ t, label, beds }) =>
+    WARD.map((w, i) => {
+      const need = beds[i].filter((n) => n !== EMPTY)
+      if (!need.length) return ''
+      const ink = t < NOW ? '#fff' : keeper(w, t).ink
+      const marks = need
+        .map((n) => (t < NOW
+          ? `<circle cx="${bed(n).toFixed(2)}" cy="${y(t)}" r="${DOT}" fill="${ink}"/>`
+          : `<circle cx="${bed(n).toFixed(2)}" cy="${y(t)}" r="${DOT - 0.4}" fill="none" stroke="${ink}" stroke-width=".8"/>`))
+        .join('')
+      return text(w.left + INSET, y(t) - 7.4, 'round', label, `fill="${ink}"`) + marks
+    }).join(''),
+  ).join('')
+
+  const wings = Object.entries(COVER)
+    .map(([name, cover]) => {
+      const w = by(name)
+      const ink = w.rest < NOW ? '#fff' : by(cover).ink
+      const x = w.left + INSET
+      return text(x, y(w.rest) + 22, 'note', `${name} rests`, `fill="${ink}"`) + text(x, y(w.rest) + 35, 'note soft', `until ${clock(w.rest + 1)}`, `fill="${ink}"`)
+    })
+    .join('')
+
+  // Each name stands where its owner works the longest without a break.
+  const NAMES = { Amara: 28.3, Jonas: 28.4, Leila: 24.75, Tomás: 24.72, Ewa: 28.4 }
+  const names = WARD.map((w) =>
+    `<text class="name" transform="translate(${(w.left + w.right) / 2 + 19.5} ${y(NAMES[w.name])}) rotate(-90)" text-anchor="middle" fill="${w.ink}">${w.name}</text>`).join('')
+
+  const open = by('Tomás')
+  /** A dashed outline with a dash around the middle of every corner, so all four are the same. */
+  const dashed = (x, y, w, h, r) => {
+    const DASH = 4
+    const corner = (Math.PI / 2) * r
+    const sides = [w, h, w, h].map((side) => {
+      const run = side - 2 * r + corner
+      const count = Math.round(run / 7)
+      return { count, gap: run / count - DASH }
+    })
+    // The path starts in the second gap of the top edge and the pattern ends there again.
+    const [top] = sides
+    const start = x + r - corner / 2 + 1.5 * (DASH + top.gap)
+    const steps = sides.flatMap(({ count, gap }) => Array(count).fill(gap))
+    const pattern = [0, top.gap / 2, ...[...steps.slice(2), ...steps.slice(0, 2)].flatMap((gap) => [DASH, gap])]
+    pattern[pattern.length - 1] /= 2
+    const arc = (dx, dy) => `a${r} ${r} 0 0 1 ${dx} ${dy}`
+    return `<path d="M${start} ${y}H${x + w - r}${arc(r, r)}V${y + h - r}${arc(-r, r)}H${x + r}${arc(-r, -r)}V${y + r}${arc(r, -r)}Z" fill="none" stroke="#fff" stroke-width="1.3333" stroke-dasharray="${pattern.map((n) => n.toFixed(3)).join(' ')}"/>`
+  }
+  const edge = GAP + 2 / 3
+  const hole = `${dashed(open.left + edge, y(open.rest) + edge, open.right - open.left - 2 * edge, HOUR - 2 * edge, 6)}
+    ${text(open.left + INSET, y(open.rest) + 22, 'note', 'Nobody yet', 'fill="#fff"')}${text(open.left + INSET, y(open.rest) + 35, 'note soft', '03:30 to 04:30', 'fill="#fff" style="font-stretch:77%"')}`
+
+  document.getElementById('night').innerHTML = `${numbers}${hours}
+    ${ward('past', START, NOW)}${ward('fill', NOW, END)}
+    ${rounds}${wings}
+    ${text(LEFT - 9, y(NOW) + 4, 'now', clock(NOW), 'text-anchor="end"')}
+    ${text(by('Leila').left + INSET, TOP + 19, 'note', 'You', 'fill="#fff"')}
+    ${names}${hole}`
+</script>

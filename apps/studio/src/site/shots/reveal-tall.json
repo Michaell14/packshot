@@ -1,0 +1,196 @@
+{
+  "name": "Yellow paper",
+  "canvas": {
+    "width": 780,
+    "height": 1690
+  },
+  "assets": [
+    {
+      "id": "letter",
+      "kind": "image",
+      "name": "spending-letter.webp",
+      "src": "samples/spending-letter.webp",
+      "width": 1206,
+      "height": 2622
+    }
+  ],
+  "shots": [
+    {
+      "id": "pull-back",
+      "name": "Pull back",
+      "duration": 7,
+      "devices": [
+        {
+          "id": "phone",
+          "model": "iphone-17-pro",
+          "finish": "deep-blue",
+          "rotation": [
+            0,
+            -38,
+            0
+          ],
+          "screen": {
+            "assetId": "letter"
+          }
+        }
+      ],
+      "camera": {
+        "yaw": -14,
+        "pitch": 9,
+        "lens": 70,
+        "zoom": 0.855,
+        "panX": -0.133,
+        "panY": 1.1929,
+        "panZ": -0.0332
+      },
+      "focus": {
+        "enabled": true,
+        "strength": 0.4
+      },
+      "background": {
+        "color": "#f3dc8c"
+      },
+      "lighting": {
+        "rig": "studio",
+        "key": {
+          "azimuth": 105,
+          "elevation": 24,
+          "intensity": 4,
+          "softness": 0.4
+        },
+        "shadow": {
+          "color": "#3a1c00",
+          "opacity": 0.8,
+          "contact": 0.9
+        }
+      },
+      "set": {
+        "id": "studio",
+        "color": "#f3dc8c",
+        "scale": 0.5
+      },
+      "effects": {
+        "bloom": {
+          "enabled": true,
+          "strength": 0,
+          "threshold": 0.95,
+          "radius": 0.9
+        }
+      },
+      "tracks": {
+        "camera.zoom": [
+          {
+            "t": 0.4,
+            "v": 0.855,
+            "ease": [
+              0.35,
+              0,
+              0.35,
+              1
+            ]
+          },
+          {
+            "t": 6.6,
+            "v": 0.2
+          }
+        ],
+        "camera.panX": [
+          {
+            "t": 0.4,
+            "v": -0.133,
+            "ease": [
+              0.372,
+              -0.025,
+              0.477,
+              0.958
+            ]
+          },
+          {
+            "t": 6.6,
+            "v": -0.4
+          }
+        ],
+        "camera.panZ": [
+          {
+            "t": 0.4,
+            "v": -0.0332,
+            "ease": [
+              0.372,
+              -0.025,
+              0.477,
+              0.958
+            ]
+          },
+          {
+            "t": 6.6,
+            "v": -0.1
+          }
+        ],
+        "camera.panY": [
+          {
+            "t": 0.4,
+            "v": 1.1929,
+            "ease": [
+              0.718,
+              -0.24,
+              0.206,
+              0.617
+            ]
+          },
+          {
+            "t": 6.6,
+            "v": -0.6
+          }
+        ],
+        "camera.pitch": [
+          {
+            "t": 0.4,
+            "v": 9,
+            "ease": [
+              0.35,
+              0,
+              0.35,
+              1
+            ]
+          },
+          {
+            "t": 6.6,
+            "v": 12
+          }
+        ],
+        "camera.lens": [
+          {
+            "t": 0.4,
+            "v": 70,
+            "ease": [
+              0.35,
+              0,
+              0.35,
+              1
+            ]
+          },
+          {
+            "t": 6.6,
+            "v": 40
+          }
+        ],
+        "effects.bloom.strength": [
+          {
+            "t": 0.4,
+            "v": 0,
+            "ease": [
+              0.35,
+              0,
+              0.35,
+              1
+            ]
+          },
+          {
+            "t": 6.6,
+            "v": 0.18
+          }
+        ]
+      }
+    }
+  ]
+}

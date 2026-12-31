@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Packshot editor</title>
+    <link rel="icon" type="image/svg+xml" href="/site/mark.svg" />
+    <script>
+      // Says in words why the editor cannot start. It comes first and in old syntax, so it works where nothing else does.
+      ;(function () {
+        var say = function (words) {
+          var root = document.getElementById('root')
+          if (!root) return addEventListener('DOMContentLoaded', say.bind(null, words))
+          if (root.firstChild) return
+          var p = document.createElement('p')
+          p.style.cssText = 'max-width:32em;margin:20vh auto;padding:0 24px;font:16px/1.5 system-ui,sans-serif'
+          p.textContent = words
+          root.appendChild(p)
+        }
+        if (location.protocol === 'file:')
+          return say(
+            'Packshot does not run from a file. Open a terminal in the folder you unpacked, type "npx serve" or "python3 -m http.server", and open the address it shows.'
+          )
+        // Map.groupBy is the youngest thing the editor counts on: Chrome 117, Firefox 119, Safari 17.4.
+        if (!Map.groupBy || !self.WebGL2RenderingContext)
+          return say('This browser is too old for Packshot. Update it, or use a current Chrome, Edge or Firefox.')
+        // A page the browser kept may name files that an update has replaced. A fresh copy of it knows the new ones.
+        var missing = function () {
+          var root = document.getElementById('root')
+          if (root && root.firstChild) return
+          try {
+            if (!sessionStorage.getItem('packshot:retried')) {
+              sessionStorage.setItem('packshot:retried', '1')
+              return location.reload()
+            }
+          } catch (e) {
+            /* No storage, so nothing would end a circle of reloads. */
+          }
+          say('Packshot could not be loaded completely. Check your connection and reload the page.')
+        }
+        addEventListener('vite:preloadError', missing)
+        var failed = function (e) {
+          if (/\/assets\/[^/]+$/.test(e.target.src || e.target.href || '')) missing()
+        }
+        addEventListener('error', failed, true)
+      })()
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <noscript>Packshot draws everything in your browser and needs JavaScript for that.</noscript>
+    <script type="module" src="../src/editor/main.tsx"></script>
+  </body>
+</html>

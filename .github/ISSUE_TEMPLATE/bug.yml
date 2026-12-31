@@ -1,0 +1,49 @@
+name: Something does not work
+description: The editor, an export, the MCP server or the extension does something wrong.
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+      description: One or two sentences are enough. Screenshots help.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can we see it ourselves?
+      placeholder: |
+        1. Drop a recording on the picture
+        2. Choose Focus areas
+        3. ...
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where?
+      options:
+        - Editor
+        - Export
+        - Claude, Cursor or another AI tool
+        - Chrome extension
+        - Website
+        - Scripts
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Browser, system and graphics card
+      placeholder: Chrome 143, Windows 11, Intel Iris Xe
+    validations:
+      required: true
+  - type: textarea
+    id: more
+    attributes:
+      label: Project file or messages
+      description: >-
+        If you can share it, save the project (main menu, Save file), rename the .packshot file to .zip and drop it
+        here. It contains your screenshots, so leave it out if they are private. Messages from the browser console
+        help too.

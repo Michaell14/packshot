@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Packshot. Product photography for software</title>
+    <meta
+      name="description"
+      content="Put a screenshot or a recording on a phone, laptop or watch, light it, move the camera, and export a photograph or a film. Free, open source, in your browser."
+    />
+    <meta name="theme-color" content="#dfc06c" />
+    <!-- site:head -->
+    <link
+      rel="preload"
+      as="image"
+      type="image/webp"
+      media="(min-aspect-ratio: 4/5)"
+      imagesrcset="/site/pull/wide-first-1200.webp 1200w, /site/pull/wide-first-1920.webp 1920w, /site/pull/wide-first-2880.webp 2880w"
+      imagesizes="max(100vw, 160vh)"
+      fetchpriority="high"
+    />
+    <link
+      rel="preload"
+      as="image"
+      type="image/webp"
+      media="(max-aspect-ratio: 799/1000)"
+      imagesrcset="/site/pull/tall-first-780.webp 780w, /site/pull/tall-first-1290.webp 1290w"
+      imagesizes="max(100vw, 46vh)"
+      fetchpriority="high"
+    />
+    <link rel="stylesheet" href="/src/site/styles/landing.css" />
+    <script>
+      // Decided before the first paint. The camera only moves for people who did not ask for less motion or less data,
+      // on machines that can keep up, in windows with room for it. Everyone else gets the same three pictures one below
+      // the other.
+      {
+        const { classList } = document.documentElement
+        const { connection, hardwareConcurrency: cores = 4 } = navigator
+        const still =
+          matchMedia('(prefers-reduced-motion: reduce)').matches ||
+          matchMedia('(max-height: 319px), (max-width: 559px) and (max-height: 449px)').matches ||
+          connection?.saveData ||
+          /2g/.test(connection?.effectiveType) ||
+          cores < 3
+        classList.add('js')
+        classList.toggle('motion', !still)
+        // Should the rest of the scripts never arrive, the pictures must not wait for them.
+        addEventListener('load', () => setTimeout(() => classList.contains('ready') || classList.remove('js', 'motion'), 4000))
+      }
+    </script>
+  </head>
+  <body>
+    <!-- site:header -->
+    <main id="main">
+      <div class="take" id="take" data-bar="picture">
+        <div class="stage">
+          <section class="scene scene-picture" aria-labelledby="title">
+            <picture class="plate">
+              <source
+                media="(min-aspect-ratio: 4/5)"
+                srcset="/site/pull/wide-first-1200.webp 1200w, /site/pull/wide-first-1920.webp 1920w, /site/pull/wide-first-2880.webp 2880w"
+                sizes="max(100vw, 160vh)"
+              />
+              <img
+                src="/site/pull/tall-first-1290.webp"
+                srcset="/site/pull/tall-first-780.webp 780w, /site/pull/tall-first-1290.webp 1290w"
+                sizes="max(100vw, 46vh)"
+                fetchpriority="high"
+                alt="A deep blue iPhone stands on butter yellow paper. On its screen, a letter about last week's spending."
+              />
+            </picture>
+            <div class="on-paper">
+              <div class="words">
+                <h1 id="title">Product photography for software</h1>
+                <p>
+                  Put a screenshot or a recording on a phone, laptop or watch. Light it, move the camera, and export a
+                  photograph or a film.
+                </p>
+                <p class="act">
+                  <a class="button" href="./editor/<!-- site:first-picture -->" data-scene>Open the studio</a>
+                  <a class="try" href="#print">Try it with your screenshot</a>
+                  <small role="status">Free and open source. Runs in your browser.</small>
+                </p>
+              </div>
+            </div>
+          </section>
+
+          <section class="scene scene-room" aria-labelledby="room">
+            <picture class="plate">
+              <source
+                media="(min-aspect-ratio: 4/5)"
+                srcset="/site/pull/wide-last-1200.webp 1200w, /site/pull/wide-last-1920.webp 1920w, /site/pull/wide-last-2880.webp 2880w"
+                sizes="max(100vw, 160vh)"
+              />
+              <img
+                loading="lazy"
+                src="/site/pull/tall-last-1290.webp"
+                srcset="/site/pull/tall-last-780.webp 780w, /site/pull/tall-last-1290.webp 1290w"
+                sizes="max(100vw, 46vh)"
+                alt="The same phone from much further away. The yellow is a sheet of paper that hangs from a roll and runs over a table, in a dark studio with softboxes, black flags and a camera on a tripod."
+              />
+            </picture>
+            <div class="room-words">
+              <h2 id="room">It was shot in this studio</h2>
+              <!-- site:rolls -->
+            </div>
+          </section>
+
+          <section class="scene scene-tab" aria-labelledby="tab">
+            <div class="window">
+              <div class="strip" aria-hidden="true"><!-- site:mark --><span>Packshot</span></div>
+              <div class="screen">
+                <picture>
+                  <source media="(min-aspect-ratio: 4/5)" srcset="/site/editor/wide.webp" width="2880" height="1520" />
+                  <img
+                    class="editor"
+                    loading="lazy"
+                    src="/site/editor/tall.webp"
+                    width="1170"
+                    height="2532"
+                    alt="The Packshot editor with the same scene open: the picture, its controls, and a timeline with the camera move."
+                  />
+                </picture>
+                <!-- site:at-end -->
+                <div class="deck" hidden>
+                  <a class="studio-link" href="./editor/<!-- site:this-scene -->" data-scene="film" aria-label="Open this scene in the studio"></a>
+                  <button class="play" type="button" aria-pressed="false" aria-label="Play the camera move"></button>
+                  <output class="clock" aria-hidden="true"></output>
+                  <input
+                    class="playhead"
+                    type="range"
+                    min="0"
+                    max="1000"
+                    step="5"
+                    value="1000"
+                    aria-label="Playhead of the camera move"
+                  />
+                </div>
+              </div>
+            </div>
+            <div class="tab-words">
+              <h2 id="tab">The&nbsp;studio is a browser tab</h2>
+              <p class="in-full">
+                This is the editor with that scene open. The move from the picture to the studio is on the timeline.
+                <span class="with-motion">Drag the playhead, or press play.</span>
+              </p>
+              <p class="in-short">The move you just scrolled is on its timeline. Drag the playhead, or press play.</p>
+            </div>
+          </section>
+
+          <canvas class="film" hidden aria-hidden="true"></canvas>
+        </div>
+      </div>
+
+      <section class="room yours" id="yours" data-bar="cast" aria-labelledby="yours-title">
+        <div class="heading">
+          <h2 id="yours-title">Start with a&nbsp;screenshot</h2>
+          <p>
+            Packshot puts it on a device. You decide where the lamp stands, what is sharp and what falls out of focus.
+          </p>
+        </div>
+        <div class="print-live" id="print">
+          <figure class="print-flat">
+            <img
+              src="/site/print/plant-log-900.webp"
+              data-sample="samples/plant-log.webp"
+              width="1206"
+              height="2622"
+              loading="lazy"
+              alt="The screenshot, seen flat: the diary of a house plant called Big Orla."
+            />
+            <figcaption>The screenshot</figcaption>
+            <div class="print-own"></div>
+          </figure>
+          <figure class="print-photo">
+            <div class="print-view">
+              <picture>
+                <source media="(max-width: 639px)" srcset="/site/print/tall-800.webp 800w, /site/print/tall-1200.webp 1200w" sizes="94vw" />
+                <img
+                  src="/site/print/wide-1600.webp"
+                  srcset="/site/print/wide-1200.webp 1200w, /site/print/wide-1600.webp 1600w, /site/print/wide-2400.webp 2400w"
+                  sizes="74vw"
+                  width="1600"
+                  height="1000"
+                  loading="lazy"
+                  alt="The same screenshot on a pale green phone that stands on blue paper. Behind it, out of focus, the back of a second phone in lavender."
+                />
+              </picture>
+            </div>
+            <figcaption>The photograph</figcaption>
+          </figure>
+          <div class="print-bench"></div>
+        </div>
+      </section>
+
+      <section class="room move" data-bar="dark" aria-labelledby="move-title">
+        <div class="heading">
+          <h2 id="move-title">Draw a box, get a camera move</h2>
+          <p>
+            Draw it around what people should look at, in the order they should see it. Packshot plans the move between
+            these areas and writes it as keyframes you can change. In a recording it can find the areas itself.
+          </p>
+        </div>
+        <!-- site:move -->
+      </section>
+
+      <section class="room formats" id="formats" aria-labelledby="formats-title">
+        <div class="heading">
+          <h2 id="formats-title">One picture, every format</h2>
+          <p>
+            Packshot lays the scene out again for each format, so the phone, the words and the camera all find a new
+            place. <span class="with-motion pull">Pull the corner.</span>
+            <a class="formats-open" href="./editor/<!-- site:this-picture -->" data-picture="./site/formats/widescreen-1100.webp">Open this picture in the studio</a>
+          </p>
+        </div>
+        <!-- site:formats -->
+        <p class="formats-files">
+          Pictures come out as PNG, JPEG, WebP or AVIF, up to 16,384 pixels a side. Films come out as MP4 or WebM, up to
+          4K at 60 frames a second and with music if you like, or as a GIF. They can loop without a jump. One export can
+          save several formats at once.
+        </p>
+      </section>
+
+      <section class="pictures" id="pictures" aria-labelledby="pictures-title">
+        <div class="large" data-bar="red">
+          <picture class="plate">
+            <source
+              media="(min-aspect-ratio: 4/5)"
+              srcset="/site/wall/crown-wide-1200.webp 1200w, /site/wall/crown-wide-1920.webp 1920w, /site/wall/crown-wide-2880.webp 2880w"
+              sizes="max(100vw, 160vh)"
+            />
+            <img
+              loading="lazy"
+              src="/site/wall/crown-tall-1290.webp"
+              srcset="/site/wall/crown-tall-780.webp 780w, /site/wall/crown-tall-1290.webp 1290w"
+              sizes="max(100vw, 46vh)"
+              alt="A titanium watch, very close, against vermilion. A climber's timer fills its screen with one huge figure, a four."
+            />
+          </picture>
+          <h2 id="pictures-title" class="goes-behind"><!-- site:count --> pictures <span>to take apart</span></h2>
+        </div>
+        <div class="room">
+          <div class="pictures-words">
+            <p>
+              Each of them opens in the studio as a project, this one <a href="./editor/#open=crown">included</a>. Put
+              your own screen in it and change what you like.
+            </p>
+            <!-- site:films -->
+          </div>
+          <!-- site:wall -->
+        </div>
+      </section>
+
+      <section class="devices" aria-labelledby="devices-title">
+        <!-- site:devices -->
+      </section>
+
+      <section class="room ask" aria-labelledby="ask-title">
+        <!-- site:ask -->
+      </section>
+
+      <section class="end" data-bar="picture" data-ground="light" aria-labelledby="end-title">
+        <picture class="plate">
+          <source
+            media="(min-aspect-ratio: 4/5)"
+            srcset="/site/end/wide-1200.webp 1200w, /site/end/wide-1920.webp 1920w, /site/end/wide-2880.webp 2880w"
+            sizes="max(100vw, 160vh)"
+          />
+          <img loading="lazy" src="/site/end/tall-1290.webp" srcset="/site/end/tall-780.webp 780w, /site/end/tall-1290.webp 1290w" sizes="max(100vw, 46vh)" alt="The same phone on the same paper, with nothing on its screen." />
+        </picture>
+        <div class="words goes-behind">
+          <h2 id="end-title">Your app goes here</h2>
+          <p>
+            There is no account, no watermark and nothing to pay. Your files stay in your browser. If you connect an AI
+            tool, it sees the previews it asks for.
+          </p>
+          <p class="act">
+            <a class="button" href="./editor/<!-- site:first-picture -->" data-scene>Open the studio</a>
+            <small>Open source under the MIT licence.</small>
+          </p>
+          <p class="end-own" role="status"></p>
+        </div>
+      </section>
+    </main>
+    <!-- site:footer -->
+    <!-- site:opening -->
+    <script type="module" src="/src/site/landing.ts"></script>
+  </body>
+</html>

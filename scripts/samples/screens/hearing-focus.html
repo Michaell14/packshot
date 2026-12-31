@@ -1,0 +1,289 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Earshot: point your hearing aids at one voice</title>
+<link rel="stylesheet" href="/fonts/@fontsource-variable/inter/index.css">
+<link rel="stylesheet" href="/fonts/@fontsource-variable/wix-madefor-display/index.css">
+<link rel="stylesheet" href="/lib/base.css">
+<script type="module" src="/lib/chrome.js"></script>
+<style>
+  :root { --stone: #cdc8c0; --ink: #12110f; }
+  body { background: var(--stone); color: var(--ink); font: 500 14px/18px 'Wix Madefor Display Variable', sans-serif; font-variant-numeric: tabular-nums; }
+  #field, #head { position: absolute; left: 0; top: 0; }
+  header { position: absolute; left: 24px; right: 24px; top: 68px; display: flex; justify-content: space-between; font-size: 17px; line-height: 22px; font-weight: 620; letter-spacing: -.01em; }
+  header span { font-weight: 500; }
+  .source { position: absolute; transform: translate(-50%, -50%); text-align: center; font-size: 16px; line-height: 18px; font-weight: 650; letter-spacing: -.012em; white-space: nowrap; }
+  .source small { display: block; font-size: 10.5px; line-height: 13px; font-weight: 520; letter-spacing: 0; }
+  #who { position: absolute; left: 24px; right: 24px; top: 634px; height: 76px; }
+  #who div { position: absolute; left: 0; top: 0; }
+  h1 { font-size: 45px; line-height: 48px; font-weight: 640; letter-spacing: -.04em; margin-left: -2px; }
+  #who p { font-size: 15px; line-height: 20px; margin-top: 2px; }
+  #meters { position: absolute; left: 0; top: 722px; }
+  #meters text { font: 560 12.5px 'Wix Madefor Display Variable'; fill: var(--ink); }
+  #aids { position: absolute; left: 0; top: 790px; }
+  #aids text { font: 560 12.5px 'Wix Madefor Display Variable'; fill: var(--ink); }
+  #aids .quiet { fill: #57524a; font-weight: 500; }
+  #touch { position: absolute; width: 48px; height: 48px; margin: -24px; border-radius: 50%; background: #ffffff8c; box-shadow: 0 0 0 1px #12110f2e; opacity: 0; }
+</style>
+<body>
+  <canvas id="field"></canvas>
+  <div id="touch"></div>
+  <svg id="head" width="402" height="620" viewBox="0 0 402 620"></svg>
+  <div id="sources"></div>
+  <status-bar time="19:48" battery=".64"></status-bar>
+  <header><b>Busy room</b><span id="wide"></span></header>
+  <section id="who"></section>
+  <svg id="meters" width="402" height="60"></svg>
+  <svg id="aids" width="402" height="50"></svg>
+  <home-bar></home-bar>
+</body>
+<script type="module">
+  import { clamp, mix, smooth } from '/lib/noise.js'
+
+  const $ = (id) => document.getElementById(id)
+  const f = (n) => +n.toFixed(2)
+  const W = 402
+  const H = 632
+  const CX = 201
+  const CY = 372
+  const REACH = 58 // where the grip rests, on the ring around the head
+  const PULL = 122 // where it sits when one voice is picked out
+
+  // Bearings in degrees, clockwise from straight ahead. The three noises add up to the 69 dB of the room.
+  const SOURCES = [
+    { name: 'Mila', at: 40, far: 192, level: 62, where: '1.4 m away, front right' },
+    { name: 'Emil', at: 0, far: 214, level: 58, where: '1.9 m away, straight ahead' },
+    { name: 'Papa', at: -44, far: 190, level: 55, where: '1.5 m away, front left' },
+    { name: 'Kitchen', at: 116, far: 156, level: 63, noise: true },
+    { name: 'Music', at: -121, far: 158, level: 58, noise: true },
+    { name: 'Next table', at: 180, far: 178, level: 67, noise: true },
+  ]
+  for (const s of SOURCES) {
+    const a = (s.at * Math.PI) / 180
+    s.x = CX + Math.sin(a) * s.far
+    s.y = CY - Math.cos(a) * s.far
+    s.half = s.name.length * 4.6 + 6
+    s.loud = (s.level - 49) / 18
+  }
+
+  /* ------------------------------------------------------------ the gesture */
+
+  const ease = (a, b, t) => {
+    const x = clamp((t - a) / (b - a))
+    return x < 0.5 ? 4 * x ** 3 : 1 - (2 - 2 * x) ** 3 / 2
+  }
+  /** Where the thumb holds the grip: a bearing and a distance from the head. */
+  const grip = (t) => {
+    const out = ease(0.4, 1.4, t) - ease(4.5, 5.45, t)
+    const bearing = 40 * ease(0.45, 1.35, t) - 40 * ease(1.95, 2.6, t) - 44 * ease(3.3, 3.95, t) + 44 * ease(4.65, 5.45, t)
+    return { bearing, distance: mix(REACH, PULL, out) }
+  }
+  /** Far out means one voice, close in means the whole room. */
+  const beam = (t) => {
+    const g = grip(t)
+    const pull = smooth(REACH + 2, PULL, g.distance)
+    return { bearing: g.bearing, pull, width: mix(360, 54, pull ** 0.8) }
+  }
+  const polar = (r, deg) => [CX + Math.sin((deg * Math.PI) / 180) * r, CY - Math.cos((deg * Math.PI) / 180) * r]
+  /** A turn of the beam travels outwards, so whatever is far away answers a little later. */
+  const later = (t, distance) => t - 0.04 - distance * 0.0009
+  const apart = (a, b) => Math.abs(((((a - b) % 360) + 540) % 360) - 180)
+  const heard = (b, bearing) => {
+    const off = apart(bearing, b.bearing) / (b.width / 2)
+    const lobe = Math.exp(-(off ** 3.2) * 0.8)
+    return mix(0.5, mix(0.02, 1, lobe), smooth(0, 0.6, b.pull))
+  }
+
+  /* -------------------------------------------------------------- the field */
+
+  const scale = Math.min(3, devicePixelRatio)
+  const canvas = $('field')
+  canvas.width = W * scale
+  canvas.height = H * scale
+  canvas.style.width = `${W}px`
+  const ctx = canvas.getContext('2d')
+  const PITCH = 9.6
+  const dots = []
+  for (let row = 0, y = -4; y < H + 6; row++, y += PITCH * 0.866)
+    for (let x = row % 2 ? PITCH / 2 - 1 : -1; x < W + 6; x += PITCH) {
+      const d = Math.hypot(x - CX, y - CY)
+      if (d < 72) continue
+      // Room for the names, the status bar and the panel below.
+      let clear = smooth(92, 128, y) * smooth(H - 6, H - 92, y)
+      for (const s of SOURCES) {
+        const away = Math.max(Math.abs(x - s.x) - s.half, 0) ** 2 + Math.max(Math.abs(y - s.y) - 15, 0) ** 2
+        clear *= smooth(1, 9, Math.sqrt(away))
+      }
+      if (clear < 0.02) continue
+      dots.push({
+        x, y, d, clear,
+        bearing: (Math.atan2(x - CX, CY - y) * 180) / Math.PI,
+        fall: smooth(66, 104, d) * mix(1, 0.4, smooth(130, 340, d)),
+        waves: SOURCES.map((s) => {
+          const r = Math.hypot(x - s.x, y - s.y)
+          return {
+            phase: r / 26,
+            size: Math.exp(-((r / 95) ** 1.5)),
+            // In the open room a louder source sends wider rings further.
+            swell: r / (27 + 9 * s.loud),
+            open: (0.5 + 1.5 * s.loud) * Math.exp(-((r / (42 + 74 * s.loud)) ** 2)),
+          }
+        }),
+      })
+    }
+
+  function drawField(t) {
+    ctx.setTransform(scale, 0, 0, scale, 0, 0)
+    ctx.clearRect(0, 0, W, H)
+    ctx.fillStyle = '#12110f'
+    ctx.beginPath()
+    const rings = Array.from({ length: 48 }, (_, i) => beam(later(t, i * 8)))
+    const share = SOURCES.map((s) => heard(beam(later(t, s.far)), s.at) ** 2 * (s.noise ? 0.75 : 1))
+    const g = grip(t)
+    const [gx, gy] = polar(g.distance, g.bearing)
+    // The slow rings of the open room move thirty times a second, which halves the frames that have to carry them.
+    const slow = Math.floor(t * 30 + 1e-6) / 30
+    for (const p of dots) {
+      const b = rings[Math.min(47, Math.floor(p.d / 8))]
+      // The whole room: everybody sends out rings of their own, as strong as they are loud.
+      // One voice: a single lobe of sound, with only its rings running through it.
+      let ripple = 0
+      let crowd = 0
+      p.waves.forEach((w, i) => {
+        ripple += Math.sin(2 * Math.PI * (w.phase - t * (i % 2 ? 1 : 1.5))) * w.size * share[i]
+        crowd += w.open * (0.5 + 0.5 * Math.sin(2 * Math.PI * (w.swell - slow * (i % 2 ? 0.5 : 1)))) ** 1.6
+      })
+      const one = heard(b, p.bearing) * (1 + ripple * 0.6)
+      const v = mix((1 - Math.exp(-1.7 * crowd)) * 1.12, one, smooth(0, 0.6, b.pull)) * p.fall
+      const size = (0.62 + 4.9 * clamp(v) ** 0.9) * p.clear * smooth(14, 27, Math.hypot(p.x - gx, p.y - gy))
+      // Steps of about half a pixel are invisible and spare the encoder a change in every dot of every frame.
+      const r = Math.round(size / 0.2) * 0.2
+      if (r < 0.1) continue
+      ctx.moveTo(p.x + r, p.y)
+      ctx.arc(p.x, p.y, r, 0, Math.PI * 2)
+    }
+    ctx.fill()
+  }
+
+  /* --------------------------------------------------------------- the head */
+
+  /** A mark every five degrees, except under the arc. */
+  const ticks = (bearing, half) => Array.from({ length: 72 }, (_, i) => i * 5).filter((deg) => apart(deg, bearing) > half + 6).map((deg) => {
+    const long = deg % 30 ? 2 : 4
+    return `M${polar(REACH - long, deg).map(f).join(' ')}L${polar(REACH + long, deg).map(f).join(' ')}`
+  }).join('')
+
+  // Somebody from above, looking up the screen: shoulders, nose, ears, and hair that turns around a crown.
+  const CROWN = [2.5, 6.5]
+  const hair = Array.from({ length: 22 }, (_, i) => {
+    const a = (i / 22) * 2 * Math.PI
+    const on = (r, turn) => {
+      const [c, s] = [Math.cos(a + turn), Math.sin(a + turn)]
+      return `${f(CROWN[0] * (1 - r) + c * r * 17.6)} ${f(CROWN[1] * (1 - r) + 1 + s * r * 21.6)}`
+    }
+    return `M${on(i % 2 ? 0.42 : 0.2, 0)}Q${on(0.6, 0.2)} ${on(i % 2 ? 0.95 : 0.86, 0.66)}`
+  }).join('')
+  const side = (dir) => `<g transform="scale(${dir} 1)">
+    <path d="M17-3c4-3.5 9.5-2.5 9.5 1.5 0 3.5-3 6.5-7.5 7.5Z" fill="#8a8479"/>
+    <path d="M20.6 5.2c2 1.8 2.2 5 .3 7.7" stroke="#12110f" stroke-width="5.4" stroke-linecap="round" fill="none"/>
+    <path d="M20.6 5.2c2 1.8 2.2 5 .3 7.7M20.8 5c-.2-1.8.6-3.3 2-3.9" stroke="#fff" stroke-width="3" stroke-linecap="round" fill="none"/></g>`
+  $('head').innerHTML = `<path id="ticks" stroke="#12110f" stroke-width=".8"/><path id="arc" fill="none" stroke="#12110f" stroke-width="4.5" stroke-linecap="round"/>
+    <path id="stem" stroke="#12110f" stroke-width="1.6"/>
+    <g transform="translate(${CX} ${CY})">
+      <path d="M-46 13c0-9 9-13.5 21-14.5 9-.7 41-.7 50 0C37-.5 46 4 46 13s-7 15.5-19 16c-9 .4-45 .4-54 0C-39 28.5-46 22-46 13Z" fill="#aaa499"/>
+      <path d="M0-28.5c1.8 0 2.7 1.8 3.2 4 7 1.2 13 6 14.3 13H-17.5c1.3-7 7.3-11.8 14.3-13 .5-2.2 1.4-4 3.2-4Z" fill="#8a8479"/>
+      <ellipse cy="1.5" rx="19.5" ry="23" fill="#12110f"/><path d="${hair}" stroke="#4d4941" stroke-width=".7" stroke-linecap="round" fill="none"/>
+      ${side(1)}${side(-1)}
+    </g>
+    <g id="grip"><circle r="12" fill="#12110f"/><circle r="4.2" fill="#cdc8c0"/></g>`
+  $('sources').innerHTML = SOURCES.map((s) => `<p class="source" style="left:${s.x}px;top:${s.y}px">${s.name}<small>${s.level} dB</small></p>`).join('')
+  $('who').innerHTML = [...SOURCES.filter((s) => !s.noise), { name: 'Everyone', where: 'The whole room, all around you' }]
+    .map((s) => `<div><h1>${s.name}</h1><p>${s.where}</p></div>`).join('')
+
+  /* ------------------------------------------------------------- the panel */
+
+  const BARS = 44
+  const meter = (y, label, id) => `<text x="24" y="${y + 4.5}">${label}</text><g id="${id}"></g><text id="${id}-n" x="378" y="${y + 4.5}" text-anchor="end"></text>`
+  $('meters').innerHTML = meter(14, 'Voice', 'voice') + meter(40, 'Room', 'room')
+  const level = (id, y, db, shown) => {
+    const lit = clamp((db - 20) / 60) * BARS
+    let on = ''
+    let off = ''
+    for (let i = 0; i < BARS; i++) {
+      const bar = `M${f(77 + i * 5.8)} ${y - 6}v12`
+      if (i < lit) on += bar
+      else off += bar
+    }
+    $(id).innerHTML = `<path d="${off}" stroke="#a59f95" stroke-width="1.4"/><path d="${on}" stroke="#12110f" stroke-width="3.6"/>`
+    $(`${id}-n`).textContent = `${Math.round(shown)} dB`
+  }
+  const aid = (x, side, name, charge, left) => `<g transform="translate(${x + (side < 0 ? 15 : 0)} 3) scale(${side} 1)" fill="none" stroke-linecap="round"><path d="M4 21C1 14 1.5 3 8 2.5c4.5 0 5.5 4 4 8" stroke="#12110f" stroke-width="5.5"/><path d="M12 10.5c-.5 3 1.5 5 .5 8.5" stroke="#12110f" stroke-width="1.2"/><circle cx="12.3" cy="21" r="1.9" fill="#12110f"/></g>
+    <text x="${x + 24}" y="12">${name}</text><text class="quiet" x="${x + 24}" y="27">${charge}, ${left}</text>`
+  $('aids').innerHTML = aid(24, 1, 'Left', '84%', '11 hours to go') + aid(214, -1, 'Right', '81%', '10 hours to go')
+
+  /* ------------------------------------------------------------ one moment */
+
+  /** Whose name stands in the panel: a voice the beam rests on, or everyone. */
+  const chosen = (t) => {
+    const { bearing, pull } = beam(later(t, 150))
+    if (pull < 0.44) return 3
+    return bearing > 20 ? 0 : bearing > -22 ? 1 : 2
+  }
+  const passed = [{ at: -1, who: 3 }]
+  for (let i = 0; i <= 720; i++) if (chosen(i / 120) !== passed.at(-1).who) passed.push({ at: i / 120, who: chosen(i / 120) })
+  // Somebody the beam only brushes on its way does not get a name.
+  const changes = passed.filter((c, i) => !passed[i + 1] || passed[i + 1].at - c.at > 0.25)
+
+  /** Levels in decibels add up as energy. */
+  const sum = (levels) => 10 * Math.log10(levels.reduce((all, db) => all + 10 ** (db / 10), 0))
+  const swing = (t, waves) => waves.reduce((all, [size, pace, start]) => all + size * Math.sin(2 * Math.PI * t * pace + start), 0)
+  /** What reaches the wearer. The aids lift the voice they point at a little and press down the rest a lot. */
+  const levels = (t) => {
+    const heardNow = SOURCES.map((s) => {
+      const near = heard(beam(later(t, s.far)), s.at)
+      return s.level + (near > 0.5 ? 8 : 62) * (near - 0.5)
+    })
+    return {
+      voice: sum(heardNow.filter((_, i) => !SOURCES[i].noise)) + swing(t, [[1.5, 1.5, 0], [1, 3.5, 1], [0.7, 5.5, 2]]),
+      room: sum(heardNow.filter((_, i) => SOURCES[i].noise)) + swing(t, [[0.4, 0.5, 2], [0.3, 2.5, 0]]),
+    }
+  }
+
+  function show(t) {
+    const b = beam(t)
+    const g = grip(t)
+    drawField(t)
+    const half = Math.min(179.9, b.width / 2)
+    const [p, q] = [polar(REACH, b.bearing - half), polar(REACH, b.bearing + half)]
+    $('arc').setAttribute('d', `M${f(p[0])} ${f(p[1])}A${REACH} ${REACH} 0 ${half > 90 ? 1 : 0} 1 ${f(q[0])} ${f(q[1])}`)
+    $('ticks').setAttribute('d', ticks(b.bearing, half))
+    const [x, y] = polar(g.distance, g.bearing)
+    const root = polar(REACH, g.bearing)
+    $('grip').setAttribute('transform', `translate(${f(x)} ${f(y)})`)
+    $('stem').setAttribute('d', `M${f(root[0])} ${f(root[1])}L${f(x)} ${f(y)}`)
+
+    const labels = $('sources').children
+    SOURCES.forEach((s, i) => (labels[i].style.color = `color-mix(in srgb, #12110f ${Math.round(clamp(heard(beam(later(t, s.far)), s.at) * 2) * 100)}%, #857f75)`))
+
+    // One name at a time: the old one is gone before the next one comes in.
+    const now = changes.findLastIndex((c) => c.at <= t)
+    const since = t - changes[now].at
+    const names = $('who').children
+    for (let i = 0; i < names.length; i++) {
+      const v = i === changes[now].who ? smooth(0.07, 0.17, since) : i === changes[now - 1]?.who ? 1 - smooth(0, 0.07, since) : 0
+      names[i].style.opacity = v
+      names[i].style.transform = `translateY(${f((1 - v) * (i === changes[now].who ? 6 : -4))}px)`
+    }
+
+    // Bars follow the sound. Figures change four times a second, so they can be read.
+    const live = levels(t)
+    const steady = levels(Math.floor(t * 4) / 4)
+    level('voice', 14, live.voice, steady.voice)
+    level('room', 40, live.room, steady.room)
+    $('wide').textContent = `${Math.round(beam(Math.floor(t * 8) / 8).width)}° wide`
+
+    const down = smooth(0.2, 0.4, t) * (1 - smooth(5.5, 5.7, t))
+    $('touch').style.cssText = `left:${f(x)}px;top:${f(y)}px;opacity:${f(down)};transform:scale(${f(mix(1.5, 1, down))})`
+  }
+  window.seek = show
+  show(0)
+</script>

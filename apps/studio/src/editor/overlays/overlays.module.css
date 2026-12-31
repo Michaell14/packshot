@@ -1,0 +1,242 @@
+/* Areas on the picture */
+.areas {
+  --fringe: 24px;
+  position: absolute;
+  inset: calc(var(--fringe) * -1);
+  width: calc(100% + 2 * var(--fringe));
+  height: calc(100% + 2 * var(--fringe));
+  /* Outlines belong to the picture. Past its edge they fade out. */
+  mask:
+    linear-gradient(to right, #0000, #000 var(--fringe) calc(100% - var(--fringe)), #0000),
+    linear-gradient(#0000, #000 var(--fringe) calc(100% - var(--fringe)), #0000);
+  mask-composite: intersect;
+  cursor: default;
+  touch-action: none;
+}
+.areas[data-hidden] {
+  visibility: hidden;
+}
+/* Where an area can be drawn. Beside it the pointer is a plain arrow. */
+.screen polygon {
+  fill: #0000;
+  stroke: #0005;
+  stroke-width: 3;
+}
+.screen polygon + polygon {
+  stroke: #fff9;
+  stroke-width: 1;
+}
+.screen,
+.areas[data-drawing],
+.areas[data-drawing] * {
+  cursor: crosshair;
+}
+.screen[data-missed] polygon + polygon {
+  stroke: #fff;
+  stroke-width: 2;
+}
+/* Takes the focus for an area and shows it. The pointer goes through to what is painted. */
+.stop {
+  outline: none;
+  pointer-events: none;
+}
+.stop polygon {
+  fill: none;
+  stroke: none;
+  stroke-width: 3;
+  stroke-linejoin: round;
+}
+.stop:focus-visible polygon {
+  stroke: #fff;
+}
+/* White alone vanishes on a light screen, so every line carries its own shadow. */
+.shade {
+  fill: #0000;
+  stroke: #0007;
+  stroke-width: 3.5;
+  stroke-linejoin: round;
+}
+.line {
+  fill: #ffffff14;
+  stroke: #fff;
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  cursor: move;
+}
+.area:not([data-selected]) .line {
+  fill: #0000;
+  stroke-opacity: 0.85;
+}
+.area:not([data-selected]):hover .line {
+  fill: #ffffff14;
+}
+.badge {
+  fill: #161617;
+  stroke: #fff;
+  stroke-width: 1.5;
+}
+.number {
+  fill: #fff;
+  font: 560 11px var(--sans);
+  text-anchor: middle;
+  dominant-baseline: central;
+  pointer-events: none;
+}
+.area[data-selected] .badge {
+  fill: #fff;
+}
+.area[data-selected] .number {
+  fill: #161617;
+}
+.handle[data-corner='0'],
+.handle[data-corner='2'] {
+  cursor: nwse-resize;
+}
+.handle[data-corner='1'],
+.handle[data-corner='3'] {
+  cursor: nesw-resize;
+}
+.reach {
+  fill: #0000;
+}
+.dot {
+  fill: #fff;
+  stroke: #0008;
+}
+
+/* What a reveal opens on. Everything around it still belongs to the picture. */
+.opening {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.opening .line {
+  pointer-events: auto;
+  touch-action: none;
+}
+.openingLabel {
+  fill: #fff;
+  stroke: #000a;
+  stroke-width: 3;
+  stroke-linejoin: round;
+  paint-order: stroke;
+  font: 560 11px var(--sans);
+  text-anchor: middle;
+}
+
+/* Settings */
+/* Between the edge of the stage and the picture, where the picture leaves room. */
+.bar {
+  position: absolute;
+  top: 5px;
+  left: 50%;
+  translate: -50%;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: max-content;
+  max-width: calc(100% - 16px);
+  overflow: auto hidden;
+  scrollbar-width: none;
+  padding: 4px;
+  border-radius: var(--r-l);
+  background: var(--panel);
+  box-shadow: var(--shadow);
+}
+.bar i {
+  width: 1px;
+  height: 16px;
+  margin: 0 4px;
+  background: var(--line-strong);
+}
+.bar > * {
+  flex: none;
+}
+/* What belongs to the chosen area. It wraps as one. */
+.one {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.rest {
+  width: 118px;
+}
+.hint {
+  margin: 0 6px 0 10px;
+  color: var(--text-2);
+}
+.order {
+  display: flex;
+  gap: 4px;
+}
+.chip {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--fill);
+  color: var(--text);
+  font-weight: 560;
+  touch-action: none;
+}
+.chip:hover {
+  background: var(--fill-hover);
+}
+.chip[aria-pressed='true'] {
+  background: var(--solid);
+  color: var(--solid-text);
+}
+/* Everything stays on the screen where it does not fit in one row. */
+@media (max-width: 760px) {
+  .bar {
+    flex-wrap: wrap;
+    justify-content: center;
+    overflow: visible;
+  }
+  .one > i {
+    display: none;
+  }
+  .rest {
+    width: 104px;
+  }
+}
+/* The numbers stay small, the area that takes a finger does not. */
+@media (pointer: coarse) {
+  .bar,
+  .one {
+    gap: 8px;
+  }
+  .order {
+    gap: 14px;
+    padding: 0 7px;
+  }
+  .chip {
+    position: relative;
+    width: 30px;
+    height: 30px;
+  }
+  .chip::after {
+    content: '';
+    position: absolute;
+    inset: -7px;
+  }
+}
+.chip[data-moving] {
+  position: relative;
+  z-index: 1;
+  box-shadow: var(--shadow);
+}
+.settings {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 236px;
+}
+.settings p {
+  margin: 0 2px 4px;
+  color: var(--text-2);
+}

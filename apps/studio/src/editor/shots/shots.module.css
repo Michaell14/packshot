@@ -1,0 +1,124 @@
+/* A quiet row under a still picture. As tall as `.shots` in app.module.css. */
+.strip {
+  --tile: 40px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 100%;
+  padding: 0 8px 0 0;
+}
+.row {
+  position: relative;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 100%;
+  min-width: 0;
+  padding: 0 14px;
+  overflow: auto hidden;
+  overscroll-behavior-x: contain;
+  scroll-padding: 0 40px;
+  scrollbar-width: none;
+}
+/* In the middle as long as all of them fit. Unlike justify-content, this never cuts off the first. */
+.row > :first-child {
+  margin-left: auto;
+}
+.row > :last-child {
+  margin-right: auto;
+}
+.tile,
+.add {
+  flex: none;
+  width: clamp(30px, calc(var(--tile) * var(--shape)), 112px);
+  height: var(--tile);
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: var(--field);
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.tile {
+  overflow: hidden;
+  touch-action: pan-x;
+  opacity: 0.72;
+  transition: opacity 0.12s;
+}
+.tile:hover,
+.tile[aria-pressed='true'] {
+  opacity: 1;
+}
+.tile[aria-pressed='true'] {
+  outline: 2px solid var(--solid);
+  outline-offset: 2px;
+}
+.tile:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.tile canvas,
+.tile img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  pointer-events: none;
+}
+.tile img {
+  object-position: top;
+}
+.row[data-carrying] .tile {
+  transition: transform 0.16s ease-out;
+}
+.row .tile[data-carried] {
+  z-index: 1;
+  opacity: 1;
+  box-shadow: var(--shadow);
+  transition: none;
+  cursor: grabbing;
+}
+.add {
+  display: grid;
+  place-items: center;
+  width: var(--tile);
+  color: var(--text-2);
+}
+.add:hover {
+  background: var(--fill);
+  color: var(--text);
+}
+.tools {
+  flex: none;
+  display: flex;
+  gap: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .row[data-carrying] .tile {
+    transition: none;
+  }
+}
+@media (max-width: 760px), (max-width: 900px) and (orientation: portrait), (max-height: 480px) {
+  .strip {
+    --tile: 44px;
+  }
+}
+
+/* The picture of a project in a list */
+.project {
+  flex: none;
+  width: 36px;
+  height: 24px;
+  margin-left: -4px;
+  border-radius: 0;
+  background: var(--field);
+  overflow: hidden;
+}
+.project > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}

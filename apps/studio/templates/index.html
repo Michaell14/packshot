@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Templates. Packshot</title>
+    <meta
+      name="description"
+      content="Finished pictures and films of apps on phones, tablets, laptops, displays and watches. Open one in the studio and put your own screen in."
+    />
+    <meta name="theme-color" content="#e6e8ea" />
+    <!-- site:head -->
+    <script>
+      // Before the first paint, so that the choice of devices does not push the pictures down when it appears.
+      document.documentElement.classList.add('js')
+    </script>
+    <link rel="stylesheet" href="/src/site/styles/gallery.css" />
+  </head>
+  <body>
+    <!-- site:header -->
+    <main id="main" class="room">
+      <!-- site:gallery -->
+    </main>
+    <!-- site:footer -->
+    <script type="module" src="/src/site/gallery.ts"></script>
+  </body>
+</html>

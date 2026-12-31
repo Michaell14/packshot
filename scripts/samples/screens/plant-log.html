@@ -1,0 +1,189 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Potbound: one plant, every leaf dated</title>
+<link rel="stylesheet" href="/fonts/@fontsource-variable/inter/index.css">
+<link rel="stylesheet" href="/fonts/@fontsource-variable/bricolage-grotesque/standard.css">
+<link rel="stylesheet" href="/lib/base.css">
+<script type="module" src="/lib/chrome.js"></script>
+<style>
+  :root { --pink: #f5c4bb; --green: #143b29; --rose: #a8584d; }
+  body { background: var(--pink); color: var(--green); font: 500 15px/19px 'Bricolage Grotesque Variable', sans-serif; font-variant-numeric: tabular-nums; }
+  #plant { position: absolute; left: 0; top: 0; }
+  #plant .leafdate { font: 640 14px 'Bricolage Grotesque Variable'; fill: var(--green); }
+  #plant .leafnote { font: 480 13px 'Bricolage Grotesque Variable'; fill: #7d4840; }
+  header { position: absolute; left: 24px; top: 68px; right: 24px; }
+  h1 { font-size: 50px; line-height: 46px; font-weight: 780; letter-spacing: -.045em; font-stretch: 88%; }
+  header p { margin-top: 8px; font-size: 15.5px; color: #7d4840; }
+  header .count { position: absolute; right: 0; top: 4px; text-align: right; color: #7d4840; margin: 0; }
+  .count b { display: block; color: var(--green); font-size: 27px; line-height: 27px; font-weight: 720; letter-spacing: -.03em; }
+  main { position: absolute; left: 0; right: 0; bottom: 0; height: 230px; color: var(--pink); }
+  h2 { position: absolute; left: 24px; top: 6px; font-size: 25px; line-height: 28px; font-weight: 700; letter-spacing: -.03em; font-stretch: 92%; }
+  h2 span { display: block; color: #8fb59b; font-weight: 500; font-size: 15px; line-height: 20px; letter-spacing: 0; font-stretch: 100%; }
+  #soil { position: absolute; left: 0; top: 60px; }
+  #soil text { font: 520 12.5px 'Bricolage Grotesque Variable'; fill: #8fb59b; }
+  .actions { position: absolute; right: 20px; top: 10px; display: flex; gap: 8px; }
+  .actions button { height: 42px; border-radius: 21px; padding: 0 17px; background: var(--pink); color: var(--green); font-weight: 680; font-size: 15.5px; display: flex; align-items: center; gap: 7px; }
+</style>
+<body>
+  <svg id="plant" width="402" height="874"></svg>
+  <status-bar time="7:35" battery=".88"></status-bar>
+  <header>
+    <h1>Big Orla</h1>
+    <p>Calathea orbifolia, bathroom sill</p>
+    <p class="count"><b>12</b>leaves</p>
+  </header>
+  <main>
+    <h2>Water on Thursday<span>Soil is at 34%, drying slowly</span></h2>
+    <div class="actions"><button><svg width="13" height="17" fill="#143b29"><path d="M6.5 0C8 4 13 7 13 11a6 6 0 0 1-13 0C0 7 5 4 6.5 0Z"/></svg>Watered</button></div>
+    <svg id="soil" width="402" height="170"></svg>
+  </main>
+  <home-bar style="color:#143b29"></home-bar>
+</body>
+<script type="module">
+  import { clamp, mix, smooth } from '/lib/noise.js'
+
+  const f = (p) => `${p[0].toFixed(2)} ${p[1].toFixed(2)}`
+  const poly = (pts, attrs) => `<path d="M${pts.map(f).join('L')}Z" ${attrs}/>`
+  let uid = 0
+
+  /**
+   * An orbifolia leaf: a nearly round blade on a bent midrib, silver between dark veins.
+   * `left` and `right` foreshorten each half, which is what makes a flat drawing turn in space.
+   */
+  function leaf({ x, y, angle, size, wide = 0.47, bend = 0, left = 1, right = 1, tone = 0 }) {
+    const a = (angle * Math.PI) / 180
+    const dir = [Math.sin(a), -Math.cos(a)]
+    const nor = [Math.cos(a), Math.sin(a)]
+    const mid = (u) => {
+      const k = bend * u * u
+      return [x + size * (dir[0] * u + nor[0] * k), y + size * (dir[1] * u + nor[1] * k)]
+    }
+    const normal = (u) => {
+      const tx = dir[0] + nor[0] * 2 * bend * u
+      const ty = dir[1] + nor[1] * 2 * bend * u
+      const l = Math.hypot(tx, ty)
+      return [-ty / l, tx / l]
+    }
+    const half = (u) => Math.pow(Math.max(0, Math.sin(Math.PI * Math.pow(clamp(u), 0.88))), mix(0.56, 0.86, clamp(u))) * wide
+    const at = (u, v) => {
+      const uu = clamp(u)
+      const m = mid(uu)
+      const n = normal(uu)
+      const w = v * half(uu) * size * (v < 0 ? left : right) * (1 + 0.012 * Math.sin(uu * 31 + v * 2))
+      return [m[0] + n[0] * w, m[1] + n[1] * w]
+    }
+    const edge = (side) => Array.from({ length: 61 }, (_, i) => at(i / 60, side))
+    // Lateral veins leave the midrib and sweep forward to the margin.
+    const vein = (u0, v) => u0 + 0.3 * (1 - u0 * 0.62) * Math.pow(Math.abs(v), 1.35)
+    const id = `leaf${uid++}`
+    const tip = mid(1)
+    const dark = ['#1c5a3a', '#174d33', '#236a45'][tone]
+    const deep = ['#12402a', '#0f3825', '#164a31'][tone]
+    const silver = ['#a9cfa6', '#8fbd97', '#c3dfb6'][tone]
+    let stripes = ''
+    const count = 10
+    for (const side of [-1, 1])
+      for (let k = 0; k < count; k++) {
+        const u0 = 0.015 + (k / count) * 0.93
+        const step = 0.93 / count
+        const a1 = []
+        const b1 = []
+        for (let j = 0; j <= 22; j++) {
+          const v = mix(0.055, 0.93, j / 22)
+          const swell = Math.pow(Math.sin(Math.PI * mix(0.09, 0.93, j / 22)), 0.55)
+          const c = u0 + step * 0.5
+          const h = step * 0.31 * swell
+          a1.push(at(Math.min(0.988, vein(c - h, v)), side * v))
+          b1.unshift(at(Math.min(0.988, vein(c + h, v)), side * v))
+        }
+        stripes += poly([...a1, ...b1], `fill="${silver}" opacity="${(side < 0 ? 0.86 : 1) * mix(0.82, 1, smooth(0, 0.5, u0))}"`)
+        const line = Array.from({ length: 14 }, (_, j) => at(Math.min(0.99, vein(u0, j / 13.4)), side * (j / 13.4)))
+        stripes += `<path d="M${line.map(f).join('L')}" fill="none" stroke="${deep}" stroke-width=".9" opacity=".7"/>`
+      }
+    const rib = Array.from({ length: 30 }, (_, i) => i / 29)
+    const ribbon = [...rib.map((u) => at(u, 0.001)).map((p, i) => [p[0] + normal(rib[i])[0] * mix(2.1, 0.3, rib[i]), p[1] + normal(rib[i])[1] * mix(2.1, 0.3, rib[i])]),
+      ...rib.map((u, i) => [mid(u)[0] - normal(u)[0] * mix(2.1, 0.3, rib[i]), mid(u)[1] - normal(u)[1] * mix(2.1, 0.3, rib[i])]).reverse()]
+    return `<defs><linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="${x}" y1="${y}" x2="${tip[0]}" y2="${tip[1]}"><stop stop-color="${deep}"/><stop offset=".6" stop-color="${dark}"/></linearGradient>
+      <linearGradient id="${id}s" gradientUnits="userSpaceOnUse" x1="${x}" y1="${y}" x2="${tip[0]}" y2="${tip[1]}"><stop stop-color="#0b2a1b" stop-opacity=".62"/><stop offset=".45" stop-color="#0b2a1b" stop-opacity="0"/></linearGradient></defs>
+      ${poly([...edge(-1), ...edge(1).reverse()], `fill="url(#${id})" stroke="${deep}" stroke-width="1.4" stroke-linejoin="round"`)}
+      ${stripes}
+      ${poly([...edge(-1), ...edge(1).reverse()], `fill="url(#${id}s)"`)}
+      ${poly([...edge(-1), ...rib.map(mid).reverse()], 'fill="#0b2a1b" opacity=".16"')}
+      ${poly(ribbon, 'fill="#d9ecc4"')}`
+  }
+
+  const ROOT = [203, 566]
+  const stem = (x, y, bow, w = 5) => {
+    const mx = (ROOT[0] + x) / 2 + bow
+    const my = (ROOT[1] + y) / 2 + 26
+    const sx = ROOT[0] + (x - ROOT[0]) * 0.1
+    return `<path d="M${sx} ${ROOT[1] + 14}Q${mx} ${my} ${x} ${y}" fill="none" stroke="#1d5436" stroke-width="${w}" stroke-linecap="round"/>
+      <path d="M${sx - 1} ${ROOT[1] + 14}Q${mx - 1} ${my} ${x - 0.8} ${y}" fill="none" stroke="#6fa572" stroke-width="${w * 0.28}" stroke-linecap="round"/>`
+  }
+
+  // Back to front.
+  const LEAVES = [
+    { x: 172, y: 392, angle: -24, size: 172, bend: -0.06, left: 0.86, right: 1, tone: 1, bow: 4 },
+    { x: 246, y: 400, angle: 34, size: 166, bend: 0.1, left: 1, right: 0.78, tone: 1, bow: -8 },
+    { x: 136, y: 474, angle: -72, size: 142, bend: -0.12, left: 0.72, right: 1, tone: 0, bow: 8 },
+    { x: 278, y: 476, angle: 78, size: 138, bend: 0.14, left: 1, right: 0.66, tone: 0, bow: -10 },
+    { x: 214, y: 452, angle: 6, size: 186, bend: 0.05, left: 1, right: 0.92, tone: 2, bow: 6 },
+    { x: 166, y: 520, angle: -112, size: 122, bend: -0.2, left: 0.62, right: 0.94, tone: 2, bow: 4 },
+    { x: 246, y: 524, angle: 116, size: 118, bend: 0.2, left: 0.9, right: 0.6, tone: 2, bow: -4 },
+  ]
+
+  // The new leaf is still rolled, so it is drawn as a tapering scroll.
+  const spear = `<path d="M206 575Q192 380 226 214Q242 262 236 330Q230 460 214 575Z" fill="#9fc98a"/>
+    <path d="M226 214Q214 300 212 420Q211 500 210 575H214Q230 460 236 330Q242 262 226 214Z" fill="#5f9c62"/>
+    <path d="M226 214Q222 330 219 430Q216 510 213 575" fill="none" stroke="#2d6b43" stroke-width="1.4"/>`
+
+  const note = (x, y, lx, ly, date, text, anchor = 'start', from = `${x} ${y - 4}`) => `<path d="M${lx} ${ly}L${from}" stroke="#143b29" stroke-width="1"/><circle cx="${lx}" cy="${ly}" r="2.6" fill="#143b29"/>
+    <text class="leafdate" x="${x + (anchor === 'start' ? 5 : -5)}" y="${y}" text-anchor="${anchor}">${date}</text><text class="leafnote" x="${x + (anchor === 'start' ? 5 : -5)}" y="${y + 16}" text-anchor="${anchor}">${text}</text>`
+
+  document.getElementById('plant').innerHTML = `
+    <rect y="610" width="402" height="264" fill="#143b29"/>
+    <defs><linearGradient id="pot"><stop stop-color="#e2563a"/><stop offset=".42" stop-color="#d0432a"/><stop offset="1" stop-color="#9c2a18"/></linearGradient>
+      <linearGradient id="rim"><stop stop-color="#ec6a4c"/><stop offset=".5" stop-color="#da4c31"/><stop offset="1" stop-color="#a92f1b"/></linearGradient></defs>
+    <g transform="translate(200 636) scale(.915) translate(-203 -660)">
+    <path d="M138 650Q250 642 372 662Q300 672 180 668Z" fill="#0d2a1d"/>
+    ${LEAVES.slice(0, 2).map((l) => stem(l.x, l.y, l.bow) + leaf(l)).join('')}
+    ${spear}
+    ${LEAVES.slice(2).map((l) => stem(l.x, l.y, l.bow) + leaf(l)).join('')}
+    <path d="M147 574H259L248 652Q246 660 238 660H168Q160 660 158 652Z" fill="url(#pot)"/>
+    <path d="M150.5 596Q203 604 255.6 596L254.6 603Q203 611 151.5 603Z" fill="#7f2012" opacity=".5"/>
+    <rect x="139" y="566" width="128" height="30" rx="4" fill="url(#rim)"/>
+    <path d="M143 568.5H263" stroke="#f7a48e" stroke-width="1.4" stroke-linecap="round" opacity=".7"/>
+    ${note(248, 172, 228, 222, '8 May', 'opening now')}
+    ${note(72, 214, 93, 239, '19 April', 'leaf 11', 'end')}
+    ${note(329, 218, 353, 272, '30 March', 'leaf 10', 'start', '353 242')}</g>`
+
+  // Soil moisture falls between waterings. Six weeks back, one ahead.
+  const DAYS = 49
+  const TODAY = 42
+  const x = (d) => (d / DAYS) * 402
+  const y = (m) => 104 - m * 84
+  const WATERED = [-3, 6, 14, 23, 33, 44]
+  const wet = (d) => {
+    const last = Math.max(...WATERED.filter((w) => w <= d))
+    return 0.18 + 0.74 * Math.exp(-(d - last) / 5.9)
+  }
+  const trace = (from, to) => {
+    const pts = []
+    for (let d = from; d <= to + 1e-6; d += 0.1) {
+      const w = WATERED.find((w) => Math.abs(w - d) < 0.05)
+      if (w === undefined) pts.push([x(d), y(wet(d))])
+      else pts.push([x(w), y(wet(w - 1e-6))], [x(w), y(wet(w))])
+    }
+    return pts
+  }
+  const past = trace(0, TODAY)
+  const next = trace(TODAY, DAYS)
+  document.getElementById('soil').innerHTML = `
+    <path d="M0 170V${past[0][1]}L${past.map(f).join('L')}V170Z" fill="#f5c4bb"/>
+    <path d="M${x(TODAY)} 170V${next[0][1]}L${next.map(f).join('L')}V170Z" fill="#2c5a41"/>
+    ${WATERED.filter((d) => d > 0).map((d) => `<path transform="translate(${x(d)} ${y(0.92) - 15})" d="M0-7C1.5-3 5-.5 5 3.5a5 5 0 0 1-10 0C-5-.5-1.5-3 0-7Z" fill="${d < TODAY ? '#f5c4bb' : 'none'}" stroke="#f5c4bb" stroke-width="1.3"/>`).join('')}
+    <path d="M${x(TODAY)} ${y(wet(TODAY))}V170" stroke="#143b29" stroke-width="1.5"/>
+    <circle cx="${x(TODAY)}" cy="${y(wet(TODAY))}" r="5.5" fill="#d0432a" stroke="#143b29" stroke-width="2.5"/>
+    <g style="font-weight:600">${[['1 April', 1], ['15 April', 15], ['29 April', 29]].map(([t, d]) => `<text x="${x(d) + 4}" y="121" style="fill:#143b29">${t}</text>`).join('')}</g>
+    <text x="${x(44) + 5}" y="121" style="fill:#f5c4bb">Thu</text>`
+</script>

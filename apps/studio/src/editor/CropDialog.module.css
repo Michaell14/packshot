@@ -1,0 +1,98 @@
+.crop {
+  display: grid;
+  gap: 14px;
+}
+.stage {
+  display: grid;
+  justify-items: center;
+  max-height: min(58vh, 640px);
+  padding: 10px;
+  overflow: auto;
+  border-radius: var(--r-m);
+  background: var(--canvas);
+}
+/* As large as fits. Long pages keep a workable width, `--least`, and scroll instead. */
+.picture {
+  position: relative;
+  width: clamp(min(100%, var(--least)), calc((min(58vh, 640px) - 20px) * var(--aspect)), 100%);
+  -webkit-user-select: none;
+  user-select: none;
+}
+.picture img,
+.picture video {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.shade {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.shade div {
+  position: absolute;
+  box-shadow: 0 0 0 9999px #000a;
+}
+.frame {
+  position: absolute;
+  /* The dark hairlines keep the frame visible on white pages. */
+  box-shadow:
+    0 0 0 1px #0008,
+    inset 0 0 0 1.5px #fff,
+    inset 0 0 0 2.5px #0005;
+  cursor: move;
+  touch-action: none;
+  /* Keeps the handles inside the stage when it opens scrolled to the frame. */
+  scroll-margin: 10px;
+}
+.frame:focus-visible {
+  outline: 1.5px solid #fff;
+  outline-offset: -4px;
+}
+/* Thirds, only while they help. */
+.frame[data-dragging]::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(#fff6 0 0) 33.33% 0 / 1px 100%,
+    linear-gradient(#fff6 0 0) 66.66% 0 / 1px 100%,
+    linear-gradient(#fff6 0 0) 0 33.33% / 100% 1px,
+    linear-gradient(#fff6 0 0) 0 66.66% / 100% 1px;
+  background-repeat: no-repeat;
+}
+.handle {
+  position: absolute;
+  width: 26px;
+  height: 26px;
+  translate: -50% -50%;
+  touch-action: none;
+}
+.handle[data-corner]::after {
+  content: '';
+  position: absolute;
+  inset: 8px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 0 1px #0006;
+}
+.fields {
+  display: grid;
+  grid-template-columns: 1.6fr repeat(4, 1fr);
+  gap: 5px;
+}
+.actions {
+  display: flex;
+  gap: 8px;
+}
+.actions span {
+  flex: 1;
+}
+@media (max-width: 720px) {
+  .fields {
+    grid-template-columns: 1fr 1fr;
+  }
+  .fields > :first-child {
+    grid-column: 1 / -1;
+  }
+}

@@ -1,0 +1,196 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Notturna: choose a berth on the night train</title>
+<link rel="stylesheet" href="/fonts/@fontsource-variable/inter/index.css">
+<link rel="stylesheet" href="/fonts/@fontsource/gloock/index.css">
+<link rel="stylesheet" href="/fonts/@fontsource/barlow-semi-condensed/400.css">
+<link rel="stylesheet" href="/fonts/@fontsource/barlow-semi-condensed/500.css">
+<link rel="stylesheet" href="/fonts/@fontsource/barlow-semi-condensed/600.css">
+<link rel="stylesheet" href="/lib/base.css">
+<script type="module" src="/lib/chrome.js"></script>
+<style>
+  :root { --night: #0b1613; --bottle: #1b4236; --cream: #f6ecd8; --lamp: #ffc46b; --dim: #8fa79b; --ink: #16241f; }
+  body { background: var(--night); color: var(--cream); font: 500 14px/18px 'Barlow Semi Condensed', sans-serif; font-variant-numeric: tabular-nums; }
+  #plan { position: absolute; left: 0; top: 0; }
+  .veil { position: absolute; inset: 0 0 auto; height: 254px; background: linear-gradient(#0b1613 89%, #0b161300); }
+  header { position: absolute; left: 24px; right: 24px; top: 70px; }
+  h1 { font: 400 37px/38px 'Gloock', serif; letter-spacing: -.012em; }
+  h1 span { display: flex; align-items: center; gap: 12px; }
+  h1 svg { margin-top: 5px; }
+  .when { display: flex; justify-content: space-between; margin-top: 12px; color: var(--dim); font-size: 15px; }
+  .when b { color: var(--cream); font-weight: 500; }
+  .coaches { position: absolute; left: 24px; right: 24px; top: 196px; display: flex; gap: 5px; }
+  .coaches li { flex: 1; height: 25px; border-radius: 3px; background: #17302a; color: var(--dim); display: grid; place-items: center; font-weight: 600; font-size: 13.5px; }
+  .coaches li:first-child { border-radius: 14px 3px 3px 3px; }
+  .coaches li:last-child { border-radius: 3px 14px 3px 3px; }
+  .coaches .on { background: var(--lamp); color: #2b1a05; }
+  .tag { position: absolute; left: 303px; width: 80px; transform: translateY(-50%); line-height: 16px; font-size: 13.5px; color: var(--dim); }
+  .tag b { display: block; color: var(--cream); font-size: 17px; font-weight: 600; line-height: 19px; }
+  .tag.on b { color: var(--lamp); font: 400 25px/27px 'Gloock', serif; }
+  .tag.on { color: #e3c594; }
+  .tag.gone { color: #58706a; }
+
+  .ticket { position: absolute; left: 0; right: 0; bottom: 0; height: 278px; border-radius: 20px 20px 0 0; box-shadow: 0 -14px 40px #000a; background: var(--cream); color: var(--ink); padding: 22px 24px; }
+  .ticket::before { content: ''; position: absolute; left: 14px; right: 14px; top: 131px; border-top: 1.6px dashed #16241f38; }
+  .notch { position: absolute; top: 124px; width: 15px; height: 15px; border-radius: 50%; background: #0b1613; }
+  .ticket h2 { font: 400 24px/26px 'Gloock', serif; letter-spacing: -.005em; }
+  .ticket h2 + p { color: #56665f; margin-top: 5px; font-size: 15px; }
+  .berths { display: flex; margin-top: 17px; gap: 20px; }
+  .berths li { font-size: 15.5px; color: #6c7a72; display: flex; gap: 6px; align-items: baseline; padding-bottom: 5px; border-bottom: 2.5px solid transparent; }
+  .berths b { font-weight: 600; color: var(--ink); }
+  .berths .on { color: var(--ink); border-color: #b4552d; }
+  .stops { position: absolute; left: 24px; right: 24px; top: 148px; display: flex; justify-content: space-between; font-size: 13.5px; line-height: 17px; color: #56665f; }
+  .stops b { display: block; font-weight: 600; font-size: 16px; color: var(--ink); }
+  .hold { position: absolute; left: 24px; right: 24px; bottom: 34px; height: 50px; border-radius: 26px; background: var(--bottle); color: var(--cream); font-weight: 600; font-size: 17px; display: grid; place-items: center; letter-spacing: .005em; }
+
+  /* The cover screen of a foldable: wider, shorter, with a camera in the upper right corner. */
+  @media (min-width: 440px) {
+    status-bar { --line: 47px; --clear: 82px; }
+    header { top: 82px; }
+    .coaches { top: 206px; height: 27px; }
+    .coaches li { height: 27px; }
+    .veil { height: 262px; }
+    #plan, #tags { zoom: 1.16; translate: 0 -128px; }
+    .ticket { height: 178px; }
+    .ticket::before, .notch, .berths, .stops { display: none; }
+  }
+</style>
+<body>
+  <svg id="plan" width="402" height="700" viewBox="0 0 402 700"></svg>
+  <div id="tags"></div>
+  <div class="veil"></div>
+  <status-bar time="18:26" battery=".61"></status-bar>
+  <header>
+    <h1>Trieste<span>Antwerpen <svg width="34" height="34" viewBox="0 0 34 34"><circle cx="17" cy="17" r="15" fill="#ffc46b"/><circle cx="24" cy="12.5" r="13" fill="#0b1613"/></svg></span></h1>
+    <p class="when"><span>Friday 6 February</span><span><b>20:14</b> to <b>09:52</b>, 13 h 38 min</span></p>
+  </header>
+  <ol class="coaches"><li>21</li><li>22</li><li class="on">23</li><li>24</li><li>Bar</li><li>26</li><li>27</li></ol>
+  <section class="ticket">
+    <i class="notch" style="left:-7.5px"></i><i class="notch" style="right:-7.5px"></i>
+    <h2>Coach 23, compartment 7</h2>
+    <p>Washbasin, reading lamp, facing forward</p>
+    <ul class="berths"><li class="on">Lower <b>€148</b></li><li>Upper <b>€126</b></li><li>Both <b>€232</b></li></ul>
+    <div class="stops"><p><b>19:45</b>Boarding opens</p><p><b>23:10</b>Quiet hours</p><p style="text-align:right"><b>08:30</b>Breakfast, Liège</p></div>
+    <button class="hold">Hold this berth until 19:00</button>
+  </section>
+  <home-bar style="color:#16241f"></home-bar>
+</body>
+<script type="module">
+  import { random } from '/lib/noise.js'
+
+  const next = random(23)
+  const TOP = 160
+  const PITCH = 88
+  const L = 20
+  const R = 288
+  const WALL = 88
+  // state: open, taken or picked
+  const ROOMS = [
+    { n: 4, state: 'taken' },
+    { n: 5, state: 'open', price: 126, note: 'Upper only' },
+    { n: 6, state: 'taken' },
+    { n: 7, state: 'picked', price: 148, note: 'Lower berth' },
+    { n: 8, state: 'open', price: 139, note: 'Over wheels' },
+    { n: 9, state: 'taken' },
+  ]
+
+  const bed = (x, y, room) => {
+    const taken = room.state === 'taken'
+    const lit = room.state === 'picked'
+    const sheet = taken ? '#44594f' : lit ? '#fff4dd' : '#cdb58d'
+    const wool = taken ? '#22382f' : lit ? '#2f6a57' : '#35594a'
+    const band = taken ? '#2f473d' : lit ? '#f2dcae' : '#b69a6b'
+    const w = 172
+    const h = 53
+    let folds = ''
+    for (let i = 0; i < 9; i++) {
+      const fx = x + 14 + i * 12 + next() * 7
+      folds += `<path d="M${fx} ${y + 3}q${-3 + next() * 6} ${h / 2} ${-2 + next() * 4} ${h - 6}" stroke="#000" stroke-opacity="${taken ? 0.13 : 0.1}" fill="none" stroke-width="${1 + next() * 2.4}"/>`
+    }
+    // Someone is asleep in the taken ones.
+    const sleeper = taken
+      ? `<path d="M${x + 126} ${y + 12}q-24-6-50 3-28 5-50 5-8 7 0 14 24 1 48 3 28 10 52 3 8-14 0-28Z" fill="#fff" opacity=".045"/><path d="M${x + 126} ${y + 40}q-24 7-52-3-24-2-48-3" stroke="#000" stroke-opacity=".28" stroke-width="2" fill="none"/>
+        <ellipse cx="${x + 139}" cy="${y + 27}" rx="9.5" ry="8.5" fill="#000" opacity=".25"/><ellipse cx="${x + 137}" cy="${y + 26}" rx="8.6" ry="7.6" fill="#7a6a58"/><path d="M${x + 135} ${y + 18.4}q11-1 11 8t-11 7.4q6-7 0-15.4Z" fill="#2a2019"/>`
+      : ''
+    return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="5" fill="#000" opacity=".35" transform="translate(1.5 3)"/>
+      <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="5" fill="${sheet}"/>
+      <rect x="${x + 124}" y="${y + 7}" width="38" height="${h - 14}" rx="9" fill="#000" opacity=".12" transform="translate(-1 2)"/>
+      <rect x="${x + 124}" y="${y + 7}" width="38" height="${h - 14}" rx="9" fill="${taken ? '#54695e' : lit ? '#ffffff' : '#dfcaa3'}"/>
+      <path d="M${x + 130} ${y + 14}q13 3 25-1M${x + 132} ${y + 39}q12-3 21 1" stroke="#000" stroke-opacity=".1" fill="none"/>
+      <path d="M${x} ${y + 5}q0-5 5-5h97q7 27 0 ${h}H${x + 5}q-5 0-5-5Z" fill="${wool}"/>
+      <path d="M${x + 102} ${y}q7 27 0 ${h}h13q6-27 0-${h}Z" fill="${sheet}"/><path d="M${x + 102} ${y}q7 27 0 ${h}" stroke="#000" stroke-opacity=".22" fill="none"/>
+      <path d="M${x + 16} ${y}v${h}M${x + 22} ${y}v${h}" stroke="${band}" stroke-width="2.6"/>${folds}${sleeper}`
+  }
+
+  const room = (r, i) => {
+    const y = TOP + i * PITCH
+    const taken = r.state === 'taken'
+    const lit = r.state === 'picked'
+    const floor = taken ? '#13231d' : lit ? 'url(#floorLit)' : 'url(#floorOpen)'
+    const wood = taken ? '#22332b' : lit ? '#b9763a' : '#6d4a28'
+    const lines = [0, 1, 2, 3, 4].map((k) => `M${WALL + 4} ${y + 62 + k * 5}H${R - 8}`).join('')
+    const basin = taken ? '#2c4038' : lit ? '#fffaf0' : '#a8946d'
+    return `<g>
+      <rect x="${WALL}" y="${y}" width="${R - WALL - 6}" height="${PITCH}" fill="${floor}"/>
+      <path d="${lines}" stroke="#000" stroke-opacity=".16" stroke-width=".7"/>
+      ${lit ? `<rect x="${WALL}" y="${y}" width="${R - WALL - 6}" height="${PITCH}" fill="url(#lampPool)"/>` : ''}
+      ${bed(WALL + 13, y + 7, r)}
+      <path d="M${R - 34} ${y + PITCH - 3}h27v-20h-15q-12 0-12 12Z" fill="${wood}"/><ellipse cx="${R - 19}" cy="${y + PITCH - 12}" rx="8" ry="6" fill="${basin}"/><ellipse cx="${R - 19}" cy="${y + PITCH - 12}" rx="5.6" ry="4" fill="#000" opacity=".12"/><circle cx="${R - 19}" cy="${y + PITCH - 11.5}" r=".9" fill="#000" opacity=".5"/><path d="M${R - 10} ${y + PITCH - 12}h-5" stroke="${taken ? '#50665c' : '#e9d9b4'}" stroke-width="1.6" stroke-linecap="round"/>
+      <path d="M${WALL} ${y}H${R - 6}" stroke="${taken ? '#2f463c' : '#8a5a2e'}" stroke-width="4"/><path d="M${WALL} ${y - 1.5}H${R - 6}" stroke="#fff" stroke-opacity=".12" stroke-width=".8"/>
+      <path d="M${WALL} ${y}v${PITCH}" stroke="${taken ? '#2f463c' : '#8a5a2e'}" stroke-width="4"/>
+      <path d="M${WALL} ${y + 60}v23" stroke="${taken ? '#0d1814' : lit ? '#ffd68f' : '#a9834f'}" stroke-width="4"/>
+      ${taken ? '' : `<circle cx="${R - 15}" cy="${y + 12}" r="${lit ? 3.4 : 2.6}" fill="${lit ? '#fff6df' : '#e8b562'}"/>`}
+      <text x="${WALL - 8}" y="${y + 76}" text-anchor="end" font-family="Gloock" font-size="${lit ? 25 : 19}" fill="${lit ? '#ffc46b' : taken ? '#5b5247' : '#e6d6b8'}">${r.n}</text>
+    </g>`
+  }
+
+  const window_ = (r, i) => {
+    const y = TOP + i * PITCH + 14
+    const c = { taken: '#24382f', open: '#b88442', picked: '#ffe0a3' }[r.state]
+    return `<rect x="${R - 6}" y="${y}" width="6" height="52" rx="1.5" fill="${c}"/>${r.state === 'picked' ? '' : `<path d="M${R - 3} ${y}v52" stroke="#000" stroke-opacity=".25"/>`}`
+  }
+
+  // Track beside the train, seen from above.
+  let ballast = ''
+  for (let i = 0; i < 2600; i++) {
+    const x = 298 + next() * 106
+    const y = next() * 700
+    const edge = Math.min(1, (x - 296) / 22)
+    ballast += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(0.5 + next() * 1.1).toFixed(2)}" fill="${next() > 0.5 ? '#1d302a' : '#070f0c'}" opacity="${(0.75 * edge).toFixed(2)}"/>`
+  }
+  let sleepers = ''
+  for (let y = -4; y < 700; y += 29) sleepers += `<rect x="366" y="${y}" width="60" height="11" rx="1" fill="#14241f"/><rect x="366" y="${y}" width="60" height="1.2" fill="#25392f"/>`
+
+  const corridor = Array.from({ length: 48 }, (_, i) => {
+    const y = 160 + i * 13
+    return `<path d="M52 ${y}l6 6.5-6 6.5-6-6.5Z" fill="none" stroke="#a5532f" stroke-width="1"/><circle cx="52" cy="${y + 6.5}" r="1.2" fill="#d98a4e"/>`
+  }).join('')
+
+  document.getElementById('plan').innerHTML = `
+    <defs>
+      <linearGradient id="floorOpen" x1="1" x2="0"><stop stop-color="#8d6233"/><stop offset="1" stop-color="#4a3420"/></linearGradient>
+      <linearGradient id="floorLit" x1="1" x2="0"><stop stop-color="#f0ad58"/><stop offset="1" stop-color="#a96a33"/></linearGradient>
+      <radialGradient id="lampPool" cx=".93" cy=".14" r="1"><stop stop-color="#fff3d0"/><stop offset=".35" stop-color="#ffd58a" stop-opacity=".6"/><stop offset="1" stop-color="#ffb95a" stop-opacity="0"/></radialGradient>
+      <linearGradient id="spill"><stop stop-color="#ffc46b" stop-opacity=".5"/><stop offset=".55" stop-color="#ffb04a" stop-opacity=".12"/><stop offset="1" stop-color="#ffb04a" stop-opacity="0"/></linearGradient>
+      <linearGradient id="spillLow"><stop stop-color="#d99a4a" stop-opacity=".2"/><stop offset="1" stop-color="#d99a4a" stop-opacity="0"/></linearGradient>
+      <linearGradient id="body"><stop stop-color="#0f2a22"/><stop offset=".04" stop-color="#2d6552"/><stop offset=".5" stop-color="#1b4236"/><stop offset=".96" stop-color="#2a5f4d"/><stop offset="1" stop-color="#0f2a22"/></linearGradient>
+      <linearGradient id="carpet"><stop stop-color="#3a140f"/><stop offset=".5" stop-color="#6b2517"/><stop offset="1" stop-color="#3f1710"/></linearGradient>
+      <linearGradient id="aisle"><stop stop-color="#1b1009"/><stop offset=".5" stop-color="#3a2616"/><stop offset="1" stop-color="#1f140c"/></linearGradient>
+    </defs>
+    ${ballast}${sleepers}
+    <path d="M391 0V700" stroke="#53665d" stroke-width="3.4"/><path d="M390.3 0V700" stroke="#a3b3aa" stroke-width=".9"/>
+    ${ROOMS.map((r, i) => (r.state === 'taken' ? '' : `<path d="M${R} ${TOP + i * PITCH + 14}L402 ${TOP + i * PITCH - 18}V${TOP + i * PITCH + 98}L${R} ${TOP + i * PITCH + 66}Z" fill="url(#${r.state === 'picked' ? 'spill' : 'spillLow'})"/>`)).join('')}
+    <rect x="${L - 6}" y="0" width="${R - L + 12}" height="700" fill="#000" opacity=".4"/>
+    <rect x="${L - 4}" width="${R - L + 7}" height="700" fill="url(#body)"/>
+    <path d="M${L} 0V700" stroke="#d8b163" stroke-width="1"/>
+    <rect x="${L + 5}" width="${WALL - L - 5}" height="700" fill="url(#aisle)"/>
+    <rect x="35" width="34" height="700" fill="url(#carpet)"/><path d="M38.5 0V700M65.5 0V700" stroke="#c88344" stroke-width="1"/>${corridor}
+    ${ROOMS.map(room).join('')}${ROOMS.map(window_).join('')}
+    ${ROOMS.map((r, i) => (r.state === 'picked' ? `<rect x="${WALL}" y="${TOP + i * PITCH}" width="${R - WALL - 1}" height="${PITCH}" fill="none" stroke="#ffc46b" stroke-width="2.6"/><path d="M${WALL - 2} ${TOP + i * PITCH + 60}l-50 14v14l50-6Z" fill="#ffc46b" opacity=".13"/>` : '')).join('')}`
+
+  document.getElementById('tags').innerHTML = ROOMS.map((r, i) => {
+    const y = TOP + i * PITCH + 40
+    if (r.state === 'taken') return `<p class="tag gone" style="top:${y}px">Taken</p>`
+    return `<p class="tag ${r.state === 'picked' ? 'on' : ''}" style="top:${y}px"><b>€${r.price}</b>${r.note}</p>`
+  }).join('')
+</script>

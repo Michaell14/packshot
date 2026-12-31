@@ -1,0 +1,238 @@
+/* Everywhere a visitor's own screenshot can go: the strip that says so, the way there, and the phone at the end. */
+
+/*
+ * While a file is over the window, and for the answer to one that goes somewhere else or cannot be used. It hangs below the
+ * header. At the foot of the window are the controls that the visitor has just been brought to.
+ */
+.drop-note {
+  position: fixed;
+  z-index: 11;
+  inset: calc(var(--bar) + 12px) 0 auto;
+  width: max-content;
+  max-width: calc(100vw - 2 * var(--edge));
+  margin-inline: auto;
+  padding: 12px 20px 14px;
+  background: #111;
+  color: #fff;
+  pointer-events: none;
+}
+.drop-note:empty {
+  visibility: hidden;
+}
+
+/* The quiet way next to the large button. */
+.try {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.act .try + small {
+  flex-basis: 100%;
+}
+/* Beside the button of a phone there is room for two short lines, and one below them before the picture begins. */
+@media (max-aspect-ratio: 799/1000) {
+  .scene-picture .act {
+    flex-wrap: wrap;
+    gap: 8px 16px;
+  }
+  .scene-picture .act .try {
+    flex: 1;
+    line-height: 1.25;
+    text-wrap: balance;
+  }
+  .scene-picture .act small {
+    max-width: none;
+  }
+}
+/* On a short phone the picture begins right below the button. Beside the phone in it there is only paper. */
+@media (min-width: 341px) and (max-width: 599px) and (min-aspect-ratio: 53/100) and (max-aspect-ratio: 799/1000) {
+  .scene-picture .act small {
+    flex: 0 0 100%;
+    padding: 4px calc(100% - 8.2em) 0 0;
+    line-height: 1.35;
+  }
+}
+/* Where there is no room for a third thing, the small print waits until it has something to say of their app. */
+@media (max-width: 340px), (max-width: 739px) and (max-height: 499px) {
+  .act small:not(:has(button)) {
+    display: none;
+  }
+}
+@media (max-width: 739px) and (max-height: 499px) {
+  .scene-picture .try:has(+ small button) {
+    display: none;
+  }
+}
+/* On a tablet the three stand below each other, beside the phone. */
+@media (min-aspect-ratio: 7/10) and (max-aspect-ratio: 799/1000) {
+  .scene-picture .act {
+    flex-wrap: nowrap;
+  }
+  .scene-picture .act :is(.try, small) {
+    flex: none;
+    max-width: 14em;
+  }
+}
+
+/* Laid on the phone by `end.ts`. */
+.own-screen {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+}
+/*
+ * The last picture hangs on the paper that is on the roll. Chalk takes the ink of the first one, the others take white.
+ * Vermilion and sage are neither dark nor light, so there the light falls off a little more towards the words, on the
+ * paper and not on the phone.
+ */
+:is([data-end='vermilion'], [data-end='cobalt'], [data-end='sage']) :is(.end, .foot) {
+  --on-paper: #fff;
+  --on-paper-2: #fff;
+  --button-text: #111;
+}
+:is([data-end='vermilion'], [data-end='sage']) .end .plate::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgb(0 0 0 / var(--shade)) 50%, transparent 70%);
+  clip-path: polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, var(--phone));
+}
+[data-end='vermilion'] {
+  --shade: 0.16;
+}
+[data-end='sage'] {
+  --shade: 0.21;
+}
+/* The ground under the picture is that paper in the shade, so the words can be read there too. */
+[data-end='vermilion'] .end {
+  --paper: #bd3d29;
+}
+[data-end='cobalt'] .end {
+  --paper: #2a46ad;
+}
+[data-end='sage'] .end {
+  --paper: #3f725f;
+}
+[data-end='chalk'] .end {
+  --paper: #dfd8cd;
+}
+@media (max-aspect-ratio: 799/1000) {
+  :is([data-end='vermilion'], [data-end='sage']) .end .plate::after {
+    background: linear-gradient(rgb(0 0 0 / var(--shade)) 66%, transparent 86%);
+  }
+}
+
+/* The phone in the last picture, as a button. Nothing covers the app of somebody who has given one. */
+.end-phone {
+  position: absolute;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+.end-phone:focus-visible {
+  outline: 0;
+}
+.end-phone svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.end-phone polygon {
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.end-phone .glass {
+  fill: var(--blue-black);
+}
+/* It runs just outside the metal. */
+.end-phone .line {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+.end-phone:focus-visible .line,
+[data-drop] .end-phone .line {
+  opacity: 1;
+}
+[data-drop] .end-phone:not(.is-own) .glass {
+  opacity: 0.16;
+}
+@media (hover: hover) {
+  .end-phone:not(.is-own):hover .glass {
+    opacity: 0.16;
+  }
+}
+.words .end-own {
+  margin-top: 14px;
+}
+/* On a tablet the phone in the picture begins beside it, and on a phone much sooner. */
+@media (min-aspect-ratio: 7/10) and (max-aspect-ratio: 799/1000) {
+  .words .end-own {
+    max-width: 14em;
+  }
+}
+@media (max-width: 599px) and (min-aspect-ratio: 48/100) and (max-aspect-ratio: 799/1000) {
+  .words .end-own {
+    width: calc(36vw - var(--edge));
+    margin-top: 12px;
+    font-size: var(--small);
+    line-height: 1.35;
+  }
+}
+/* On a phone on its side there is no line left below the button. It takes the place of the small print. */
+@media (max-height: 499px) and (min-aspect-ratio: 4/5) {
+  .words:has(.end-own:not(:empty)) {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    column-gap: 20px;
+  }
+  .words:has(.end-own:not(:empty)) > :not(.act, .end-own) {
+    grid-column: 1 / -1;
+  }
+  .act:has(+ .end-own:not(:empty)) small {
+    display: none;
+  }
+  .words .end-own {
+    align-self: center;
+    margin-top: 12px;
+    font-size: var(--small);
+    line-height: 1.35;
+  }
+}
+
+/* In the picture of the editor their file is in the panel too, as the editor would show it there. */
+.screen {
+  container-type: inline-size;
+  --px: calc(100cqw / 1440);
+}
+.own-media {
+  position: absolute;
+  object-fit: cover;
+  object-position: top;
+  border-radius: calc(3 * var(--px));
+  /* The one below would show through where theirs is clear, and between two pixels at the edge. */
+  background: var(--dark);
+  box-shadow: 0 0 0 1px var(--dark);
+}
+.own-file {
+  position: absolute;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  background: var(--dark);
+  color: #acacb3;
+  font-size: calc(12.5 * var(--px));
+  font-weight: 480;
+  line-height: calc(16 * var(--px));
+  letter-spacing: 0;
+}
+.own-file small {
+  color: #929299;
+  font-size: calc(11 * var(--px));
+  line-height: inherit;
+}

@@ -1,0 +1,23 @@
+form {
+  display: grid;
+  gap: 8px;
+  max-width: 420px;
+  padding: 18px;
+}
+label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: var(--row);
+}
+input[type='radio'] {
+  margin: 0;
+  accent-color: var(--solid);
+}
+.save {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 6px;
+}

@@ -1,0 +1,261 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Lull: a website for wind forecasts at the top of a crane</title>
+<link rel="stylesheet" href="/fonts/@fontsource-variable/mona-sans/wdth.css">
+<link rel="stylesheet" href="/lib/base.css">
+<style>
+  :root { --sky: #74c8ff; --ink: #03142c; --ground: #0c50c8; }
+  body { background: var(--sky); color: var(--ink); font: 480 16px/24px 'Mona Sans Variable', sans-serif; }
+  #wind, #crane { position: absolute; left: 0; top: 0; }
+  .halo path { stroke: var(--sky); stroke-width: 7; }
+  nav { position: absolute; left: 64px; right: 64px; top: 26px; height: 44px; display: flex; align-items: center; font-size: 16.5px; font-weight: 520; }
+  nav b { font-size: 29px; font-weight: 720; font-stretch: 122%; letter-spacing: -.045em; margin-right: auto; }
+  nav span { margin-left: 38px; }
+  /* The sentence stands on the ground. Its last word does not. */
+  h1 { position: absolute; left: 56px; top: 0; font-size: 162px; line-height: 162px; font-weight: 660; letter-spacing: -.055em; white-space: nowrap; }
+  h1 i { font-style: normal; }
+  .more { position: absolute; left: 64px; top: 402px; width: 520px; }
+  .more p { font-size: 23px; line-height: 31px; font-weight: 480; letter-spacing: -.012em; }
+  .more div { display: flex; align-items: center; margin-top: 26px; gap: 22px; }
+  .more button { height: 58px; padding: 0 28px; background: var(--ink); color: #fff; font-size: 18px; font-weight: 600; border-radius: 6px; }
+  .more small { font-size: 16.5px; }
+  .day { position: absolute; left: 0; right: 0; bottom: 0; height: 206px; background: var(--ground); }
+  .day svg text { font-family: 'Mona Sans Variable'; }
+</style>
+<body>
+  <canvas id="wind"></canvas>
+  <section class="day"><svg id="day" width="1512" height="206"></svg></section>
+  <svg id="crane" width="1512" height="982"></svg>
+  <nav><b>Lull</b><span>The sensor</span><span>Forecasts</span><span>Site stories</span><span>Prices</span><span>Sign in</span></nav>
+  <div class="more"><p>A sensor on the jib and a forecast for the air around it. Know the next calm before the flags do.</p><div><button>Try it on one crane</button><small>£190 a month</small></div></div>
+  <h1 id="line">Li<i style="margin-right:.05em">f</i>t when it<i style="margin-left:.062em">’</i>s <i id="load"><i>c</i><i>a</i><i>l</i><i>m</i></i>.</h1>
+</body>
+<script type="module">
+  import { clamp, createNoise, mix, random, smooth } from '/lib/noise.js'
+  const FACE = "660 162px 'Mona Sans Variable'"
+  await Promise.all([document.fonts.load(FACE), document.fonts.ready])
+  const $ = (id) => document.getElementById(id)
+  const f = (v) => v.toFixed(1)
+  const GROUND = 776
+  const LIFT = 60
+
+  /* ------------------------------------------------------------------- wind */
+
+  // Lines of equal flow over a dome of calm air. Close lines are strong wind.
+  const W = 1512
+  const DOME = { x: 790, y: GROUND, a: 1010, b: 588, p: 2.5 }
+  const { fbm, noise } = createNoise(23)
+  const flow = (x, y) => {
+    const wx = x + 50 * noise(x / 700, y / 420 + 9)
+    const wy = y + 30 * fbm(x / 820 + 3, y / 420, 2)
+    const dy = wy - DOME.y
+    const r = (Math.abs((wx - DOME.x) / DOME.a) ** DOME.p + Math.abs(dy / DOME.b) ** DOME.p) ** (1 / DOME.p)
+    return r <= 1 ? 0 : dy * (1 - r ** -2.4)
+  }
+  const canvas = $('wind')
+  const dpr = devicePixelRatio
+  canvas.width = W * dpr
+  canvas.height = GROUND * dpr
+  canvas.style.width = `${W}px`
+  const c = canvas.getContext('2d')
+  c.scale(dpr, dpr)
+  const next = random(5)
+  const STEP = 6
+  const find = (x, level) => {
+    let [lo, hi] = [-460, DOME.y]
+    for (let i = 0; i < 24; i++) {
+      const mid = (lo + hi) / 2
+      if (flow(x, mid) < level) lo = mid
+      else hi = mid
+    }
+    return (lo + hi) / 2
+  }
+  const stroke = (points, weight, color) => {
+    const n = points.length
+    c.beginPath()
+    const side = (sign) => points.map(([x, y], i) => {
+      const [px, py] = points[Math.max(0, i - 1)]
+      const [qx, qy] = points[Math.min(n - 1, i + 1)]
+      const l = Math.hypot(qx - px, qy - py) || 1
+      const t = i / (n - 1)
+      const w = (sign * weight * smooth(0, 0.5, t) * (1 - smooth(0.82, 1, t)) + sign * 0.12) / 2
+      return [x - ((qy - py) / l) * w, y + ((qx - px) / l) * w]
+    })
+    for (const [x, y] of [...side(1), ...side(-1).reverse()]) c.lineTo(x, y)
+    c.fillStyle = color
+    c.fill()
+  }
+  for (let k = 1; k <= 78; k++) {
+    const level = -(0.5 + (k - 1) * 7.4)
+    let x = -next() * 300
+    while (x < W + 20) {
+      const length = mix(70, 760, next() ** 1.5)
+      const points = []
+      for (let u = x; u <= x + length; u += STEP) points.push([u, find(u, level)])
+      const [mx, my] = points[Math.floor(points.length / 2)]
+      const speed = flow(mx, my + 4) - flow(mx, my - 4)
+      const fade = smooth(66, 122, Math.min(...points.map((p) => p[1])))
+      const weight = clamp(speed / 8, 0.4, 2) * mix(0.5, 1.5, next() ** 1.5) * fade * 1.4
+      if (weight > 0.12) stroke(points, weight, next() < 0.3 ? '#fff' : next() < 0.22 ? '#03142c' : '#0c50c8')
+      x += length + mix(8, 60, next())
+    }
+  }
+
+  /* --------------------------------------------------------------- sentence */
+
+  const h1 = $('line')
+  const foot = document.createElement('i')
+  foot.style.cssText = 'display:inline-block;width:0;height:0'
+  h1.append(foot)
+  h1.style.top = `${GROUND - 1 - foot.getBoundingClientRect().bottom}px`
+  const load = $('load')
+  load.style.cssText = `position:relative;top:${-LIFT}px`
+  /** Where the ink of a letter reaches its top, once or for every hump, in pixels from its left edge and baseline. */
+  const crowns = (letter, spans) => {
+    const pad = 40
+    const probe = document.createElement('canvas')
+    probe.width = 260
+    probe.height = 240
+    const g = probe.getContext('2d', { willReadFrequently: true })
+    g.font = FACE
+    g.fillText(letter, pad, 180)
+    const wide = g.measureText(letter).width
+    const { data } = g.getImageData(0, 0, 260, 240)
+    const top = (x) => { for (let y = 0; y < 240; y++) if (data[(y * 260 + x) * 4 + 3] > 128) return y; return 240 }
+    return spans.map(([a, b]) => {
+      const columns = Array.from({ length: Math.round((b - a) * wide) }, (_, i) => Math.round(pad + a * wide) + i)
+      const high = Math.min(...columns.map(top))
+      const flat = columns.filter((x) => top(x) <= high + 1)
+      return [(flat[0] + flat.at(-1)) / 2 + 0.5 - pad, 180 - high]
+    })
+  }
+  const HOOKS = { c: [[0, 1]], a: [[0, 1]], l: [[0, 1]], m: [[0.24, 0.56], [0.6, 1]] }
+  const lugs = [...load.children].flatMap((el) => {
+    const left = el.getBoundingClientRect().left
+    return crowns(el.textContent, HOOKS[el.textContent]).map(([x, up]) => [left + x, GROUND - 1 - LIFT - up])
+  })
+
+  /* ------------------------------------------------------------------ crane */
+
+  const [ML, MR] = [1388, 1420]
+  const JIB = { y: 262, h: 21, from: ML, to: 700 }
+  const INK = 'fill="#03142c" stroke="none"'
+  let s = ''
+  const line = (x1, y1, x2, y2, w = 1.2) => { s += `<path d="M${f(x1)} ${f(y1)}L${f(x2)} ${f(y2)}" stroke-width="${w}"/>` }
+  const block = (x, y, w, h, r = 0) => { s += `<rect x="${f(x)}" y="${f(y)}" width="${f(w)}" height="${f(h)}" rx="${r}" ${INK}/>` }
+  // Mast: two chords, a rung every bay, a brace that changes side, a foot to stand on.
+  line(ML + 2, GROUND, ML + 2, 296, 4)
+  line(MR - 2, GROUND, MR - 2, 296, 4)
+  for (let y = GROUND - 8, i = 0; y > 300; y -= 29, i++) {
+    line(ML, y, MR, y, 1.9)
+    if (y - 29 > 296) line(i % 2 ? ML + 2 : MR - 2, y, i % 2 ? MR - 2 : ML + 2, y - 29, 1.6)
+  }
+  block(ML - 9, GROUND - 8, MR - ML + 18, 8)
+  // Slewing ring and turntable, without a gap from the mast to the arms.
+  block(ML - 5, 290, MR - ML + 10, 7)
+  block(ML - 1, 283, MR - ML + 2, 8)
+  block(ML - 4, JIB.y - 1.5, MR - ML + 8, 22.5)
+  // Jib: a flat bottom chord for the trolley, a top chord that comes down to the tip.
+  const top = (x) => mix(JIB.y - JIB.h, JIB.y - 8, clamp((JIB.from - x) / (JIB.from - JIB.to)) ** 1.6)
+  line(ML + 6, JIB.y, JIB.to, JIB.y, 3.2)
+  const BAYS = 42
+  const node = (i) => mix(JIB.from, JIB.to, i / BAYS)
+  line(JIB.from, JIB.y - JIB.h, JIB.from + 4, JIB.y - JIB.h, 2.4)
+  s += `<path d="M${JIB.from} ${JIB.y - JIB.h}${Array.from({ length: BAYS }, (_, i) => `L${f(node(i + 1))} ${f(top(node(i + 1)))}`).join('')}V${JIB.y}" stroke-width="2.4"/>`
+  s += `<path d="M${JIB.from} ${JIB.y - JIB.h}${Array.from({ length: BAYS }, (_, i) => `L${f(node(i + 1))} ${f(i % 2 ? top(node(i + 1)) : JIB.y)}`).join('')}" stroke-width="1.3"/>`
+  // Counter jib with a handrail and its weights, cut off by the page.
+  line(MR - 6, JIB.y, 1530, JIB.y, 3.2)
+  line(MR - 3, JIB.y - 15, 1530, JIB.y - 15, 1.6)
+  for (let x = MR + 14; x < 1520; x += 14) line(x, JIB.y, x, JIB.y - 15, 1.1)
+  for (const x of [1462, 1480, 1498]) block(x, JIB.y - 6, 16, 52)
+  // Tower head: its legs stand on the turntable. Tie bars hold both arms.
+  const HEAD = [1404, 146]
+  line(ML + 1, JIB.y, HEAD[0], HEAD[1], 3)
+  line(MR - 1, JIB.y, HEAD[0], HEAD[1], 3)
+  for (let i = 1; i < 7; i++) {
+    const t = i / 7
+    line(mix(ML + 1, HEAD[0], t), mix(JIB.y, HEAD[1], t), mix(MR - 1, HEAD[0], t), mix(JIB.y, HEAD[1], t), 1.4)
+  }
+  for (const x of [node(14), node(30)]) {
+    line(HEAD[0], HEAD[1], x, top(x) - 1, 1.9)
+    s += `<path d="M${f(x - 5)} ${f(top(x))}h10l-3 -5h-4Z" ${INK}/>`
+  }
+  line(HEAD[0], HEAD[1], 1530, JIB.y - 32, 1.9)
+  s += `<circle cx="${HEAD[0]}" cy="${HEAD[1] - 2}" r="4.4" ${INK}/>`
+  // Cab: hung from a bracket on the turntable, with someone in it.
+  line(ML - 48, JIB.y + 7, ML, JIB.y + 7, 3.2)
+  line(ML - 10, JIB.y + 40, ML + 1, JIB.y + 22, 2.4)
+  s += `<path d="M${ML - 11} ${JIB.y + 6}h-31l-7 15v24h38Z" ${INK}/>`
+  s += `<path d="M${ML - 15} ${JIB.y + 12}h-23.5l-6 13v5.5H${ML - 15}Z" fill="#74c8ff" stroke="none"/>`
+  s += `<circle cx="${ML - 25}" cy="${JIB.y + 20}" r="3.4" ${INK}/><path d="M${ML - 31.5} ${JIB.y + 31}v-2a6.5 5.5 0 0 1 13 0v2Z" ${INK}/>`
+  line(ML - 35, JIB.y + 12, ML - 35, JIB.y + 31, 1.3)
+  // The sensor this is all about: cups on a mast at the tip, and what they read.
+  const tip = JIB.to + 6
+  line(tip, JIB.y - 6, tip, JIB.y - 42, 2.4)
+  line(tip - 15, JIB.y - 43, tip + 15, JIB.y - 43, 1.8)
+  for (const e of [-15, 15]) s += `<path d="M${tip + e} ${JIB.y - 49.5}a6.5 6.5 0 0 0 0 13Z" ${INK}/>`
+  s += `<circle cx="${tip}" cy="${JIB.y - 43}" r="4.6" fill="#fff" stroke-width="2.2"/>`
+
+  // Trolley, ropes, hook block, spreader. The word hangs plumb, because it is calm.
+  const cx = (lugs[0][0] + lugs.at(-1)[0]) / 2
+  const BEAM = GROUND - LIFT - 166
+  const HOOK = BEAM - 74
+  block(cx - 21, JIB.y + 2, 42, 7, 1.5)
+  for (const e of [-13, 13]) s += `<circle cx="${f(cx + e)}" cy="${JIB.y + 1.5}" r="4" fill="#74c8ff" stroke-width="1.8"/>`
+  for (const e of [-7, 7]) line(cx + e, JIB.y + 9, cx + e, HOOK + 2, 1.7)
+  s += `<path d="M${f(cx - 11)} ${HOOK}h22v13l-6 9h-10l-6 -9Z" ${INK}/><circle cx="${f(cx)}" cy="${HOOK + 9}" r="3.6" fill="#74c8ff" stroke="none"/>`
+  s += `<path d="M${f(cx)} ${HOOK + 21}v7a6.4 6.4 0 1 1 -6.4 6.4" stroke-width="3.4"/>`
+  const [bl, br] = [lugs[0][0] - 12, lugs.at(-1)[0] + 12]
+  for (const e of [bl + 8, br - 8]) line(cx, HOOK + 38, e, BEAM, 2.1)
+  block(bl, BEAM - 3.5, br - bl, 7, 1)
+  // A chain for every crown. A shackle at its end goes through a lug that grows out of the letter.
+  const LINK = 6
+  for (const [x, y] of lugs) {
+    const eye = y - 6
+    for (let yy = eye - 9.5, i = 0; yy > BEAM + 1; yy -= LINK, i++) s += i % 2 ? `<path d="M${f(x)} ${f(yy - 3.4)}v6.8" stroke-width="2.2"/>` : `<rect x="${f(x - 2.4)}" y="${f(yy - 3.7)}" width="4.8" height="7.4" rx="2.4" stroke-width="1.6"/>`
+    s += `<path d="M${f(x - 9)} ${f(y + 2)}q3.4 -.6 3.8 -6.4a5.2 5.2 0 0 1 10.4 0q.4 5.8 3.8 6.4Z" ${INK}/><circle cx="${f(x)}" cy="${f(eye + 1.2)}" r="2.3" fill="#74c8ff" stroke="none"/>`
+    s += `<path d="M${f(x - 3.1)} ${f(eye + 1)}v-5a3.1 3.1 0 0 1 6.2 0v5" stroke-width="1.8"/>`
+  }
+
+  /* --------------------------------------------------------- the day, in gusts */
+
+  const [L, R] = [330, 1448]
+  const [OPEN, SHUT] = [8 * 60, 17 * 60]
+  const NOW = 13 * 60 + 12
+  const LIMIT = 38
+  const FLOOR = 160
+  const at = (m) => L + ((m - OPEN) / (SHUT - OPEN)) * (R - L)
+  const up = (v) => FLOOR - v * 1.62
+  const base = createNoise(71)
+  const HOURS = [[7, 40], [8, 47], [9.1, 53], [9.9, 34], [10.5, 30], [11.2, 47], [12.3, 53], [13.25, 45], [13.6, 42], [14.15, 30], [14.6, 28.5], [15, 32], [15.5, 47], [16.4, 50], [17.2, 42]]
+  const gust = (m) => {
+    const i = Math.max(1, HOURS.findIndex(([h]) => h * 60 >= m))
+    const [[a, u], [b, v]] = [HOURS[i - 1], HOURS[i]]
+    return mix(u, v, smooth(a * 60, b * 60, m)) + 5.5 * base.fbm(m / 12, 1.7, 3)
+  }
+  const clock = (m) => `${Math.floor(m / 60)}:${String(Math.round(m % 60)).padStart(2, '0')}`
+  // A window is time in which no gust at all reaches the limit.
+  const windows = []
+  for (let m = OPEN; m <= SHUT; m += 2) if (gust(m) < LIMIT) windows.at(-1)?.[1] === m - 2 ? (windows.at(-1)[1] = m) : windows.push([m, m])
+  const calm = windows.filter(([a, b]) => b - a >= 24)
+  const soon = calm.find(([a]) => a > NOW)
+  let d = ''
+  for (const [a, b] of calm) d += `<rect x="${f(at(a) - 1.5)}" y="50" width="${f(at(b) - at(a) + 3)}" height="${FLOOR - 50}" fill="${b < NOW ? '#0a3f9f' : '#fff'}"/>`
+  for (let m = OPEN; m <= SHUT; m += 2) {
+    const inside = m >= soon[0] && m <= soon[1]
+    const g = gust(m)
+    d += `<path d="M${f(at(m))} ${f(up(g * (0.56 + 0.12 * base.noise(m / 9, 8))))}V${f(up(g))}" stroke="${inside ? '#03142c' : m <= NOW ? '#a6dcff' : '#5f9df0'}" stroke-width="${m <= NOW || inside ? 2 : 1.4}"/>`
+  }
+  const limit = (a, b, color) => `<path d="M${f(a)} ${f(up(LIMIT))}H${f(b)}" stroke="${color}" stroke-width="1.5" stroke-dasharray=".1 4.6" stroke-linecap="round"/>`
+  d += limit(L, at(soon[0]) - 2, '#fff') + limit(at(soon[0]) + 2, at(soon[1]) - 1, '#0c50c8') + limit(at(soon[1]) + 4, R, '#fff')
+  d += `<text x="${L - 14}" y="${f(up(LIMIT) + 4.6)}" text-anchor="end" font-size="13.5" fill="#fff">Limit ${LIMIT}</text>`
+  for (let h = OPEN / 60; h <= SHUT / 60; h++) d += `<path d="M${f(at(h * 60))} ${FLOOR + 5}v5" stroke="#a6dcff" stroke-width="1.2"/><text x="${f(at(h * 60))}" y="${FLOOR + 25}" text-anchor="middle" font-size="13.5" fill="#d9f0ff">${h}:00</text>`
+  d += `<path d="M${f(at(NOW))} 46V${FLOOR + 10}" stroke="#fff" stroke-width="2"/><text x="${f(at(NOW))}" y="38" text-anchor="middle" font-size="15" font-weight="640" fill="#fff">Now, ${clock(NOW)}</text>`
+  d += `<text x="${f(at(soon[0]) - 1.5)}" y="38" font-size="15" font-weight="640" fill="#fff">Lift ${clock(soon[0])} to ${clock(soon[1])}</text>`
+  const LOADS = [[soon[0], 'Precast stair, 4.2 t'], [soon[0] + 40, 'Roof frames, 2.6 t']]
+  LOADS.forEach(([m, what], i) => { d += `<text x="${f(at(soon[0]) + 9)}" y="${69 + i * 16}" font-size="12.5" fill="#03142c"><tspan font-weight="680">${clock(m)}</tspan><tspan dx="6">${what}</tspan></text>` })
+  d += `<text x="64" y="68" font-size="22" font-weight="640" letter-spacing="-.4" fill="#fff">Harbour Street</text><text x="64" y="92" font-size="15" fill="#d9f0ff">Crane 2, jib at 64 m</text><text x="64" y="${FLOOR}" font-size="22" font-weight="640" letter-spacing="-.4" fill="#fff">${Math.round(gust(NOW))} km/h</text><text x="64" y="${FLOOR + 24}" font-size="15" fill="#d9f0ff">Gusts right now</text>`
+  $('day').innerHTML = d
+  s += `<text x="${tip - 28}" y="${JIB.y - 38}" text-anchor="end" font-family="Mona Sans Variable" font-size="17" font-weight="640" fill="#03142c" stroke="none">${Math.round(gust(NOW))} km/h</text>`
+  $('crane').innerHTML = `<g fill="none" stroke-linejoin="round" class="halo">${s.replace(/<text.*?<\/text>/, '')}</g><g fill="none" stroke="#03142c" stroke-linejoin="round">${s}</g>`
+</script>

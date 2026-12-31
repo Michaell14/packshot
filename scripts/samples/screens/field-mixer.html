@@ -1,0 +1,276 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Room Tone: mixing a field recording session</title>
+<link rel="stylesheet" href="/fonts/@fontsource-variable/hanken-grotesk/index.css">
+<link rel="stylesheet" href="/fonts/@fontsource-variable/martian-mono/standard.css">
+<link rel="stylesheet" href="/lib/base.css">
+<style>
+  :root { --bg: #dcddd8; --panel: #e8e9e4; --line: #b9bab3; --ink: #1c1d1a; --soft: #6c6e67; --rec: #d8371c; }
+  body { background: var(--bg); color: var(--ink); font: 520 13px/16px 'Hanken Grotesk Variable', sans-serif; letter-spacing: -.003em; }
+  .mono { font-family: 'Martian Mono Variable', monospace; font-stretch: 87%; letter-spacing: -.02em; }
+  .title { position: absolute; inset: 0 0 auto; height: 38px; display: flex; justify-content: space-between; align-items: center; padding: 0 20px; border-bottom: 1px solid var(--line); }
+  .title i { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 8px; background: #bcbdb6; }
+  .title b { font-weight: 650; margin-left: 14px; }
+  .title span { color: var(--soft); }
+
+  .transport { position: absolute; inset: 39px 0 auto; height: 76px; background: var(--panel); border-bottom: 1px solid var(--line); }
+  .keys { position: absolute; left: 20px; top: 16px; display: flex; gap: 2px; }
+  .keys button { width: 47px; height: 44px; background: #d3d4ce; display: grid; place-items: center; box-shadow: inset 0 -2px 0 #0000001c, inset 0 1px 0 #ffffffa0; }
+  .keys button:first-child { border-radius: 6px 0 0 6px; }
+  .keys button:last-child { border-radius: 0 6px 6px 0; }
+  .keys .on { background: var(--ink); color: #f4f4ee; box-shadow: none; }
+  .clock { position: absolute; left: 252px; top: 17px; font-size: 38px; line-height: 44px; font-weight: 420; letter-spacing: -.075em; }
+  .clock span { color: #9a9c94; }
+  .facts { position: absolute; left: 590px; top: 20px; display: flex; gap: 34px; }
+  .facts p { color: var(--soft); font-size: 12.5px; }
+  .facts b { display: block; color: var(--ink); font-size: 14px; line-height: 20px; font-weight: 480; }
+  #loud { position: absolute; right: 20px; top: 14px; }
+  #loud text { font: 420 9.5px 'Martian Mono Variable'; font-stretch: 87%; fill: var(--soft); }
+
+  .ruler { position: absolute; left: 0; top: 116px; }
+  .ruler text { font: 420 10px 'Martian Mono Variable'; font-stretch: 87%; fill: var(--soft); letter-spacing: -.02em; }
+  .ruler .mark { font: 620 12px 'Hanken Grotesk Variable'; fill: var(--ink); letter-spacing: 0; }
+  .heads { position: absolute; left: 0; top: 158px; width: 232px; }
+  .heads li { height: 74px; border-bottom: 1px solid var(--line); padding: 12px 14px 0 20px; position: relative; background: var(--panel); }
+  .heads li b { display: block; font-weight: 660; font-size: 14.5px; line-height: 18px; letter-spacing: -.012em; }
+  .heads li em { font-style: normal; color: var(--soft); font-size: 12.5px; }
+  .heads li u { position: absolute; left: 0; top: 0; bottom: 0; width: 6px; }
+  .heads .ms { position: absolute; right: 14px; top: 12px; display: flex; gap: 3px; }
+  .heads .ms span { width: 21px; height: 20px; border-radius: 3px; background: #d3d4ce; color: var(--soft); display: grid; place-items: center; font-size: 11.5px; font-weight: 700; }
+  #lanes { position: absolute; left: 232px; top: 158px; width: 1280px; height: 450px; }
+  #over { position: absolute; left: 232px; top: 116px; }
+  #over text { font: 640 12px 'Hanken Grotesk Variable'; }
+
+  .mixer { position: absolute; left: 0; top: 608px; right: 0; bottom: 0; border-top: 1px solid #9d9f97; background: var(--bg); }
+  .strips { position: absolute; left: 20px; top: 16px; display: flex; gap: 8px; }
+  #field { position: absolute; right: 20px; top: 16px; }
+  #field text { font: 560 12px 'Hanken Grotesk Variable'; fill: var(--ink); }
+  #field .deg { font: 420 9.5px 'Martian Mono Variable'; font-stretch: 87%; fill: var(--soft); }
+</style>
+<body>
+  <div class="title"><div><i></i><i></i><i></i><b>Estuary at low water</b> <span>&nbsp;Take 3, edited 21:40</span></div><div><span>48 kHz, 32-bit float</span></div></div>
+  <div class="transport">
+    <div class="keys">
+      <button><svg width="16" height="14" fill="currentColor"><path d="M0 0h2.5v14H0ZM15 0v14L3.5 7Z"/></svg></button>
+      <button class="on"><svg width="14" height="16" fill="currentColor"><path d="M1 0 14 8 1 16Z"/></svg></button>
+      <button><svg width="13" height="13" fill="currentColor"><path d="M0 0h13v13H0Z"/></svg></button>
+      <button><svg width="15" height="15"><circle cx="7.5" cy="7.5" r="7.5" fill="#d8371c"/></svg></button>
+    </div>
+    <p class="clock mono"><span>00:</span>14:32<span>.08</span></p>
+    <div class="facts"><p>Snap<b>Zero crossing</b></p><p>Crossfade<b class="mono">180 ms</b></p><p>Wind cut<b class="mono">80 Hz</b></p></div>
+    <svg id="loud" width="500" height="48"></svg>
+  </div>
+  <svg class="ruler" width="1512" height="42" id="ruler"></svg>
+  <ol class="heads" id="heads"></ol>
+  <canvas id="lanes"></canvas>
+  <svg id="over" width="1280" height="492"></svg>
+  <div class="mixer"><div class="strips" id="strips"></div><svg id="field" width="470" height="342"></svg></div>
+</body>
+<script type="module">
+  import { clamp, createNoise, mix, random, smooth } from '/lib/noise.js'
+
+  await document.fonts.load("620 11.5px 'Hanken Grotesk Variable'")
+  const $ = (id) => document.getElementById(id)
+  const START = 13 * 60
+  const PX = 1280 / 200
+  const NOW = 14 * 60 + 32.08
+  const xAt = (s) => (s - START) * PX
+  const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`
+
+  const hit = (t, at, decay) => (t < at ? 0 : Math.exp(-(t - at) / decay))
+  const { noise } = createNoise(3)
+  const r = random(77)
+  const calls = Array.from({ length: 26 }, () => 786 + r() * 190).sort((a, b) => a - b)
+  const knocks = Array.from({ length: 15 }, (_, i) => 832 + i * 7.7 + r() * 4)
+
+  // Loudness over time, in 0..1, for each source. `rough` is how ragged the peaks are.
+  const TRACKS = [
+    { name: 'Curlews', mic: 'Shotgun, 220°', color: '#f2ab1d', dark: '#8a5a00', db: -8.2, pan: 34, az: 38, dist: 0.74, level: 0.72, rough: 0.55,
+      clips: [[783, 846, 'Curlews 01'], [858, 979, 'Curlews 02, two birds']], env: (t) => 0.07 + calls.reduce((a, c) => a + 0.75 * Math.sin(Math.PI * clamp((t - c) / 1.9)) ** 0.7 * (0.5 + 0.5 * Math.abs(Math.sin((t - c) * 17))), 0) },
+    { name: 'Creek', mic: 'Hydrophone, 1.4 m', color: '#3d7fdd', dark: '#0d3a80', db: -14.5, pan: -20, az: -74, dist: 0.62, level: 0.55, rough: 0.35,
+      clips: [[780, 930, 'Creek draining'], [934, 980, 'Creek, slack']], env: (t) => 0.5 + 0.26 * noise(t / 9, 1) + 0.34 * Math.max(0, noise(t * 1.7, 5)) - 0.22 * smooth(900, 980, t) },
+    { name: 'Hawser', mic: 'Contact mic, quay ring', color: '#d9553a', dark: '#7a1d0b', db: -11, pan: 0, az: 6, dist: 0.3, level: 0.62, rough: 0.5,
+      clips: [[826, 948, 'Hawser under load']], env: (t) => 0.04 + knocks.reduce((a, k, i) => a + (0.5 + 0.45 * ((i * 7) % 5) / 5) * hit(t, k, 0.55 + (i % 3) * 0.35), 0) },
+    { name: 'Water, wide', mic: 'Omni pair, 60 cm', color: '#8fae45', dark: '#3f5410', db: -17.8, pan: 0, az: 180, dist: 0.62, level: 0.44, rough: 0.28,
+      clips: [[780, 980, 'Shoreline, both channels']], env: (t) => 0.26 + 0.62 * Math.max(0, Math.sin(t / 2.55 + 0.9 * Math.sin(t / 19))) ** 2.4 * (0.65 + 0.35 * noise(t / 12, 8)) },
+    { name: 'Boardwalk', mic: 'Binaural, walking', color: '#eda1b6', dark: '#8c2d4d', db: -12.6, pan: -45, az: -118, dist: 0.8, level: 0.5, rough: 0.45,
+      clips: [[803, 862, 'Boardwalk, outbound'], [906, 958, 'Boardwalk, back']], env: (t) => 0.06 + 0.98 * hit((t / 0.62) % 1, 0, 0.2) * (0.6 + 0.4 * noise(t / 3, 2)) },
+    { name: 'Room tone', mic: 'Omni pair, empty hide', color: '#5b5d57', dark: '#1c1d1a', db: -31, pan: 0, az: 0, dist: 0, level: 0.2, rough: 0.2, light: true,
+      clips: [[780, 980, 'Hide, door closed']], env: () => 0.1 },
+  ]
+
+  /* -------------------------------------------------------------- timeline */
+
+  $('ruler').innerHTML = `<rect width="1512" height="42" fill="#dcddd8"/><path d="M0 41.5H1512" stroke="#9d9f97"/>` +
+    Array.from({ length: 41 }, (_, i) => {
+      const t = START + i * 5
+      const x = 232 + xAt(t)
+      return `<path d="M${x + 0.5} 42v${i % 4 ? -5 : -10}" stroke="#8d8f87"/>${i % 4 || i === 40 ? '' : `<text x="${x + 5}" y="38">${clock(t)}</text>`}`
+    }).join('')
+
+  $('heads').innerHTML = TRACKS.map((t) => `<li><u style="background:${t.color}"></u><b>${t.name}</b><em>${t.mic}</em><div class="ms"><span>M</span><span>S</span></div></li>`).join('')
+
+  const D = 2
+  const canvas = $('lanes')
+  canvas.width = 1280 * D
+  canvas.height = 450 * D
+  const ctx = canvas.getContext('2d')
+  ctx.scale(D, D)
+  ctx.fillStyle = '#d3d4ce'
+  ctx.fillRect(0, 0, 1280, 450)
+  for (let i = 0; i <= 40; i++) {
+    ctx.fillStyle = i % 4 ? '#cbccc5' : '#bfc0b9'
+    ctx.fillRect(xAt(START + i * 5), 0, 0.5, 450)
+  }
+  TRACKS.forEach((t, row) => {
+    const top = row * 75 - row
+    ctx.fillStyle = '#b9bab3'
+    ctx.fillRect(0, top + 73.5, 1280, 0.5)
+    for (const [from, to, label] of t.clips) {
+      const x0 = Math.max(0, xAt(from))
+      const x1 = Math.min(1280, xAt(to))
+      ctx.save()
+      ctx.beginPath()
+      ctx.roundRect(x0 + (from > START ? 0.5 : -8), top + 3, x1 - x0 - (from > START ? 1 : -7) + (to >= START + 200 ? 8 : 0), 68, 4)
+      ctx.clip()
+      ctx.fillStyle = t.color
+      ctx.fillRect(x0, top, x1 - x0, 74)
+      ctx.fillStyle = t.dark
+      ctx.globalAlpha = 0.16
+      ctx.fillRect(x0, top + 3, x1 - x0, 17)
+      ctx.globalAlpha = 1
+      const mid = top + 45
+      for (let px = Math.floor(x0 * D); px < x1 * D; px++) {
+        const s = START + px / D / PX
+        const fade = smooth(from, from + 5, s) * (1 - smooth(to - 6, to, s)) || (from <= START && s < from + 5 ? 1 : 0)
+        const f = from <= START ? 1 - smooth(to - 6, to, s) * (to < START + 200 ? 1 : 0) : to >= START + 200 ? smooth(from, from + 5, s) : fade
+        const e = clamp(t.env(s)) * f
+        const up = e * (1 - t.rough + t.rough * Math.pow(r(), 0.7)) * 24 + 0.35
+        const down = e * (1 - t.rough + t.rough * Math.pow(r(), 0.7)) * 24 + 0.35
+        ctx.fillStyle = t.light ? '#c9cbc4' : t.dark
+        ctx.globalAlpha = 0.55
+        ctx.fillRect(px / D, mid - up, 1 / D, up + down)
+        ctx.globalAlpha = 1
+        ctx.fillRect(px / D, mid - up * 0.58, 1 / D, (up + down) * 0.58)
+      }
+      // Fade handles are cut out of the clip.
+      ctx.fillStyle = '#d3d4ce'
+      if (from > START) {
+        ctx.globalAlpha = 0.55
+        ctx.beginPath()
+        ctx.moveTo(x0, top + 20)
+        ctx.lineTo(x0 + 5 * PX, top + 20)
+        ctx.quadraticCurveTo(x0 + 2 * PX, top + 24, x0, top + 72)
+        ctx.fill()
+      }
+      if (to < START + 200) {
+        ctx.globalAlpha = 0.55
+        ctx.beginPath()
+        ctx.moveTo(x1, top + 20)
+        ctx.lineTo(x1 - 6 * PX, top + 20)
+        ctx.quadraticCurveTo(x1 - 2 * PX, top + 24, x1, top + 72)
+        ctx.fill()
+      }
+      ctx.globalAlpha = 1
+      ctx.fillStyle = t.light ? '#eeeee8' : '#1c1d1a'
+      ctx.font = "620 11.5px 'Hanken Grotesk Variable'"
+      ctx.fillText(label, x0 + 8, top + 15.5)
+      ctx.restore()
+    }
+  })
+
+  const now = xAt(NOW)
+  const automation = [[780, 0.42], [812, 0.42], [838, 0.3], [858, 0.32], [872, 0.72], [906, 0.72], [930, 0.5], [980, 0.46]]
+  const ay = (v) => 42 + 72 - v * 52
+  const flag = (t, label) => `<path d="M${xAt(t) + 0.5} 6V42" stroke="#1c1d1a"/><path d="M${xAt(t)} 6h${label.length * 6.1 + 15}l-5 8 5 8h-${label.length * 6.1 + 15}Z" fill="#1c1d1a"/><text x="${xAt(t) + 7}" y="18.5" fill="#f4f4ee">${label}</text>`
+  $('over').innerHTML = `
+    <path d="M${automation.map(([t, v]) => `${xAt(t)} ${ay(v)}`).join('L')}" fill="none" stroke="#1c1d1a" stroke-width="1.5"/>
+    ${automation.slice(1, -1).map(([t, v]) => `<circle cx="${xAt(t)}" cy="${ay(v)}" r="3.6" fill="#fff" stroke="#1c1d1a" stroke-width="1.5"/>`).join('')}
+    ${flag(800, 'Path begins')}${flag(858, 'Two birds up')}${flag(934, 'Tide turns')}
+    <rect x="${now - 0.75}" y="26" width="1.5" height="466" fill="#d8371c"/><path d="M${now - 7} 26h14v7l-7 8-7-8Z" fill="#d8371c"/>`
+
+  /* ----------------------------------------------------------------- mixer */
+
+  const DB = [6, 0, -6, -12, -18, -24, -36, -60]
+  const pos = (db) => (db > -24 ? (6 - db) / 30 * 0.72 : 0.72 + ((-24 - db) / 36) * 0.28)
+  const strip = (t, i, master) => {
+    const w = 134
+    const h = 342
+    const fy = 88
+    const fh = 200
+    const cap = fy + pos(master ? -2 : t.db) * fh
+    const level = master ? 0.7 : t.level
+    const meter = (x, l) => Array.from({ length: 50 }, (_, k) => {
+      const v = 1 - k / 50
+      const lit = v <= l
+      const c = v > 0.92 ? '#d8371c' : v > 0.74 ? '#f2ab1d' : '#3f7f4c'
+      const hold = Math.abs(v - (l + 0.09)) < 0.0101
+      return `<rect x="${x}" y="${fy + k * 4}" width="9" height="3" fill="${lit || hold ? c : '#bcbdb6'}"/>`
+    }).join('')
+    const a = ((master ? 0 : t.pan) / 50) * 135
+    const arc = (deg, rad) => [Math.sin((deg * Math.PI) / 180) * rad, -Math.cos((deg * Math.PI) / 180) * rad]
+    const p0 = arc(0, 23)
+    const p1 = arc(a, 23)
+    return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">
+      <rect width="${w}" height="${h}" rx="6" fill="#e8e9e4"/>
+      <g transform="translate(${master ? 67 : 32} 40)"><circle r="23" fill="none" stroke="#bcbdb6" stroke-width="3" stroke-dasharray="108.4 200" transform="rotate(135)"/>
+        ${Math.abs(a) > 1 ? `<path d="M${p0}A23 23 0 0 ${a > 0 ? 1 : 0} ${p1}" fill="none" stroke="${t.color}" stroke-width="3"/>` : ''}
+        <circle r="17.5" fill="url(#knob)"/><circle r="17" fill="none" stroke="#fff" stroke-opacity=".5"/><path d="M0-15.5V-7" stroke="#f4f4ee" stroke-width="2.5" stroke-linecap="round" transform="rotate(${a})"/></g>
+      ${master ? '' : `<text x="66" y="36" font-size="12" fill="#6c6e67">Pan</text><text class="mono" x="66" y="53" font-size="12.5" font-family="Martian Mono Variable" fill="#1c1d1a">${t.pan ? Math.abs(t.pan) + (t.pan < 0 ? ' L' : ' R') : 'Centre'}</text>`}
+      ${DB.map((d) => `<path d="M14 ${fy + pos(d) * fh}h${d ? 26 : 32}" stroke="${d ? '#b9bab3' : '#1c1d1a'}"/><text x="${w - 14}" y="${fy + pos(d) * fh + 3.5}" text-anchor="end" font-family="Martian Mono Variable" font-size="9" fill="#8b8d85">${d > 0 ? '+' + d : d}</text>`).join('')}
+      <rect x="26" y="${fy - 4}" width="4" height="${fh + 8}" rx="2" fill="#1c1d1a"/>
+      ${meter(60, level)}${meter(72, level * 0.93)}
+      <rect x="10" y="${cap - 17}" width="36" height="38" rx="4" fill="#000" opacity=".16"/>
+      <rect x="10" y="${cap - 20}" width="36" height="38" rx="4" fill="url(#cap)"/><rect x="10.5" y="${cap - 19.5}" width="35" height="37" rx="3.5" fill="none" stroke="#fff" stroke-opacity=".22"/>
+      ${[-13, -9, -5, 5, 9, 13].map((o) => `<path d="M14 ${cap - 1 + o}h28" stroke="#000" stroke-opacity=".35"/>`).join('')}
+      <rect x="10" y="${cap - 2.5}" width="36" height="3" fill="${master ? '#f4f4ee' : t.color}"/>
+      <text x="14" y="${h - 26}" font-size="13.5" font-weight="680" letter-spacing="-.01em" fill="#1c1d1a">${master ? 'Mix' : t.name}</text>
+      <text x="14" y="${h - 10}" font-family="Martian Mono Variable" font-size="11.5" letter-spacing="-.02em" fill="#6c6e67">${master ? '−2.0' : String(t.db.toFixed(1)).replace('-', '−')} dB</text>
+      ${master ? '' : `<rect x="${w - 26}" y="${h - 36}" width="12" height="12" rx="6" fill="${t.color}"/>`}
+    </svg>`
+  }
+  const defs = `<svg width="0" height="0" style="position:absolute"><defs>
+    <linearGradient id="cap" x2="0" y2="1"><stop stop-color="#5b5d57"/><stop offset=".48" stop-color="#2a2b28"/><stop offset=".52" stop-color="#3a3b37"/><stop offset="1" stop-color="#20211e"/></linearGradient>
+    <linearGradient id="knob" x2="0" y2="1"><stop stop-color="#4d4f4a"/><stop offset="1" stop-color="#20211e"/></linearGradient></defs></svg>`
+  $('strips').innerHTML = defs + TRACKS.map((t, i) => strip(t, i)).join('') + strip({ color: '#1c1d1a' }, 6, true)
+
+  /* ------------------------------------------------------------ placement */
+
+  const cx = 235
+  const cy = 172
+  const R = 143
+  let rings = ''
+  for (const k of [0.33, 0.66, 1]) rings += `<circle cx="${cx}" cy="${cy}" r="${R * k}" fill="none" stroke="#b9bab3"/>`
+  let ticks = ''
+  for (let d = 0; d < 360; d += 5) {
+    const s = Math.sin((d * Math.PI) / 180)
+    const c = -Math.cos((d * Math.PI) / 180)
+    ticks += `M${cx + s * R} ${cy + c * R}L${cx + s * (R - (d % 45 ? 4 : 10))} ${cy + c * (R - (d % 45 ? 4 : 10))}`
+  }
+  const dot = (t) => {
+    const a = (t.az * Math.PI) / 180
+    const x = cx + Math.sin(a) * t.dist * R
+    const y = cy - Math.cos(a) * t.dist * R
+    const size = 13 + t.level * 26
+    const left = x > cx + 100
+    return `<circle cx="${x}" cy="${y}" r="${size + 11}" fill="${t.color}" opacity=".22"/><circle cx="${x}" cy="${y}" r="${size}" fill="${t.color}" opacity=".5"/><circle cx="${x}" cy="${y}" r="9" fill="${t.color}" stroke="#1c1d1a" stroke-width="2"/>
+      <text x="${x + (left ? -14 : 15)}" y="${y + 4}" text-anchor="${left ? 'end' : 'start'}" style="font-weight:650">${t.name}</text>`
+  }
+  $('field').innerHTML = `<rect width="470" height="342" rx="6" fill="#e8e9e4"/>${rings}<path d="${ticks}" stroke="#8d8f87"/>
+    <path d="M${cx} ${cy}L${cx - 101} ${cy - 101}A143 143 0 0 1 ${cx + 101} ${cy - 101}Z" fill="#1c1d1a" opacity=".045"/>
+    ${[[0, 'Front', 0, -8], [90, '90°', 8, 3], [180, '180°', 0, 15], [270, '270°', -8, 3]].map(([d, l, ox, oy]) => `<text class="deg" x="${cx + Math.sin((d * Math.PI) / 180) * R + ox}" y="${cy - Math.cos((d * Math.PI) / 180) * R + oy}" text-anchor="${ox > 0 ? 'start' : ox < 0 ? 'end' : 'middle'}">${l}</text>`).join('')}
+    <circle cx="${cx}" cy="${cy}" r="8" fill="#1c1d1a"/><path d="M${cx - 4.5} ${cy - 6}L${cx} ${cy - 14}L${cx + 4.5} ${cy - 6}Z" fill="#1c1d1a"/>
+    ${TRACKS.filter((t) => t.dist).map(dot).join('')}
+    <text x="16" y="26" style="font-weight:660;font-size:14.5px">Placement</text><text x="16" y="43" style="fill:#6c6e67;font-size:12.5px">Binaural</text>`
+
+  /* -------------------------------------------------------------- loudness */
+
+  let bars = ''
+  for (let i = 0; i < 150; i++) {
+    const v = 0.42 + 0.16 * noise(i / 9, 30) + 0.2 * noise(i / 2.3, 11) + 0.3 * smooth(100, 135, i)
+    const h = clamp(v, 0.08, 1) * 34
+    bars += `<rect x="${i * 2.6}" y="${34 - h}" width="1.6" height="${h}" fill="${i > 146 ? '#d8371c' : '#1c1d1a'}" opacity="${mix(0.25, 1, i / 150)}"/>`
+  }
+  $('loud').innerHTML = `${bars}<path d="M0 12.5H390" stroke="#d8371c" stroke-dasharray="2 3"/><text x="0" y="47">Last two minutes</text><text x="390" y="47" text-anchor="end">Target −23</text>
+    <text x="500" y="24" text-anchor="end" style="font-size:25px;letter-spacing:-.07em;fill:#1c1d1a">−22.6</text><text x="500" y="47" text-anchor="end">LUFS short</text>`
+</script>

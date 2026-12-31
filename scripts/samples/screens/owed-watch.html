@@ -1,0 +1,29 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Dues on the wrist: the one sum that is due next</title>
+<link rel="stylesheet" href="/fonts/@fontsource-variable/archivo/wdth.css">
+<link rel="stylesheet" href="/lib/base.css">
+<style>
+  body { background: #000; color: #fff; font: 640 18px/21px 'Archivo Variable', sans-serif; font-variant-numeric: tabular-nums; }
+  .top { position: absolute; left: 20px; right: 20px; top: 16px; display: flex; justify-content: space-between; }
+  svg { position: absolute; left: 0; top: 0; }
+  svg text { font: 760 100px 'Archivo Variable'; font-stretch: 62%; fill: #fff; }
+  .due { position: absolute; left: 0; right: 0; bottom: 0; height: 66px; background: #ffe500; color: #000; padding: 13px 20px 0; line-height: 20px; }
+  .due b { display: block; font-weight: 800; }
+</style>
+<body>
+  <div class="top"><span>Dues</span><span>8:47</span></div>
+  <svg width="211" height="257"><text id="sum">9,800</text></svg>
+  <div class="due"><b>Halvorsen</b>due tomorrow</div>
+</body>
+<script type="module">
+  // From one side of the face to the other, and as tall as the bar below lets it.
+  const [LEFT, WIDTH, TOP, BASE] = [15, 181, 50, 160]
+  const CAP = 68.6
+  window.ready = document.fonts.load('760 100px "Archivo Variable"').then(() => {
+    const sum = document.getElementById('sum')
+    const { x, width } = sum.getBBox()
+    const k = WIDTH / width
+    sum.setAttribute('transform', `matrix(${k} 0 0 ${(BASE - TOP) / CAP} ${LEFT - x * k} ${BASE})`)
+  })
+</script>

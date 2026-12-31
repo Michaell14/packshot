@@ -1,0 +1,181 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Stet: code review marked up like a manuscript</title>
+<link rel="stylesheet" href="/fonts/@fontsource-variable/commit-mono/index.css">
+<link rel="stylesheet" href="/fonts/@fontsource-variable/commit-mono/wght-italic.css">
+<link rel="stylesheet" href="/fonts/@fontsource-variable/literata/opsz.css">
+<link rel="stylesheet" href="/fonts/@fontsource-variable/literata/opsz-italic.css">
+<link rel="stylesheet" href="/fonts/@fontsource-variable/schibsted-grotesk/index.css">
+<link rel="stylesheet" href="/lib/base.css">
+<style>
+  :root { --paper: #fdfdfd; --ink: #1d2026; --soft: #71757e; --line: #e3e5e8; --red: #d6312b; --blue: #1c4fd6; --side: #f1f3f5; }
+  body { background: var(--paper); color: var(--ink); font: 480 13.5px/18px 'Schibsted Grotesk Variable', sans-serif; }
+  .side { position: absolute; left: 0; top: 0; bottom: 0; width: 248px; background: var(--side); border-right: 1px solid var(--line); }
+  .lights { position: absolute; left: 20px; top: 13px; display: flex; gap: 8px; }
+  .lights i { width: 12px; height: 12px; border-radius: 50%; background: #cdd1d6; }
+  .side h2 { font-size: 13px; font-weight: 480; color: var(--soft); margin: 0 0 7px; }
+  .side section { position: absolute; left: 20px; right: 16px; }
+  .files li { padding: 9px 10px 10px; margin: 0 -8px 1px -10px; border-radius: 6px; }
+  .files li.on { background: var(--paper); box-shadow: 0 0 0 1px var(--line); }
+  .files b { display: block; font-weight: 640; font-size: 14px; letter-spacing: -.005em; }
+  .files em { font-style: normal; color: var(--soft); font-size: 12.5px; }
+  .files svg { margin-top: 7px; }
+  .people li { display: flex; align-items: center; gap: 9px; height: 34px; }
+  .people i { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font: 640 11.5px 'Schibsted Grotesk Variable'; color: #fff; }
+  .people em, .checks em { font-style: normal; color: var(--soft); margin-left: auto; }
+  .checks li { display: flex; height: 27px; align-items: center; gap: 8px; }
+
+  header { position: absolute; left: 288px; right: 32px; top: 48px; }
+  h1 { font: 560 31px/36px 'Literata Variable', serif; letter-spacing: -.024em; }
+  header p { color: var(--soft); margin-top: 6px; font-size: 14px; }
+  header p b { color: var(--ink); font-weight: 600; }
+  .do { position: absolute; right: 0; top: 4px; display: flex; gap: 8px; }
+  .do button { height: 38px; padding: 0 17px; border-radius: 6px; font-weight: 620; font-size: 14.5px; box-shadow: inset 0 0 0 1.3px #c9cdd3; }
+  .do .go { background: var(--blue); color: #fff; box-shadow: none; }
+
+  #code { position: absolute; left: 248px; top: 137px; width: 768px; bottom: 0; border-top: 1px solid var(--line); padding-top: 14px; font: 420 14.2px/23px 'Commit Mono Variable', monospace; white-space: pre; letter-spacing: -.008em; }
+  #code div { height: 23px; position: relative; padding-left: 66px; }
+  #code div::before { content: attr(data-n); position: absolute; left: 0; width: 44px; text-align: right; color: #b0b5bd; font-size: 12px; }
+  #code div.here { background: #eef3fe; }
+  #code div.here::before { color: var(--blue); font-weight: 600; }
+  #code div.new::after { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--blue); }
+  #code div.mix::after { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: linear-gradient(var(--red) 50%, var(--blue) 50%); }
+  #code div.old::after { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--red); }
+  .k { font-weight: 640; }
+  .c { color: #71757e; font-style: italic; }
+  .s { color: #54707a; }
+  ins { text-decoration: none; color: var(--blue); }
+  del { color: #d6312ba6; text-decoration: line-through; text-decoration-color: var(--red); text-decoration-thickness: 1.7px; }
+
+  .note { position: absolute; left: 1062px; width: 414px; }
+  .note p { font: 430 16px/23.5px 'Literata Variable', serif; letter-spacing: -.006em; }
+  .note .by { font: 620 13px/18px 'Schibsted Grotesk Variable', sans-serif; margin-bottom: 2px; letter-spacing: 0; }
+  .note .by span { color: var(--soft); font-weight: 460; margin-left: 5px; }
+  .note code { font: 440 13.6px 'Commit Mono Variable'; letter-spacing: -.01em; }
+  .reply { margin-top: 12px; padding-left: 15px; position: relative; }
+  .reply::before { content: ''; position: absolute; left: 0; top: 4px; bottom: 5px; width: 1.5px; background: #cdd1d6; }
+  .fix { margin-top: 12px; display: flex; align-items: center; justify-content: space-between; background: #eef3fe; border-radius: 6px; padding: 0 6px 0 13px; height: 42px; }
+  .fix code { font-size: 13px; color: var(--ink); }
+  .fix button { height: 30px; padding: 0 13px; border-radius: 4px; background: var(--blue); color: #fff; font-weight: 620; font-size: 13.5px; }
+  .write { position: absolute; left: 1062px; width: 414px; bottom: 24px; height: 45px; border-radius: 6px; box-shadow: inset 0 0 0 1.3px #c9cdd3; padding: 12px 14px; font: italic 430 15.5px/21px 'Literata Variable', serif; color: #9297a0; }
+  .stamp { position: absolute; left: 1360px; font: italic 600 38px/38px 'Literata Variable', serif; color: var(--red); letter-spacing: -.03em; transform: rotate(-7deg); }
+  #pencil { position: absolute; inset: 0; pointer-events: none; }
+</style>
+<body>
+  <aside class="side">
+    <div class="lights"><i></i><i></i><i></i></div>
+    <section style="top:56px"><h2>Four files</h2><ul class="files" id="files"></ul></section>
+    <section style="top:430px"><h2>Readers</h2><ul class="people">
+      <li><i style="background:#1d2026">T</i>Tomasz<em>Approved</em></li><li><i style="background:#d6312b">I</i>Ines<em>On line 36</em></li><li><i style="background:#8d939d">M</i>Malu<em>Not yet</em></li></ul></section>
+    <section style="top:590px"><h2>Checks</h2><ul class="checks">
+      <li>Types<em>6 s</em></li><li>Tests, 214 passed<em>41 s</em></li><li>Bundle, 0.3 kB less<em>9 s</em></li></ul></section>
+    <section style="bottom:24px"><h2 style="margin:0">Branch</h2><p style="font:440 12.5px/18px 'Commit Mono Variable'">noor/warm-midnight</p></section>
+  </aside>
+  <header>
+    <h1>Keep the tide cache warm across midnight</h1>
+    <p><b>Noor</b> opened this on Tuesday. <b>80</b> lines in, <b>17</b> out.</p>
+    <div class="do"><button>Ask for changes</button><button class="go">Approve</button></div>
+  </header>
+  <div id="code"></div>
+  <svg id="pencil" width="1512" height="982"></svg>
+  <div id="notes"></div>
+  <p class="write">Leave a note on line 36</p>
+</body>
+<script type="module">
+  import { random } from '/lib/noise.js'
+
+  const LINES = [
+    ['', `<b>import</b> { addDays, startOfDay<ins>, hoursLeft</ins> } <b>from</b> <q>'../lib/dates'</q>`],
+    ['', `<b>import</b> { fetchTides, <b>type</b> Station, <b>type</b> TideTable } <b>from</b> <q>'./station'</q>`],
+    ['', ``],
+    ['old', `<del>const TTL = 60 * 60 * 1000</del>`],
+    ['new', `<ins><b>const</b> KEEP_DAYS = 3</ins>`],
+    ['', ``],
+    ['', `<i>/** Tide tables by station, one entry per local day. */</i>`],
+    ['', `<b>const</b> tables = <b>new</b> Map&lt;string, Promise&lt;TideTable>>()`],
+    ['', ``],
+    ['', `<b>export function</b> tidesFor(station: Station, at = <b>new</b> Date()) {`],
+    ['mix', `  <b>const</b> day = <u id="t-zone">startOfDay(at<ins>, station.timeZone</ins>)</u>`],
+    ['mix', `  <b>const</b> key = <q>\`\${station.id}/\${day.toISOString()<ins>.slice(0, 10)</ins>}\`</q>`],
+    ['', ``],
+    ['', `  <b>const</b> held = tables.get(key)`],
+    ['mix', `  <b>if</b> (held<del> && Date.now() - held.at &lt; TTL</del>) <b>return</b> <u id="t-held">held</u>`],
+    ['', ``],
+    ['', `  <b>const</b> table = fetchTides(station, day).catch((error) => {`],
+    ['', `    tables.delete(key)`],
+    ['', `    <b>throw</b> error`],
+    ['', `  })`],
+    ['', `  tables.set(key, table)`],
+    ['', ``],
+    ['new', `  <ins><i>// Fetch tomorrow early, so nobody waits at midnight.</i></ins>`],
+    ['new', `  <ins><b>if</b> (hoursLeft(at, station.timeZone) &lt; 2) {</ins>`],
+    ['new', `  <ins>  <b>void</b> <u id="t-self">tidesFor</u>(station, addDays(day, 1))</ins>`],
+    ['new', `  <ins>}</ins>`],
+    ['', ``],
+    ['new', `  <ins>prune(day)</ins>`],
+    ['', `  <b>return</b> table`],
+    ['', `}`],
+    ['', ``],
+    ['new', `<ins><b>function</b> prune(today: Date) {</ins>`],
+    ['new', `<ins>  <b>const</b> oldest = addDays(today, -KEEP_DAYS)</ins>`],
+    ['new', `<ins>  <b>for</b> (<b>const</b> key <b>of</b> tables.keys()) {</ins>`],
+    ['new here', `<ins>    <b>if</b> (key.split(<q>'/'</q>)[1] &lt; <u id="t-iso">oldest.toISOString()</u>) tables.delete(key)</ins>`],
+    ['new', `<ins>  }</ins>`],
+  ]
+  document.getElementById('code').innerHTML = LINES.map(([cls, html], i) => {
+    const body = html.replace(/<b>/g, '<span class="k">').replace(/<\/b>/g, '</span>').replace(/<q>/g, '<span class="s">').replace(/<\/q>/g, '</span>')
+      .replace(/<i>/g, '<span class="c">').replace(/<\/i>/g, '</span>').replace(/<u /g, '<span ').replace(/<\/u>/g, '</span>')
+    return `<div class="${cls}" data-n="${i + 2}">${body}</div>`
+  }).join('')
+
+  const FILES = [
+    ['tides.ts', 'src/cache', [[4, 6, 'r'], [6, 10, 'b'], [22, 26, 'b'], [30, 34, 'r'], [34, 36, 'b'], [48, 66, 'b'], [70, 73, 'b'], [80, 98, 'b']], true],
+    ['dates.ts', 'src/lib', [[58, 74, 'b']]],
+    ['station.ts', 'src/cache', [[12, 15, 'r'], [15, 18, 'b'], [66, 68, 'r']]],
+    ['midnight.test.ts', 'test/cache', [[0, 100, 'b']]],
+  ]
+  document.getElementById('files').innerHTML = FILES.map(([name, dir, marks, on]) => `<li class="${on ? 'on' : ''}"><b>${name}</b><em>${dir}</em>
+    <svg width="198" height="5"><rect width="198" height="5" rx="1" fill="${on ? '#e6e8eb' : '#dde0e4'}"/>${marks.map(([a, b, c]) => `<rect x="${a * 1.98}" width="${(b - a) * 1.98 - 0.6}" height="5" fill="${c === 'r' ? '#d6312b' : '#1c4fd6'}"/>`).join('')}</svg></li>`).join('')
+
+  const NOTES = [
+    { id: 't-zone', y: 176, who: 'Tomasz', when: 'Tue 16:20', html: '<p>Good catch. The old key used the server’s midnight, which is why Lisbon looked a day behind all summer.</p>' },
+    { id: 't-held', y: 318, who: 'Ines', when: 'Tue 17:02', html: '<p>A published table never changes, so it never needs to expire. Leave this as it is.</p>', stamp: true },
+    { id: 't-self', y: 466, who: 'Ines', when: '9 min ago', html: '<p>This calls itself. Can it keep going, day after day?</p><div class="reply"><p class="by">Noor<span>5 min ago</span></p><p>No, <code>addDays</code> lands on 00:00, so there are always 24 hours left. I will add a test.</p></div>' },
+    { id: 't-iso', y: 688, who: 'Ines', when: 'just now', html: '<p>Ten characters on the left, twenty-four on the right. Compared as text, the oldest day counts as older than itself and is dropped a day early.</p><div class="fix"><code>oldest.toISOString().slice(0, 10)</code><button>Apply</button></div>' },
+  ]
+  document.getElementById('notes').innerHTML = NOTES.map((n) => `<div class="note" style="top:${n.y}px"><p class="by">${n.who}<span>${n.when}</span></p>${n.html}</div>${n.stamp ? `<p class="stamp" style="top:${n.y - 27}px;left:1398px">stet</p>` : ''}`).join('')
+
+  await document.fonts.ready
+  const next = random(14)
+  const wob = (k) => (next() - 0.5) * k
+  // A pencil ring drawn in one go: it overshoots where it began.
+  const ring = (r) => {
+    const [cx, cy, rx, ry] = [r.x + r.width / 2, r.y + r.height / 2, r.width / 2 + 6, r.height / 2 + 3.5]
+    const power = r.width > 90 ? 0.34 : 0.62
+    const round = (v) => Math.sign(v) * Math.abs(v) ** power
+    const pts = []
+    for (let i = 0; i <= 26; i++) {
+      const a = -2.3 + (i / 26) * (Math.PI * 2 + 0.4)
+      const grow = 1 + (i / 26) * 0.06
+      pts.push([cx + round(Math.cos(a)) * (rx + i * 0.09) + wob(1), cy + Math.sign(Math.sin(a)) * Math.abs(Math.sin(a)) ** 0.75 * ry * grow + wob(1)])
+    }
+    return smoothPath(pts)
+  }
+  const smoothPath = (p) => {
+    let d = `M${p[0][0].toFixed(1)} ${p[0][1].toFixed(1)}`
+    for (let i = 0; i < p.length - 1; i++) {
+      const [a, b, c, e] = [p[Math.max(0, i - 1)], p[i], p[i + 1], p[Math.min(p.length - 1, i + 2)]]
+      d += `C${(b[0] + (c[0] - a[0]) / 6).toFixed(1)} ${(b[1] + (c[1] - a[1]) / 6).toFixed(1)} ${(c[0] - (e[0] - b[0]) / 6).toFixed(1)} ${(c[1] - (e[1] - b[1]) / 6).toFixed(1)} ${c[0].toFixed(1)} ${c[1].toFixed(1)}`
+    }
+    return d
+  }
+  document.getElementById('pencil').innerHTML = NOTES.map((n) => {
+    const r = document.getElementById(n.id).getBoundingClientRect()
+    const color = n.who === 'Ines' ? '#d6312b' : '#1d2026'
+    // The lead runs between two lines of code until it is clear of them.
+    const from = [r.right + 5, r.bottom - 1]
+    const to = [1048, n.y + 10]
+    return `<g fill="none" stroke="${color}" stroke-linecap="round"><path d="${ring(r)}" stroke-width="1.7"/>
+      <path d="M${from}q3 4 10 4L880 ${r.bottom + 3}C964 ${r.bottom + 3} 962 ${to[1]} ${to}" stroke-width="1.3"/><circle cx="${to[0]}" cy="${to[1]}" r="2.6" fill="${color}" stroke="none"/></g>`
+  }).join('')
+</script>

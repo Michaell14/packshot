@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <title>Nothing here. Packshot</title>
+    <meta name="theme-color" content="#dfc06c" />
+    <link rel="icon" type="image/svg+xml" href="/site/mark.svg" />
+    <!--
+      Hosts for static files show this page for every address that does not exist, however deep. So it brings everything
+      along, and its links start at the top of the site. Below a path, .github/workflows/pages.yml puts the path in front.
+    -->
+    <style>
+      /* The paper of the start page before its picture is there. */
+      body {
+        min-height: 100svh;
+        box-sizing: border-box;
+        margin: 0;
+        padding: 20px clamp(20px, 2.8vw, 72px) 48px;
+        background:
+          radial-gradient(90% 120% at 92% 45%, #fbdf86, transparent),
+          linear-gradient(150deg, #c0a34c, #e9ca6a 45%, #f4d677);
+        color: #171b45;
+        font: clamp(1.0625rem, 0.95rem + 0.28vw, 1.5rem) / 1.42 'Helvetica Neue', Arial, sans-serif;
+        -webkit-text-size-adjust: 100%;
+      }
+      svg {
+        display: block;
+      }
+      h1 {
+        max-width: 7em;
+        margin: 8svh 0 0 -0.05em;
+        font-size: min(13.6vw, 15svh);
+        font-weight: 500;
+        line-height: 1;
+        letter-spacing: -0.04em;
+      }
+      p {
+        max-width: 26em;
+        margin: clamp(20px, 4svh, 40px) 0 clamp(12px, 2svh, 24px);
+        text-wrap: balance;
+      }
+      nav {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0 28px;
+      }
+      a {
+        color: inherit;
+        line-height: 44px;
+        text-underline-offset: 0.18em;
+      }
+      a:focus-visible {
+        outline: 3px solid;
+        outline-offset: 3px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <svg viewBox="0 0 24 24" width="32" height="32" fill="none" aria-hidden="true">
+        <path d="M2.5 3v9.5a8 8 0 0 0 8 8h11" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" />
+        <rect x="10.5" y="4" width="8.5" height="12" rx="2.4" fill="currentColor" />
+      </svg>
+      <h1>This page is not in the picture</h1>
+      <p>Nothing is stored at this address. Your projects are not affected. They are kept in your browser and open in the studio.</p>
+      <nav aria-label="Packshot">
+        <a href="/editor/">Open the studio</a>
+        <a href="/templates/">Templates</a>
+        <a href="/">Start page</a>
+      </nav>
+    </main>
+  </body>
+</html>

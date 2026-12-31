@@ -1,0 +1,43 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Umbra on the wrist: how long the bench under the lime tree stays in the shade</title>
+<link rel="stylesheet" href="/fonts/@fontsource-variable/gabarito/wght.css">
+<link rel="stylesheet" href="/lib/base.css">
+<style>
+  :root { --shade: #0f3d2c; --lawn: #ffcb2e; }
+  body { background: var(--lawn); color: var(--lawn); font: 640 18px/21px 'Gabarito Variable', sans-serif; font-variant-numeric: tabular-nums; }
+  svg { position: absolute; left: 0; top: 0; }
+  .left { position: absolute; left: 0; right: 0; top: 92px; text-align: center; }
+  .left b { display: block; font-size: 124px; line-height: 96px; font-weight: 800; letter-spacing: -.045em; }
+  .left span { display: block; margin-top: 7px; }
+</style>
+<body>
+  <svg id="garden" width="240" height="240"></svg>
+  <div class="left"><b>52</b><span>min of shade</span></div>
+</body>
+<script type="module">
+  // The crown of the tree as it falls on the grass: one round heart and a ring of boughs that never repeat.
+  const crown = (cx, cy, r, boughs) => {
+    let d = `<circle cx="${cx}" cy="${cy}" r="${r}"/>`
+    for (let i = 0; i < boughs; i++) {
+      const a = (i / boughs) * Math.PI * 2 + 0.17
+      const size = r * (0.17 + 0.05 * Math.sin(i * 2.4) + 0.03 * Math.sin(i * 5.1))
+      const out = r * (0.97 + 0.035 * Math.sin(i * 3.3))
+      d += `<circle cx="${(cx + Math.cos(a) * out).toFixed(1)}" cy="${(cy + Math.sin(a) * out).toFixed(1)}" r="${size.toFixed(1)}"/>`
+    }
+    return d
+  }
+  // Where the sun finds its way through the leaves.
+  const spots = [[44, 96, 6], [31, 116, 3.4], [58, 80, 3.2], [203, 112, 5], [214, 133, 3], [36, 160, 4.4], [204, 170, 4], [96, 218, 4.6], [118, 228, 2.8], [148, 217, 3.4]]
+    .map(([cx, cy, r]) => `<circle cx="${cx}" cy="${cy}" r="${r}" fill="#ffcb2e"/>`)
+    .join('')
+  const [x, y, turn] = [140, 66, 24]
+  document.getElementById('garden').innerHTML = `
+    <g fill="#e9a915">${crown(156, 194, 154, 23)}</g>
+    <g fill="#0f3d2c">${crown(96, 212, 158, 23)}</g>
+    ${spots}
+    <g transform="translate(${x} ${y}) rotate(${turn})">
+      <rect x="-27" y="-10" width="54" height="20" rx="3" fill="#fff6dc"/>
+      <path d="M-27 -3.4H27M-27 3.3H27" stroke="#0f3d2c" stroke-width="1.7"/>
+    </g>`
+</script>

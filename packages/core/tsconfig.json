@@ -1,0 +1,1 @@
+{ "extends": "../../tsconfig.base.json", "compilerOptions": { "rootDir": "src", "outDir": "../../node_modules/.cache/ts/core", "lib": ["ES2024", "DOM"] }, "include": ["src"] }

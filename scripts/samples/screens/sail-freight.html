@@ -1,0 +1,299 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Trysail: a cargo line that runs on wind, from the masthead to the seabed</title>
+<link rel="stylesheet" href="/fonts/@fontsource-variable/big-shoulders/index.css">
+<link rel="stylesheet" href="/fonts/@fontsource-variable/onest/index.css">
+<link rel="stylesheet" href="/lib/base.css">
+<style>
+  :root { --ink: #07303a; --sky: #ffc48c; --cream: #fff3dc; --red: #e4432a; --mist: #9fd8cf; }
+  body { background: var(--sky); color: var(--ink); font: 460 19px/29px 'Onest Variable', sans-serif; font-variant-numeric: tabular-nums; }
+  #scene { position: absolute; left: 0; top: 0; }
+  nav { position: absolute; left: 64px; right: 64px; top: 34px; display: flex; align-items: center; gap: 38px; font-weight: 560; font-size: 18px; }
+  nav b { font: 820 40px/40px 'Big Shoulders Variable'; letter-spacing: -.01em; margin-right: auto; }
+  nav .cta { background: var(--ink); color: var(--cream); padding: 11px 20px 12px; border-radius: 3px; }
+  h1, h2, .ship, blockquote { font-family: 'Big Shoulders Variable', sans-serif; letter-spacing: -.012em; }
+  h1 { position: absolute; left: 58px; top: 124px; font-size: 262px; line-height: 214px; font-weight: 860; letter-spacing: -.022em; }
+  .lede { position: absolute; left: 66px; top: 646px; width: 320px; font-size: 21px; line-height: 31px; }
+  section { position: absolute; left: 64px; width: 1010px; color: var(--cream); }
+  h2 { font-size: 132px; line-height: 116px; font-weight: 820; }
+  .soft { color: var(--mist); }
+
+  .sailing { display: grid; grid-template-columns: 330px 300px 170px 210px; align-items: center; height: 96px; border-top: 2px solid #fff3dc3d; }
+  .sailing .ship { font-size: 46px; line-height: 50px; font-weight: 760; }
+  .sailing p { line-height: 25px; }
+  .sailing svg { justify-self: end; }
+
+  .hold { display: flex; justify-content: space-between; margin-top: 40px; }
+  .hold li { width: 186px; }
+  .hold b { display: block; font: 760 38px/40px 'Big Shoulders Variable'; margin-top: 16px; }
+
+  blockquote { font-size: 96px; line-height: 100px; font-weight: 760; }
+  .form { display: grid; grid-template-columns: 1fr 1fr 170px 250px; margin-top: 40px; background: var(--cream); color: var(--ink); border-radius: 4px; }
+  .form div { padding: 17px 22px 18px; border-right: 2px solid #07303a22; }
+  .form span { font-size: 16px; line-height: 20px; color: #3b6a70; display: block; }
+  .form b { font: 760 34px/38px 'Big Shoulders Variable'; }
+  .form .go { background: var(--red); color: #fff; border: 0; border-radius: 0 4px 4px 0; display: flex; align-items: center; justify-content: center; font: 780 36px/38px 'Big Shoulders Variable'; padding: 0; }
+  footer { position: absolute; left: 64px; right: 64px; bottom: 34px; display: flex; gap: 34px; color: #5a3a1e; font-size: 17px; font-weight: 540; }
+  footer span:first-child { margin-right: auto; }
+</style>
+<body>
+  <svg id="scene" width="1440" height="5000"></svg>
+  <nav><b>Trysail</b><span>Sailings</span><span>Cargo</span><span>The fleet</span><span>Track a pallet</span><span class="cta">Book space</span></nav>
+  <h1>Freight<br>by wind</h1>
+  <p class="lede">Three schooners carry coffee, oil and wine across the Atlantic under sail. Slower than a container ship, with nothing to burn.</p>
+
+  <section style="top:1500px">
+    <h2>Next sailings</h2>
+    <div id="sailings" style="margin-top:44px"></div>
+  </section>
+  <section style="top:2440px">
+    <h2>In the hold</h2>
+    <ul class="hold" id="hold"></ul>
+  </section>
+  <section style="top:3282px;width:1010px">
+    <blockquote>It landed on a Tuesday and smelled faintly of rope. We sold out by Friday.</blockquote>
+    <p class="soft" style="margin-top:26px">Ilse Maren, coffee roaster, Ghent</p>
+  </section>
+  <section style="top:4180px">
+    <h2>Book a pallet</h2>
+    <div class="form"><div><span>From</span><b>Santa Marta</b></div><div><span>To</span><b>Le Havre, 2 April</b></div><div><span>Pallets</span><b>3</b></div><div class="go">Hold for €1,230</div></div>
+  </section>
+  <footer><span>Trysail Shipping, Quai des Remorqueurs 4</span><span>Tariffs</span><span>Insurance</span><span>Work aboard</span></footer>
+</body>
+<script type="module">
+  import { clamp, createNoise, mix, random } from '/lib/noise.js'
+
+  const $ = (id) => document.getElementById(id)
+  const { noise } = createNoise(12)
+  const INK = '#07303a'
+  const CREAM = '#fff3dc'
+  const RED = '#e4432a'
+  const LINE = 1186 // where the lead line hangs
+  const WATER = 1150
+  const f = (n) => n.toFixed(1)
+
+  /* ------------------------------------------------------------------ sea */
+
+  const wave = (y, amp, len, seed) => {
+    let d = `M-10 ${y}`
+    for (let x = -10; x <= 1450; x += 10) d += `L${x} ${f(y + Math.sin((x + seed * 90) / len) * amp + noise(x / 130, seed * 7) * amp * 1.4)}`
+    return d
+  }
+  const band = (y, amp, len, seed, fill, extra = '') => `<path d="${wave(y, amp, len, seed)}V5000H-10Z" fill="${fill}" ${extra}/>`
+  /** Rows of short crests, the way a printmaker cuts water. */
+  const crests = (y0, y1, count, seed, color) => {
+    const r = random(seed)
+    let d = ''
+    for (let i = 0; i < count; i++) {
+      const t = r()
+      const y = mix(y0, y1, t)
+      const x = r() * 1460 - 10
+      const w = mix(26, 84, r()) * mix(0.8, 1.3, t)
+      const h = w * 0.13
+      d += `M${f(x)} ${f(y)}q${f(w / 4)} ${f(-h)} ${f(w / 2)} 0t${f(w / 2)} 0q${f(-w / 4)} ${f(h * 1.5)} ${f(-w / 2)} ${f(h * 0.55)}t${f(-w / 2)} ${f(-h * 0.55)}Z`
+    }
+    return `<path d="${d}" fill="${color}"/>`
+  }
+
+  /* ----------------------------------------------------------------- ship */
+
+  // Drawn around the point where the mainmast meets the waterline, bow to the right.
+  const between = (a, b, t) => [mix(a[0], b[0], t), mix(a[1], b[1], t)]
+  const bow = (a, b, k) => {
+    const [mx, my] = between(a, b, 0.5)
+    return `Q${f(mx - (b[1] - a[1]) * k)} ${f(my + (b[0] - a[0]) * k)} ${f(b[0])} ${f(b[1])}`
+  }
+  /** A four sided sail: foot of the luff, top of the luff, peak, clew. */
+  function gaffSail(tack, throat, peak, clew, seams) {
+    const id = `sail${Math.round(tack[0])}`
+    const outline = `M${tack}L${throat}${bow(throat, peak, 0.02)}${bow(peak, clew, -0.055)}${bow(clew, tack, -0.035)}Z`
+    let s = `<clipPath id="${id}"><path d="${outline}"/></clipPath><path d="${outline}" fill="${CREAM}"/><g clip-path="url(#${id})">`
+    const shade = [between(throat, peak, 0.55), between(tack, clew, 0.42)]
+    s += `<path d="M${throat}L${shade[0]}${bow(shade[0], shade[1], -0.09)}L${tack}Z" fill="#ffdcb0"/>`
+    for (let i = 1; i < seams; i++) {
+      const [a, b] = [between(throat, peak, i / seams), between(tack, clew, i / seams)]
+      s += `<path d="M${a}${bow(a, b, -0.05 * (i / seams))}" fill="none" stroke="#d99a66" stroke-width="1.3"/>`
+    }
+    for (const t of [0.16, 0.3]) {
+      const [a, b] = [between(tack, throat, t), between(clew, peak, t)]
+      s += `<path d="M${a}${bow(a, b, 0.03)}" fill="none" stroke="#d99a66" stroke-width="1.6"/>`
+      for (let i = 1; i < 14; i++) {
+        const [x, y] = between(a, b, i / 14)
+        s += `<path d="M${f(x)} ${f(y + 4)}l-2 11" stroke="#b8713e" stroke-width="1.5"/>`
+      }
+    }
+    return `${s}</g>`
+  }
+  /** A headsail: seams fan from the clew, and the foot curls into shadow. */
+  function jib(tack, head, clew, id) {
+    const outline = `M${tack}${bow(tack, head, 0.03)}${bow(head, clew, 0.06)}${bow(clew, tack, 0.06)}Z`
+    const seams = [0.2, 0.4, 0.6, 0.8].map((t) => `<path d="M${clew}${bow(clew, between(tack, head, t), 0.05)}" fill="none" stroke="#d99a66" stroke-width="1.3"/>`).join('')
+    return `<clipPath id="${id}"><path d="${outline}"/></clipPath><path d="${outline}" fill="${CREAM}"/><g clip-path="url(#${id})"><path d="M${head}L${clew}L${between(clew, tack, 0.3)}Z" fill="#ffdcb0"/>${seams}</g>${rope([tack, head], 1.8)}`
+  }
+  const rope = (points, w = 1.4) => `<path d="M${points.map((p) => p.join(' ')).join('L')}" fill="none" stroke="${INK}" stroke-width="${w}"/>`
+
+  function ship() {
+    const masts = [[-268, -606, 214], [-8, -668, 232], [236, -632, 212]]
+    let s = ''
+    // Standing rigging sits behind the canvas.
+    for (const [x, top] of masts) for (const k of [-46, -30, 30, 46]) s += rope([[x + k * 0.9, -74], [x, top + 78]], 1.2)
+    s += rope([[-268, -600], [-8, -662], [236, -626], [604, -138]], 1.6) + rope([[-452, -92], [-268, -600]], 1.4)
+    s += jib([598, -144], [246, -560], [386, -176], 'jib') + jib([494, -124], [246, -452], [274, -140], 'staysail')
+    masts.forEach(([x, top, len], i) => {
+      const foot = -118 - i * 4
+      const peakX = x - len * 0.9
+      s += gaffSail([x - 7, foot], [x - 7, top + 190], [peakX, top + 92], [x - len - (i === 0 ? 34 : 6), foot + 12], 7)
+      // The topsail fills the gap between gaff and masthead.
+      s += `<path d="M${x - 8} ${top + 26}L${x - 8} ${top + 180}L${peakX + 26} ${top + 92}Q${x - len * 0.34} ${top + 74} ${x - 8} ${top + 26}Z" fill="#ffe7c6"/>`
+      s += `<path d="M${x - 5} ${top}h10l4 ${-top - 60}h-18Z" fill="${INK}"/><circle cx="${x}" cy="${top - 4}" r="6" fill="${RED}"/>`
+      s += `<path d="M${x} ${top + 188}L${peakX - 12} ${top + 84}" stroke="${INK}" stroke-width="7" stroke-linecap="round"/><path d="M${x} ${foot + 6}L${x - len - (i === 0 ? 50 : 14)} ${foot + 20}" stroke="${INK}" stroke-width="8" stroke-linecap="round"/>`
+      if (i === 2) s += `<path d="M${x} ${top}q-26 -10 -52 2t-50 0l4 -22q24 10 48 -2t50 4Z" fill="${RED}"/>`
+    })
+    // Hull: a long sheer, a clipper bow, a counter stern.
+    s += `<path d="M430 -112L612 -150" stroke="${INK}" stroke-width="9" stroke-linecap="round"/>`
+    const hull = 'M-474 -92C-300 -62 -60 -52 140 -66C280 -76 380 -96 470 -128C452 -84 424 -36 396 0C370 44 330 72 280 80L-300 84C-352 76 -392 40 -410 -6C-430 -30 -458 -56 -474 -92Z'
+    s += `<clipPath id="hull"><path d="${hull}"/></clipPath><path d="${hull}" fill="${INK}"/><g clip-path="url(#hull)"><path d="M-500 0H500V100H-500Z" fill="${RED}"/><path d="M-500 -9H500V2H-500Z" fill="${CREAM}"/>
+      <path d="M-474 -80C-300 -50 -60 -40 140 -54C280 -64 380 -84 470 -116" fill="none" stroke="${CREAM}" stroke-width="4"/><path d="M-500 48C-200 62 200 62 420 30V100H-500Z" fill="#b92f1c"/></g>`
+    // Deck houses, boat, crew.
+    s += `<path d="M-392 -84v-26h74v32ZM-190 -66v-30h86v32Z" fill="${CREAM}"/><path d="M-384 -100h12v9h-12zM-364 -100h12v9h-12zM-344 -100h12v9h-12zM-182 -86h14v10h-14zM-160 -86h14v10h-14zM-138 -86h14v10h-14z" fill="${INK}"/><path d="M-398 -110h86v-7h-86zM-196 -96h98v-7h-98z" fill="${RED}"/><path d="M92 -62v-14q36 -12 72 -4v14Z" fill="#c9824b"/><path d="M108 -83v20M128 -86v22M148 -85v20" stroke="#8d4a22" stroke-width="2"/>`
+    for (const [x, y, c] of [[-430, -88, RED], [-60, -56, INK], [44, -60, RED], [352, -94, INK], [372, -98, CREAM]]) s += `<path d="M${x - 5} ${y}v-18q5 -6 10 0v18Z" fill="${c}"/><circle cx="${x}" cy="${y - 25}" r="5" fill="#8a4a2a"/>`
+    return s
+  }
+
+  /* ------------------------------------------------------------ lead line */
+
+  // Marks a leadsman could tell apart in the dark: leather strips, then calico, bunting and serge.
+  const MARKS = [
+    [2, 1470, 'Two strips of leather'], [3, 1790, 'Three strips'], [5, 2190, 'White calico'], [7, 2640, 'Red bunting'],
+    [10, 3130, 'Leather with a hole'], [13, 3600, 'Blue serge'], [15, 4030, 'White calico'],
+  ]
+  const sway = (y) => LINE + Math.sin(y / 420) * 9 * clamp((y - 1200) / 600)
+  function leadLine() {
+    let d = `M${LINE + 24} 1056L${LINE} 1090`
+    for (let y = 1100; y <= 4640; y += 20) d += `L${f(sway(y))} ${y}`
+    let s = `<path d="${d}" fill="none" stroke="#04222c" stroke-width="7" opacity=".35" transform="translate(5 4)"/><path d="${d}" fill="none" stroke="#f0d9ae" stroke-width="5"/><path d="${d}" fill="none" stroke="#a9814c" stroke-width="5" stroke-dasharray="3 9"/>`
+    const strip = (x, y, w, h, fill, turn) => `<path transform="translate(${x} ${y}) rotate(${turn})" d="M0 0q${h * 0.3} ${-w * 0.9} ${h} ${-w * 0.35}l${-h * 0.12} ${w * 0.55}l${h * 0.13} ${w * 0.5}q${-h * 0.6} ${-w * 0.2} ${-h} ${w * 0.35}Z" fill="${fill}"/>`
+    for (const [n, y, what] of MARKS) {
+      const x = sway(y)
+      if (n === 2 || n === 3) for (let i = 0; i < n; i++) s += strip(x, y + i * 13, 11, 54, '#a5642f', -14 + i * 15)
+      else if (n === 10) s += `<path d="M${x} ${y - 6}l46 -10q16 16 4 34l-48 -4Z" fill="#a5642f"/><circle cx="${x + 32}" cy="${y + 2}" r="8" fill="#0a5460"/>`
+      else s += strip(x, y, n === 7 ? 46 : 38, 74, n === 7 ? RED : n === 13 ? '#5fb4d8' : CREAM, 8)
+      s += `<circle cx="${x}" cy="${y}" r="6" fill="#f0d9ae"/><text x="${x + 92}" y="${y + 4}" font-family="Big Shoulders Variable" font-weight="760" font-size="50" fill="${CREAM}">${n}</text><text x="${x + 92}" y="${y + 30}" font-size="17" fill="#9fd8cf">fathoms</text>`
+    }
+    // The lead itself, hollow at the foot to bring up a sample of the bottom.
+    const x = sway(4636)
+    s += `<ellipse cx="${x}" cy="4776" rx="92" ry="15" fill="#c98f52"/><path d="M${x - 12} 4640q12 -22 24 0l12 128q-24 12 -48 0Z" fill="#4d6a70"/><path d="M${x + 2} 4632q8 0 10 8l12 128q-8 4 -14 5Z" fill="#8fb0b2"/><circle cx="${x}" cy="4640" r="5" fill="${INK}"/>`
+    for (const [dx, dy, r] of [[-66, -16, 11], [-88, -30, 7], [64, -20, 13], [92, -8, 8], [48, -44, 6], [-46, -48, 5]]) s += `<circle cx="${x + dx}" cy="${4776 + dy}" r="${r}" fill="#f0c890"/>`
+    return s
+  }
+
+  /* ------------------------------------------------------------- creatures */
+
+  const fish = (x, y, size, turn, body, stripe) => `<g transform="translate(${f(x)} ${f(y)}) rotate(${f(turn)}) scale(${f(size)})"><path d="M-22 0C-12 -11 8 -12 22 0C8 12 -12 11 -22 0ZM-20 0L-33 -10Q-29 0 -33 10Z" fill="${body}"/><path d="M-4 -9.5Q2 0 -4 9.5L2 9.3Q8 0 2 -9.3Z" fill="${stripe}"/><circle cx="13" cy="-2" r="1.8" fill="${INK}"/></g>`
+  function shoal(cx, cy, count, seed, body, stripe, size, dir = 1) {
+    const r = random(seed)
+    let s = ''
+    const placed = []
+    for (let k = 0; k < 4000 && placed.length < count; k++) {
+      const a = r() * Math.PI * 2
+      const q = Math.sqrt(r())
+      const x = cx + Math.cos(a) * q * count * 8.6
+      const y = cy + Math.sin(a) * q * count * 3.3 + Math.sin(x / 90) * 26
+      if (placed.some((p) => Math.abs(p[0] - x) < 62 * size && Math.abs(p[1] - y) < 25 * size)) continue
+      placed.push([x, y])
+      s += fish(x, y, size * mix(0.85, 1.15, r()) , Math.cos(x / 90) * 15 + (r() - 0.5) * 8 + (dir < 0 ? 180 : 0), body, stripe)
+    }
+    return s
+  }
+
+  /** A sperm whale, coming the other way. */
+  function whale() {
+    return `<g transform="translate(330 3690) rotate(-5)">
+      <path d="M18 176C6 110 40 58 130 44C290 20 470 28 610 72C632 62 652 60 668 68L676 92C730 108 776 118 822 122C858 92 902 60 962 54C950 96 924 124 892 140C930 156 962 188 974 232C914 224 858 194 828 160C742 184 660 212 582 238C520 258 452 272 380 276C300 280 214 272 160 258C70 246 28 226 18 176Z" fill="#12707a"/>
+      <path d="M160 258C70 246 28 226 18 176C60 214 130 226 220 226C400 226 600 196 828 160C742 184 660 212 582 238C452 278 300 282 160 258Z" fill="#0c5762"/>
+      <path d="M196 250C140 248 92 243 58 230C54 238 58 245 70 250C108 263 160 264 210 260Z" fill="#7fc4bf"/><path d="M60 228q58 18 120 18" stroke="#07303a" stroke-width="3" fill="none"/>
+      <path d="M306 262C320 306 352 344 402 356C404 320 392 284 366 258Z" fill="#0a4954"/>
+      <circle cx="222" cy="206" r="6.5" fill="${CREAM}"/><circle cx="222" cy="206" r="3" fill="${INK}"/>
+      ${[0, 1, 2, 3, 4, 5].map((i) => `<path d="M${420 + i * 52} ${128 + i * 6}q34 -10 66 6" stroke="#0c5762" stroke-width="4" fill="none" stroke-linecap="round"/><path d="M${396 + i * 50} ${168 + i * 3}q30 -8 58 4" stroke="#0c5762" stroke-width="4" fill="none" stroke-linecap="round"/>`).join('')}
+      <path d="M70 92q40 -26 86 -28M58 120q30 -18 60 -22M96 140l46 -14M88 160l64 -8" stroke="#3c98a0" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+    </g>`
+  }
+
+  const jelly = (x, y, k, turn) => `<g transform="translate(${x} ${y}) rotate(${turn}) scale(${k})">${[-30, -16, 0, 16, 30].map((o, i) => `<path d="M${o} 6q${i % 2 ? 16 : -16} 34 0 66t${i % 2 ? -6 : 6} ${70 - Math.abs(o)}" fill="none" stroke="#ffb27a" stroke-width="${i === 2 ? 7 : 4}" stroke-linecap="round" opacity=".85"/>`).join('')}<path d="M-46 8C-46 -34 -22 -52 0 -52S46 -34 46 8Q34 0 23 8T0 8T-23 8T-46 8Z" fill="#ff8a5c"/><path d="M-30 -8C-28 -28 -16 -38 -4 -40" stroke="${CREAM}" stroke-width="5" fill="none" stroke-linecap="round"/></g>`
+
+  /* --------------------------------------------------------------- seabed */
+
+  function kelp(x, y, h, seed, color) {
+    let s = ''
+    const at = (t) => [x + Math.sin(t * 5 + seed) * 20 * t + 24 * t, y - h * t]
+    let stem = `M${x} ${y}`
+    for (let t = 0; t <= 1; t += 0.05) stem += `L${at(t).map(f).join(' ')}`
+    s += `<path d="${stem}" fill="none" stroke="${color}" stroke-width="7" stroke-linecap="round"/>`
+    const n = Math.round(h / 30)
+    for (let i = 2; i <= n; i++) {
+      const [px, py] = at(i / n)
+      const side = i % 2 ? 1 : -1
+      const l = mix(62, 30, i / n)
+      s += `<path transform="translate(${f(px)} ${f(py)}) rotate(${side > 0 ? -28 : 208})" d="M0 0C${f(l * 0.3)} ${side * -12} ${f(l * 0.8)} ${side * -10} ${f(l)} ${side * 6}C${f(l * 0.7)} ${side * 8} ${f(l * 0.3)} ${side * 9} 0 0Z" fill="${color}"/>`
+    }
+    return s
+  }
+
+  function seabed() {
+    let s = ''
+    for (const [x, h, seed] of [[-6, 420, 1], [44, 300, 2], [1290, 380, 4], [1420, 500, 5]]) s += kelp(x, 4790, h, seed, '#0b5560')
+    s += band(4728, 14, 150, 5, '#b67a42') + band(4762, 12, 210, 3, '#e8b273') + band(4860, 9, 170, 9, '#f3c88f')
+    for (const [x, h, seed] of [[96, 250, 3], [1354, 240, 6], [1246, 150, 8]]) s += kelp(x, 4812, h, seed, '#1b8a82')
+    // Rocks, a lost jar, a starfish and a crab.
+    s += `<path d="M196 4818C204 4760 250 4728 306 4738C340 4716 398 4736 410 4778C440 4786 452 4804 450 4820Z" fill="#23525a"/><path d="M212 4806C222 4766 256 4744 300 4750C286 4770 270 4790 268 4820H206Z" fill="#3d7a7e"/><path d="M330 4748q34 -6 58 22" stroke="#3d7a7e" stroke-width="6" fill="none" stroke-linecap="round"/>
+      <g transform="translate(700 4812) rotate(-68)"><path d="M-15 -84h30l-4 22C34 -48 42 -14 30 22C22 48 12 66 0 78C-12 66 -22 48 -30 22C-42 -14 -34 -48 -11 -62Z" fill="#c4552f"/><path d="M-15 -84h30l-2 10h-26Z" fill="#8e3519"/><path d="M-11 -70C-34 -68 -40 -44 -30 -32M11 -70C34 -68 40 -44 30 -32" fill="none" stroke="#c4552f" stroke-width="7"/><path d="M-33 -12h66M-31 0h62" stroke="${CREAM}" stroke-width="4"/></g>
+      <path d="M660 4842q60 -26 150 -2l-10 20h-130Z" fill="#e8b273"/>
+      <path transform="translate(980 4852) rotate(12)" d="${Array.from({ length: 10 }, (_, i) => { const a = (i / 10) * Math.PI * 2 - Math.PI / 2; const q = i % 2 ? 11 : 32; return `${i ? 'L' : 'M'}${f(Math.cos(a) * q)} ${f(Math.sin(a) * q * 0.62)}` }).join('')}Z" fill="${RED}" stroke="${RED}" stroke-width="9" stroke-linejoin="round"/>
+      <g transform="translate(520 4850)"><path d="M-34 0C-30 -24 30 -24 34 0C28 16 -28 16 -34 0Z" fill="${RED}"/><path d="M-30 6l-20 12M-24 11l-14 16M30 6l20 12M24 11l14 16M-32 -6q-24 -8 -22 -28M32 -6q24 -8 22 -28M-10 -18v-11M10 -18v-11" stroke="${RED}" stroke-width="5.5" fill="none" stroke-linecap="round"/><circle cx="-10" cy="-31" r="4.5" fill="${INK}"/><circle cx="10" cy="-31" r="4.5" fill="${INK}"/><path d="M-62 -52q-8 14 6 20q10 -2 10 -14l-9 6ZM62 -52q8 14 -6 20q-10 -2 -10 -14l9 6Z" fill="${RED}"/></g>`
+    const r = random(31)
+    let dots = ''
+    for (let i = 0; i < 240; i++) dots += `<circle cx="${f(r() * 1440)}" cy="${f(mix(4790, 4990, r()))}" r="${f(mix(1, 2.6, r()))}"/>`
+    return `${s}<g fill="#b67a42" opacity=".7">${dots}</g>`
+  }
+
+  const gull = (x, y, k) => `<path transform="translate(${x} ${y}) scale(${k})" d="M-46 -14C-30 -26 -12 -18 0 0C12 -18 30 -26 46 -14C30 -16 14 -4 2 10H-4C-14 -4 -30 -16 -46 -14Z" fill="${CREAM}"/>`
+  const bubbles = (x, y, n, seed) => { const r = random(seed); return Array.from({ length: n }, () => `<circle cx="${f(x + (r() - 0.5) * 70)}" cy="${f(y - r() * 110)}" r="${f(mix(2.5, 10, r() ** 2))}" fill="none" stroke="#9fd8cf" stroke-width="2.5" opacity=".7"/>`).join('') }
+
+  $('scene').innerHTML = `
+    <circle cx="1130" cy="560" r="420" fill="#ffd3a4"/><circle cx="1130" cy="560" r="310" fill="#ffe1bb"/><circle cx="1130" cy="560" r="200" fill="${CREAM}"/>
+    ${[[0, 860, 480, 34], [260, 900, 420, 26], [900, 838, 640, 30], [-80, 948, 700, 30], [760, 972, 760, 26]].map(([x, y, w, h]) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${h / 2}" fill="#ffdab2"/>`).join('')}
+    ${gull(1330, 330, 0.8)}${gull(1236, 262, 0.5)}${gull(948, 236, 0.62)}${gull(300, 1010, 0.42)}
+    <path d="M-10 1100C120 1050 210 1064 300 1092C420 1076 500 1090 600 1108H-10Z" fill="#ef9a68"/>
+    ${band(1096, 5, 120, 1, '#36b3a4')}${crests(1100, 1140, 34, 3, '#7fd6c2')}
+    <g transform="translate(884 ${WATER - 6}) rotate(-1.8) scale(.9)">${ship()}</g>
+    ${band(WATER, 9, 74, 2, '#178a8b', 'opacity=".9"')}
+    <path d="M1180 1146q40 -46 96 -34q-20 12 -14 26q34 -14 62 4q-30 6 -40 18h-120Z" fill="${CREAM}"/><path d="M452 1160q-34 -28 -86 -16q-58 -18 -118 8q92 18 204 8Z" fill="${CREAM}"/>
+    ${crests(1160, 1330, 60, 5, '#36b3a4')}
+    ${band(1390, 16, 160, 4, '#11757c')}${band(1960, 20, 190, 6, '#0d626e')}${band(2640, 20, 210, 7, '#0a4f5e')}${band(3230, 22, 230, 8, '#083f4e')}${band(4010, 20, 220, 9, '#06313f')}
+    ${shoal(420, 1392, 15, 4, '#ffb27a', CREAM, 0.95)}${shoal(1330, 2350, 9, 9, CREAM, RED, 0.8, -1)}${shoal(760, 2316, 14, 21, '#36b3a4', '#9fd8cf', 0.9)}
+    ${whale()}${bubbles(296, 3830, 8, 3)}${jelly(1330, 3320, 1.050, 8)}${jelly(1050, 3180, 0.7, -10)}${jelly(1362, 3925, 0.62, -6)}
+    ${shoal(470, 4096, 10, 14, '#1b8a82', '#7fd6c2', 0.8, -1)}
+    ${seabed()}${leadLine()}`
+
+  /* -------------------------------------------------------------- content */
+
+  const SAILINGS = [
+    ['Marie Tolvan', 'Santa Marta to Le Havre', 'coffee, cocoa', '3 March', '30 days', 0.72, 14],
+    ['Grey Shearwater', 'Porto to Falmouth', 'wine, cork, salt', '11 March', '9 days', 0.46, 27],
+    ['Anna Lisbet', 'Fort-de-France to Brest', 'rum, sugar', '18 March', '24 days', 0.9, 5],
+    ['Marie Tolvan', 'Le Havre to Horta', 'tools, paper, barley', '9 April', '12 days', 0.18, 41],
+    ['Grey Shearwater', 'Funchal to Bristol', 'wine, honey', '14 April', '13 days', 0.33, 34],
+  ]
+  // The hold fills like a hull in a graving dock, and what is left is what you can book.
+  $('sailings').innerHTML = SAILINGS.map(([ship, route, what, leaves, days, full, left], i) => `<div class="sailing"><div class="ship">${ship}</div><p>${route}<br><span class="soft">${what}</span></p><p>${leaves}<br><span class="soft">${days}</span></p>
+    <svg width="206" height="58"><clipPath id="h${i}"><path d="M2 6C50 14 90 14 120 10Q126 9 134 4Q128 30 108 44Q104 48 96 48H36Q24 48 18 38Q8 24 2 6Z"/></clipPath><g clip-path="url(#h${i})"><rect width="140" height="50" fill="#06313f"/><rect y="${f(48 - full * 38)}" width="140" height="50" fill="${left < 10 ? RED : '#ffb27a'}"/></g><text x="206" y="26" text-anchor="end" font-family="Big Shoulders Variable" font-weight="760" font-size="32" fill="${CREAM}">${left} t</text><text x="206" y="47" text-anchor="end" font-size="17" fill="#9fd8cf">free</text></svg></div>`).join('')
+
+  const CARGO = [
+    ['Coffee', '38 t, Santa Marta', `<path d="M38 60C20 90 14 150 30 186C60 200 120 200 150 186C168 150 160 90 142 60Z" fill="#e6bd84"/><path d="M38 60C60 74 120 74 142 60C150 44 140 34 128 26C120 40 60 40 52 26C40 34 30 44 38 60Z" fill="#c9965a"/><path d="M52 26C60 40 120 40 128 26C110 16 70 16 52 26Z" fill="#6b3a1c"/><path d="M62 26q8 -10 16 0t16 0t16 0t10 2" stroke="#8a4f28" stroke-width="7" fill="none"/><ellipse cx="90" cy="126" rx="24" ry="32" fill="#6b3a1c" transform="rotate(24 90 126)"/><path d="M100 98q-22 24 -6 32t-14 26" stroke="#e6bd84" stroke-width="5" fill="none"/>`],
+    ['Olive oil', '22 t, Kalamata', `<path d="M36 52h108v136H36Z" fill="#c9d25a"/><path d="M36 52h30v136H36Z" fill="#dfe67e"/><path d="M36 52l18 -20h72l18 20Z" fill="#a4ad3e"/><rect x="100" y="14" width="24" height="20" fill="${INK}"/><path d="M62 32q18 -22 36 0" stroke="${INK}" stroke-width="7" fill="none"/><circle cx="96" cy="120" r="34" fill="${CREAM}"/><path d="M78 138q18 -32 40 -34M92 118q-14 -4 -14 -16q14 0 16 14M104 108q0 16 14 20q4 -14 -12 -21" stroke="#4d6b1f" stroke-width="4" fill="#7f9a32" />`],
+    ['Wine', '31 t, Porto', `<path d="M40 30C24 80 24 140 40 190H140C156 140 156 80 140 30Z" fill="#b4693a"/><path d="M62 30C52 80 52 140 62 190H82V30Z" fill="#d48a55"/><path d="M106 30v160M124 30C134 80 134 140 124 190" stroke="#8d4a22" stroke-width="3.5" fill="none"/><path d="M34 52h112l3 15H31ZM30 150h120l-4 15H34ZM29 98h122v13H29Z" fill="${INK}"/><circle cx="90" cy="82" r="7" fill="#5a2a10"/>`],
+    ['Salt', '18 t, Aveiro', `<path d="M24 78h132v110H24Z" fill="#c78d52"/><path d="M24 78h132v18H24ZM24 124h132v18H24ZM24 170h132v18H24Z" fill="#e0ab6d"/><path d="M24 78h14v110H24ZM142 78h14v110H142Z" fill="#9c6632"/><path d="M34 78C44 40 66 24 90 22S138 42 146 78Z" fill="${CREAM}"/><path d="M90 22C112 24 138 42 146 78H104C112 58 106 38 90 22Z" fill="#cfe6e0"/>`],
+    ['Paper', '9 t, Angoulême', `${[0, 1, 2, 3, 4].map((i) => `<path d="M${26 + (i % 2) * 7} ${164 - i * 27}h116v24h-116Z" fill="${i === 2 ? '#ffb27a' : CREAM}"/><path d="M${26 + (i % 2) * 7} ${172 - i * 27}h116M${26 + (i % 2) * 7} ${180 - i * 27}h116" stroke="#c9b48a" stroke-width="1.6"/>`).join('')}<path d="M84 52v138" stroke="${RED}" stroke-width="7"/><path d="M84 52q-24 -28 -34 -12t34 12q26 -30 36 -12t-36 12" fill="none" stroke="${RED}" stroke-width="6"/>`],
+  ]
+  $('hold').innerHTML = CARGO.map(([name, note, art]) => `<li><svg width="164" height="200" viewBox="22 0 164 200">${art}</svg><b>${name}</b><span class="soft">${note}</span></li>`).join('')
+</script>

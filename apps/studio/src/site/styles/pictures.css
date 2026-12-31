@@ -1,0 +1,97 @@
+/* The pictures on the landing page: one as large as the window, and the wall below it. */
+.large {
+  position: relative;
+  min-height: 100vh;
+  min-height: 100svh;
+  background: #d63a1c;
+  color: #fff;
+  overflow: clip;
+}
+/* In a flat window the picture loses its top, so that the small print on the watch stays clear of the heading. */
+@media (min-aspect-ratio: 8/5) {
+  .large .plate img {
+    object-position: 50% 100%;
+  }
+}
+/* In two lines, beside the watch and not across it. The box is larger than the letters, see `.goes-behind`. */
+.large h2 {
+  position: absolute;
+  left: var(--edge);
+  right: var(--edge);
+  bottom: 0.4em;
+  box-sizing: content-box;
+  padding: 0 20vw 24px 24px;
+  margin: 0 -20vw -24px -24px;
+  font-size: min(7.7vw, 15svh);
+  line-height: 0.92;
+  letter-spacing: -0.04em;
+  white-space: nowrap;
+}
+.large h2 span {
+  display: block;
+}
+@media (max-aspect-ratio: 799/1000) {
+  /* On a tablet the watch moves up, off the paper that the heading stands on. */
+  .large .plate img {
+    object-position: 50% 75%;
+  }
+  .large h2 {
+    font-size: 17.6vw;
+    line-height: 0.88;
+    white-space: normal;
+  }
+}
+
+.pictures > .room {
+  padding-top: clamp(48px, 5vw, 96px);
+}
+.pictures-words {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: last baseline;
+  justify-content: space-between;
+  gap: 20px 40px;
+  margin-bottom: clamp(32px, 3.6vw, 72px);
+}
+/* It turns up with the scripts, and its place is kept until then. */
+.pictures-words .films[hidden] {
+  display: block;
+  visibility: hidden;
+}
+
+/* The last thing on the wall. Its letters are as large as makes the line as wide as its place, and stand on the line
+   that the pictures beside it end on. */
+.all {
+  font-size: calc(var(--slim-letters) * 100cqw);
+  font-weight: 440;
+  letter-spacing: -0.04em;
+  line-height: 0.71;
+  text-indent: -0.031em;
+  text-decoration: none;
+  white-space: nowrap;
+}
+/* An underline would end where the last letter does with the space after it, and that is less than nothing here. */
+.all::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(100% + 0.1em);
+  height: 0.035em;
+  background: currentColor;
+}
+@media (hover: hover) {
+  .all:hover::after {
+    height: 0.07em;
+  }
+}
+@media (min-width: 600px) {
+  .all {
+    font-size: calc(var(--mid-letters) * 100cqw);
+  }
+}
+@media (min-width: 1100px) {
+  .all {
+    font-size: calc(var(--wide-letters) * 100cqw);
+  }
+}

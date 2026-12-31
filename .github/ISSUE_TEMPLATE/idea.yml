@@ -1,0 +1,24 @@
+name: An idea
+description: A device, light, template or feature you miss.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: What would you like to make?
+      description: >-
+        The picture or film you have in mind, or the step that takes too long today. That says more than the feature
+        itself.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would help?
+      description: For a device, the exact name and a link to its measurements. For a look, a picture that shows it.
+  - type: checkboxes
+    id: help
+    attributes:
+      label: Would you like to build it?
+      options:
+        - label: Yes, with some guidance if needed

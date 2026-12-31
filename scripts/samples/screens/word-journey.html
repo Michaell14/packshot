@@ -1,0 +1,149 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Stemma: how a word moved between languages, letter by letter</title>
+<link rel="stylesheet" href="/fonts/@fontsource-variable/inter/index.css">
+<link rel="stylesheet" href="/fonts/@fontsource-variable/literata/opsz.css">
+<link rel="stylesheet" href="/fonts/@fontsource-variable/literata/opsz-italic.css">
+<link rel="stylesheet" href="/fonts/@fontsource-variable/ibm-plex-sans/index.css">
+<link rel="stylesheet" href="/lib/base.css">
+<script type="module" src="/lib/chrome.js"></script>
+<style>
+  :root { --deep: #330681; --pale: #cfb2ff; }
+  body { background: var(--deep); color: #fff; font: 450 13px/17px 'IBM Plex Sans Variable', sans-serif; }
+  header { position: absolute; left: 22px; right: 22px; top: 67px; display: flex; justify-content: space-between; align-items: center; }
+  h1 { font: 480 21px/28px 'Literata Variable', serif; letter-spacing: -.01em; }
+  #road { position: absolute; left: 0; top: 0; }
+  #road .big { font-family: 'Literata Variable'; font-weight: 560; }
+  #road .who { font: 600 12.5px 'IBM Plex Sans Variable'; fill: #fff; }
+  #road .when { font: 450 11.5px 'IBM Plex Sans Variable'; fill: var(--pale); }
+  #road .turn { font: italic 440 12px 'Literata Variable'; fill: var(--pale); }
+  main { position: absolute; left: 22px; right: 22px; top: 678px; }
+  main .say { color: var(--pale); font-size: 13.5px; }
+  main .say b { color: #fff; font-weight: 500; font-size: 15px; margin-right: 7px; }
+  main .means { margin-top: 5px; font: 420 18px/24px 'Literata Variable', serif; letter-spacing: -.006em; }
+  .kin { margin-top: 17px; padding-top: 11px; border-top: 1px solid #7a3fd0; display: flex; justify-content: space-between; }
+  .kin li { font-size: 11.5px; line-height: 15px; color: var(--pale); }
+  .kin i { display: block; font: italic 460 17px/21px 'Literata Variable', serif; color: #fff; }
+</style>
+<body>
+  <svg id="road" width="402" height="874" viewBox="0 0 402 874"></svg>
+  <status-bar time="6:24" battery=".95"></status-bar>
+  <header>
+    <h1>Letter by letter</h1>
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.5" cy="10.5" r="6.8"/><path d="m15.600 15.600 5.200 5.200"/></svg>
+  </header>
+  <main>
+    <p class="say"><b>/ˈpɛpə/</b>noun, first written down as pipor</p>
+    <p class="means">The dried berry of a climbing vine, and the slow heat it leaves behind.</p>
+    <ul class="kin"><li><i>Pfeffer</i>German</li><li><i>poivre</i>French</li><li><i>paprika</i>Hungarian</li><li><i>pep</i>English, 1912</li></ul>
+  </main>
+  <home-bar></home-bar>
+</body>
+<script type="module">
+  const f = (n) => +n.toFixed(2)
+  const DEEP = '#330681'
+
+  // One entry per stop. The spread of a row is how wide the word stands on the page.
+  const ROWS = [
+    { word: ['p', 'i', 'p', 'p', 'a', 'l', 'ī'], y: 163, size: 40, from: 118, to: 402, who: 'Sanskrit', when: 'before 500 BC', turn: 'the long kind' },
+    { word: ['π', 'έ', 'π', 'ε', 'ρ', 'ι'], y: 256, size: 43, from: 118, to: 402, who: 'Greek', when: '4th century BC', turn: 'l is now r' },
+    { word: ['p', 'i', 'p', 'e', 'r'], y: 349, size: 47, from: 118, to: 390, who: 'Latin', when: '1st century BC', turn: 'the end drops' },
+    { word: ['p', 'i', 'p', 'o', 'r'], y: 442, size: 51, from: 118, to: 390, who: 'Old English', when: 'about 900', turn: 'came by trade' },
+    { word: ['p', 'e', 'p', 'p', 'e', 'r'], y: 594, size: 104, from: 0, to: 402 },
+  ]
+  // Which letter of each row a strand runs through. Two strands in one letter take half of it each.
+  const STRANDS = [
+    { through: [0, 0, 0, 0, 0], tone: '#7b27e6' },
+    { through: [1, 1, 1, 1, 1], tone: '#5b13c2' },
+    { through: [2, 2, 2, 2, 2], half: 0, tone: '#9550f5' },
+    { through: [3, 2, 2, 2, 3], half: 1, tone: '#9550f5' },
+    { through: [4, 3, 3, 3, 4], tone: '#5b13c2' },
+    { through: [5, 4, 4, 4, 5], tone: '#ffffff' },
+    { through: [6, 5], tone: '#7b27e6' },
+  ]
+
+  window.ready = Promise.all([document.fonts.load("560 40px 'Literata Variable'", 'pé'), document.fonts.load("560 40px 'Literata Variable'", 'πι')]).then(() => {
+    const ctx = document.createElement('canvas').getContext('2d')
+    for (const row of ROWS) {
+      ctx.font = `560 ${row.size}px 'Literata Variable'`
+      const widths = row.word.map((c) => ctx.measureText(c).width + row.size * 0.3)
+      const k = (row.to - row.from) / widths.reduce((a, b) => a + b)
+      let x = row.from
+      row.slots = widths.map((w) => [x, (x += w * k)])
+      // Letters stand in the middle of their ribbon by what is drawn of them, serifs included.
+      row.shift = row.word.map((c) => {
+        const { actualBoundingBoxLeft: left, actualBoundingBoxRight: right } = ctx.measureText(c)
+        return (left - right) / 2
+      })
+      row.above = row.y - (row.size > 100 ? 46 : row.size * 0.62)
+      row.below = row.y + row.size * 0.62
+    }
+
+    const TOP = ROWS[0].above - 4
+    const BOTTOM = 662
+    const HALF = 0.9
+    const shares = (r) => r > 0 && r < 4
+    /** Ribbons that reach the side of the screen run on past it. */
+    const bleed = ([a, b]) => [a <= 0 ? -4 : a, b >= 402 ? 406 : b]
+    const span = (strand, r) => {
+      const [a, b] = ROWS[r].slots[strand.through[r]]
+      if (strand.half === undefined || !shares(r)) return bleed([a, b])
+      return strand.half ? [(a + b) / 2, b] : [a, (a + b) / 2]
+    }
+    const curve = (x0, y0, x1, y1) => `C${f(x0)} ${f((y0 + y1) / 2)} ${f(x1)} ${f((y0 + y1) / 2)} ${f(x1)} ${f(y1)}`
+    const ribbon = (strand) => {
+      const s = strand.through.map((_, r) => span(strand, r))
+      // A letter that is dropped trails off beside the word that dropped it.
+      const lost = s.length < ROWS.length
+      if (lost) s.push([ROWS[s.length].to, 406])
+      const last = s.length - 1
+      let d = `M${f(s[0][0])} ${f(TOP)}`
+      for (let r = 0; r < last; r++) d += `L${f(s[r][0])} ${f(ROWS[r].below)}${curve(s[r][0], ROWS[r].below, s[r + 1][0], ROWS[r + 1].above)}`
+      d += lost ? `L${s[last][0]} ${ROWS[last].y}Q${s[last][0]} ${ROWS[last].below} 406 ${ROWS[last].below + 8}` : `V${BOTTOM}H${f(s[last][1])}`
+      for (let r = last; r > 0; r--) d += `L${f(s[r][1])} ${f(ROWS[r].above)}${curve(s[r][1], ROWS[r].above, s[r - 1][1], ROWS[r - 1].below)}`
+      return `<path d="${d}L${f(s[0][1])} ${f(TOP)}Z" fill="${strand.tone}" ${strand.half === undefined ? '' : `stroke="${strand.tone}" stroke-width=".7"`}/>`
+    }
+    // The line to the next ribbon. Two that run as one letter for a while have none between them there.
+    const divider = (strand) => {
+      const x = strand.through.map((_, r) => span(strand, r)[1])
+      let d = `M${f(x[0])} ${f(TOP - 1)}`
+      for (let r = 0; r < x.length - 1; r++) d += `L${f(x[r])} ${f(ROWS[r].below)}${curve(x[r], ROWS[r].below, x[r + 1], ROWS[r + 1].above)}`
+      return `<path d="${d}V${BOTTOM + 1}" stroke="${DEEP}" stroke-width="${2 * HALF}" fill="none"/>`
+    }
+    /** From a row towards the next one, thinning to a point before it gets there. */
+    const tail = (from, to, reach) => {
+      const along = (k) => {
+        const [u, v] = [1 - k, k]
+        const middle = (from.y + to.y) / 2
+        return [(u ** 3 + 3 * u * u * v) * from.x + (3 * u * v * v + v ** 3) * to.x, u ** 3 * from.y + 3 * u * v * middle + v ** 3 * to.y]
+      }
+      const left = []
+      const right = []
+      for (let i = 0; i <= 40; i++) {
+        const k = (i / 40) * reach
+        const [x, y] = along(k)
+        const [nx, ny] = along(k + 0.004)
+        const turn = Math.hypot(nx - x, ny - y)
+        const half = HALF * Math.min(1, (1 - i / 40) * 2.2) ** 0.8
+        const [dx, dy] = [((ny - y) / turn) * half, ((nx - x) / turn) * half]
+        left.push(`${f(x - dx)} ${f(y + dy)}`)
+        right.unshift(`${f(x + dx)} ${f(y - dy)}`)
+      }
+      const off = Math.sign(from.y - to.y) * HALF
+      return `<path d="M${f(from.x + off)} ${f(from.end)}L${left.join('L')}L${right.join('L')}L${f(from.x - off)} ${f(from.end)}Z" fill="${DEEP}"/>`
+    }
+    const pair = STRANDS[2]
+    const seamAt = (r) => span(pair, r)[1]
+    const tails = tail({ x: seamAt(0), y: ROWS[0].below, end: TOP - 1 }, { x: seamAt(1), y: ROWS[1].above }, 0.8)
+      + tail({ x: seamAt(4), y: ROWS[4].above, end: BOTTOM + 1 }, { x: seamAt(3), y: ROWS[3].below }, 0.86)
+
+    const letters = ROWS.map((row, r) => row.word.map((c, i) => {
+      const strand = STRANDS.find((s) => s.through[r] === i)
+      const [a, b] = row.slots[i]
+      return `<text class="big" x="${f((a + b) / 2 + row.shift[i])}" y="${f(row.y + row.size * 0.24)}" font-size="${row.size}" fill="${strand.tone === '#ffffff' ? DEEP : '#fff'}">${c}</text>`
+    }).join('')).join('')
+    const labels = ROWS.slice(0, 4).map((r) => `<text class="who" x="22" y="${r.y - 7}">${r.who}</text><text class="when" x="22" y="${r.y + 8}">${r.when}</text><text class="turn" x="22" y="${r.y + 24}">${r.turn}</text>`).join('')
+
+    document.getElementById('road').innerHTML = STRANDS.map(ribbon).join('') + STRANDS.slice(0, -1).filter((s) => s !== pair).map(divider).join('') + tails + letters + labels
+  })
+</script>

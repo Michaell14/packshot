@@ -1,0 +1,163 @@
+/* One picture, taken off the wall. The room stays as it is, so that colour looks the same as before. */
+.look {
+  --top: 64px;
+  --foot: 132px;
+  width: 100vw;
+  max-width: none;
+  height: 100vh;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: var(--wall);
+  color: var(--ink);
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y pinch-zoom;
+}
+.look[open] {
+  display: grid;
+  grid-template-rows: var(--top) 1fr auto;
+}
+/* Its scrollbar goes and its place stays. Otherwise the wall would get wider, and longer, behind the picture. */
+html:has(.look[open]) {
+  overflow: hidden;
+  scrollbar-gutter: stable;
+}
+.look figure {
+  position: relative;
+  place-self: center;
+  width: min(100vw - 2 * var(--edge), (100dvh - var(--top) - var(--foot)) * var(--ratio));
+  aspect-ratio: var(--ratio);
+  background: var(--piece) 0 0 / 100% 100%;
+}
+.look img,
+.look video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.look video {
+  opacity: 0;
+  transition: opacity 0.5s;
+}
+.look video.playing {
+  opacity: 1;
+}
+
+.look-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px clamp(24px, 4vw, 96px);
+  min-height: var(--foot);
+  padding: 12px var(--edge) 16px;
+}
+.look-words h2 {
+  font-size: clamp(1.5rem, 1.1rem + 0.9vw, 2.5rem);
+  line-height: 1.1;
+}
+.look-words p {
+  max-width: 44em;
+  margin-top: 6px;
+  font-size: var(--small);
+  line-height: 1.4;
+  color: var(--ink-2);
+}
+.look-hands {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: clamp(16px, 1.8vw, 32px);
+}
+.look button {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+@media (hover: hover) {
+  .look button:hover {
+    text-decoration: underline;
+    text-decoration-thickness: 0.07em;
+    text-underline-offset: 0.18em;
+  }
+}
+.look button:disabled {
+  visibility: hidden;
+}
+/* The quiet way, for those whose screenshot goes along on the button. */
+.look-plain {
+  line-height: 44px;
+}
+.look .button {
+  justify-content: center;
+}
+/* It says one thing or the other, and Next stays under the hand. */
+.has-own .button {
+  min-width: 14.5em;
+}
+.look .look-close {
+  place-self: center end;
+  margin-right: var(--edge);
+}
+
+@media (max-width: 899px) {
+  .look {
+    --foot: 224px;
+  }
+  .look-foot {
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: space-between;
+  }
+  .look-hands {
+    flex-wrap: wrap;
+    gap: 6px 24px;
+  }
+  .look-hands .button {
+    flex: 1 0 100%;
+    order: -1;
+  }
+  /* Behind the two that are always there. */
+  .look-play {
+    order: 1;
+  }
+  .look-plain {
+    order: 2;
+    margin-left: auto;
+  }
+}
+/* On a phone the picture may touch both edges, and what is below it leaves it the room to do so. */
+@media (max-width: 599px) {
+  .look {
+    --top: 56px;
+    --foot: 200px;
+  }
+  .look figure {
+    width: min(100vw, (100dvh - var(--top) - var(--foot)) * var(--ratio));
+  }
+  .look-foot {
+    gap: 14px;
+    padding-bottom: 8px;
+  }
+  .look-hands {
+    row-gap: 2px;
+  }
+  .look .button {
+    min-height: 48px;
+  }
+}
+
+::view-transition-group(picture) {
+  animation-duration: 0.32s;
+  animation-timing-function: cubic-bezier(0.3, 0, 0.1, 1);
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.2s;
+}

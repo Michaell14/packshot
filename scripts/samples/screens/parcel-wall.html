@@ -1,0 +1,229 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Cubbard: a courier fills the parcel wall of a village</title>
+<link rel="stylesheet" href="/fonts/@fontsource-variable/inter/index.css">
+<link rel="stylesheet" href="/fonts/@fontsource-variable/gabarito/index.css">
+<link rel="stylesheet" href="/lib/base.css">
+<script type="module" src="/lib/chrome.js"></script>
+<style>
+  :root { --sky: #bdf0d8; --deep: #06352a; }
+  body { background: var(--sky); color: var(--deep); font: 500 15px/20px 'Gabarito Variable', sans-serif; }
+  header { position: absolute; left: 22px; right: 22px; top: 66px; }
+  h1 { font-size: 57px; line-height: 56px; font-weight: 700; letter-spacing: -.028em; }
+  header p { margin-top: 5px; display: flex; justify-content: space-between; font-size: 16px; }
+  #wall { position: absolute; left: 0; top: 0; }
+  #wall text { font-family: 'Gabarito Variable'; }
+  footer { position: absolute; left: 22px; right: 22px; top: 745px; color: #8fd9b9; display: flex; justify-content: space-between; align-items: baseline; font-size: 16px; }
+  footer b { font-size: 21px; line-height: 26px; font-weight: 620; letter-spacing: -.008em; color: #fff; }
+</style>
+<body>
+  <status-bar time="10:06" battery=".47"></status-bar>
+  <header>
+    <h1>Put it in 12</h1>
+    <p><span>For Ilse Brandt, Mill Lane</span><span>Nether Alder</span></p>
+  </header>
+  <svg id="wall" width="402" height="874" viewBox="0 0 402 874"></svg>
+  <footer>
+    <b>Push the door shut</b>
+    <span>Next, a tube for 6</span>
+  </footer>
+  <home-bar style="color:#fff"></home-bar>
+</body>
+<script type="module">
+  const LEFT = 16
+  const TOP = 197
+  const UNIT = 43.5
+  const GAP = 3
+  const NARROW = 58
+  const WIDE = 126
+  const CM = 2.42
+  const INK = '#06352a'
+  const FREE = '#e4fbf0'
+  const FULL = '#a3e4c7'
+  const SHADE = '#6fcaa3'
+  const EDGE = '#3fa27b'
+  const SMALL = '#1f7a5f'
+  const SHADOW = 'fill="#0a7a58" opacity=".3"'
+
+  /* Things people get sent, drawn on the floor of a door at x, b with the middle at cx. */
+  const f = (n) => +n.toFixed(2)
+  const box = (cx, b, w, h, tape = true) => `<rect x="${f(cx - w / 2)}" y="${f(b - h)}" width="${w}" height="${h}" rx="1.2" fill="${SHADE}"/>
+    ${tape ? `<path d="M${f(cx)} ${f(b - h)}v${h}" stroke="${FULL}" stroke-width="${f(Math.max(2, w * 0.08))}"/>` : ''}
+    <rect x="${f(cx + w / 2 - w * 0.36)}" y="${f(b - h * 0.42)}" width="${f(w * 0.26)}" height="${f(h * 0.22)}" fill="${FREE}"/>`
+  const envelope = (cx, b, w, h) => `<rect x="${f(cx - w / 2)}" y="${f(b - h)}" width="${w}" height="${h}" rx="1" fill="${SHADE}"/><path d="M${f(cx - w / 2)} ${f(b - h)}l${f(w / 2)} ${f(h * 0.55)} ${f(w / 2)}-${f(h * 0.55)}" fill="none" stroke="${FULL}" stroke-width="1.2"/>`
+  const tube = (cx, b, w, h, lean) => `<g transform="rotate(${lean} ${cx} ${b})"><rect x="${cx - w / 2}" y="${b - h}" width="${w}" height="${h}" rx="1.5" fill="${SHADE}"/><path d="M${cx - w / 2} ${b - h + 7}h${w}M${cx - w / 2} ${b - 7}h${w}" stroke="${FULL}" stroke-width="1.3"/></g>`
+  const wheel = (cx, b, r) => {
+    let spokes = ''
+    for (let i = 0; i < 24; i++) {
+      const a = (i / 24) * Math.PI * 2
+      const k = a + (i % 2 ? 0.55 : -0.55)
+      spokes += `M${f(cx + Math.cos(k) * r * 0.1)} ${f(b - r + Math.sin(k) * r * 0.1)}L${f(cx + Math.cos(a) * r * 0.88)} ${f(b - r + Math.sin(a) * r * 0.88)}`
+    }
+    return `<circle cx="${cx}" cy="${b - r}" r="${f(r * 0.93)}" fill="none" stroke="${SHADE}" stroke-width="${f(r * 0.13)}"/><path d="${spokes}" stroke="${SHADE}" stroke-width=".8"/><circle cx="${cx}" cy="${b - r}" r="${f(r * 0.13)}" fill="${SHADE}"/>`
+  }
+  const plant = (cx, b, h) => {
+    const leaf = (a, l) => `<g transform="translate(${cx} ${b - 20}) rotate(${a})"><path d="M0 0C-${f(l * 0.22)}-${f(l * 0.4)}-${f(l * 0.18)}-${f(l * 0.8)} 0-${l}C${f(l * 0.18)}-${f(l * 0.8)} ${f(l * 0.22)}-${f(l * 0.4)} 0 0" fill="${SHADE}" stroke="${FULL}" stroke-width=".7"/><path d="M0 0V-${f(l * 0.86)}" stroke="${FULL}" stroke-width=".8"/></g>`
+    return `${leaf(-40, h * 0.42)}${leaf(40, h * 0.4)}${leaf(-19, h * 0.62)}${leaf(20, h * 0.58)}${leaf(1, h - 20)}<path d="M${cx - 11} ${b - 21}h22l-3 21h-16Z" fill="${SHADE}" stroke="${FULL}" stroke-width="1"/>`
+  }
+  const guitar = (cx, b) => `<path d="M${cx} ${b}c-15 0-21-9-21-19 0-9 6-12 6-19 0-5-4-7-4-14 0-8 7-12 14-13v-62l-3-3 1-15h14l1 15-3 3v62c7 1 14 5 14 13 0 7-4 9-4 14 0 7 6 10 6 19 0 10-6 19-21 19Z" fill="${SHADE}"/>
+    <path d="M${cx} ${b - 130}v88" stroke="${FULL}" stroke-width="1"/><circle cx="${cx}" cy="${b - 40}" r="6.5" fill="${FULL}"/><path d="M${cx - 8} ${b - 17}h16" stroke="${FULL}" stroke-width="2"/>`
+  const bottles = (cx, b) => [-15, 0, 15].map((d) => `<path d="M${cx + d - 5.5} ${b}v-20q0-4 3-6.5v-7.5h5v7.5q3 2.5 3 6.5v20Z" fill="${SHADE}"/><path d="M${cx + d - 5.5} ${b - 15}h11v8h-11Z" fill="${FREE}"/>`).join('')
+  const pump = (cx, b) => `<path d="M${cx} ${b}V${b - 74}" stroke="${SHADE}" stroke-width="7"/><path d="M${cx} ${b - 74}V${b - 104}" stroke="${SHADE}" stroke-width="2"/><path d="M${cx - 8} ${b - 105}h16M${cx - 7} ${b - 1.5}h14" stroke="${SHADE}" stroke-width="4"/><path d="M${cx - 3.5} ${b - 66}h7M${cx - 3.5} ${b - 62}h7" stroke="${FULL}" stroke-width="1"/>`
+  const lamp = (cx, b, h) => `<path d="M${cx - 9} ${b}h18v-3h-7.5v-${h - 30}h-3v${h - 30}h-7.5ZM${cx - 21} ${b - h + 28}h42l-9-28h-24Z" fill="${SHADE}"/>`
+
+  // Heights in units of the smallest door. Someone's thing, or free.
+  const COLUMNS = [
+    [[1], [1.5, 'Lund', (c, b) => box(c, b, 42, 31)], [1.5], [1, 'Osei', (c, b) => envelope(c + 8, b, 28, 15)], [3, 'Abdi', (c, b) => plant(c, b, 88)], [4]],
+    [[1], [1.5, 'Haddad', (c, b) => box(c, b, 32, 28)], [6.5], [3, 'Novák', (c, b) => tube(c - 8, b, 13, 98, 2) + tube(c + 13, b, 10, 76, -3)]],
+    null,
+    [[1.5, 'Rossi', (c, b) => bottles(c, b)], [1], [1.5], [2.5, 'Pham', (c, b) => box(c, b, 44, 52) + box(c - 7, b - 52, 24, 13, false)], [1, 'Rowe', (c, b) => box(c + 8, b, 26, 15)], [4.5, 'Dudek', (c, b) => guitar(c, b)]],
+    [[1.5, 'Imai', (c, b) => envelope(c, b, 42, 28)], [1.5], [1], [2.5, 'Okoro', (c, b) => lamp(c, b, 78)], [1.5], [1, 'Silva', (c, b) => box(c + 8, b, 28, 13, false)], [3]],
+  ]
+
+  const door = (x, y, w, h, n, who, thing) => {
+    const wide = w > 80
+    return `<g>
+      <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="2.5" fill="${thing ? FULL : FREE}"/>
+      ${thing ? thing(x + w / 2, y + h - 6) : ''}
+      <path d="M${x + 2.5} ${y + 0.4}H${x + w - 2.5}" stroke="#fff" stroke-width=".8" opacity=".9"/><path d="M${x + 2.5} ${y + h - 0.4}H${x + w - 2.5}" stroke="${EDGE}" stroke-width=".8" opacity=".45"/>
+      <path d="M${x + 1.6} ${y + 6}v7M${x + 1.6} ${y + h - 13}v7" stroke="${EDGE}" stroke-width="1.2"/>
+      <circle cx="${x + w - 5.6}" cy="${y + 7.2}" r="2.1" fill="none" stroke="${EDGE}" stroke-width=".8"/><path d="M${x + w - 5.6} ${y + 6.2}v2" stroke="${EDGE}" stroke-width=".7"/>
+      <text x="${x + 6}" y="${y + (wide ? 21 : 17)}" font-size="${wide ? 21 : 15.5}" font-weight="640" fill="${INK}" letter-spacing="-.02em">${n}${who ? `<tspan dx="${wide ? 5 : 3}" font-size="${wide ? 9 : 7}" font-weight="520" letter-spacing="0">${who}</tspan>` : ''}</text>
+      ${who ? '' : `<text x="${x + 6}" y="${f(y + h - 6)}" font-size="6.8" fill="${SMALL}" font-weight="560">${Math.round(w / CM)} × ${Math.round(h / CM)}</text>`}
+    </g>`
+  }
+
+  const H = 12 * UNIT
+  const wide = LEFT + 2 * (NARROW + GAP)
+  let n = 0
+  let doors = ''
+  let x = LEFT
+  COLUMNS.forEach((column) => {
+    let y = TOP
+    if (!column) {
+      n += 3
+      x += WIDE + GAP
+      return
+    }
+    for (const [u, who, thing] of column) {
+      doors += door(x, y, NARROW, u * UNIT - GAP, ++n, who, thing)
+      y += u * UNIT
+    }
+    x += NARROW + GAP
+  })
+
+  /* The middle column: a terminal, a slim door, the open one and a large one. */
+  const cx = wide + WIDE / 2
+  const oy = TOP + 4 * UNIT
+  const oh = 3.5 * UNIT - GAP
+  let keys = ''
+  for (let i = 0; i < 12; i++) keys += `<rect x="${wide + 80 + (i % 3) * 12.5}" y="${TOP + 48 + Math.floor(i / 3) * 12.5}" width="10" height="10" rx="1.8" fill="#0d5a45"/><text x="${wide + 85 + (i % 3) * 12.5}" y="${TOP + 55.6 + Math.floor(i / 3) * 12.5}" font-size="6.6" font-weight="600" fill="#bdf0d8" text-anchor="middle">${'123456789C0E'[i]}</text>`
+  const terminal = `<rect x="${wide}" y="${TOP}" width="${WIDE}" height="${3 * UNIT - GAP}" rx="2.5" fill="${INK}"/>
+    <rect x="${wide + 10}" y="${TOP + 48}" width="62" height="47.5" rx="2" fill="#0d5a45"/>
+    <text x="${wide + 15}" y="${TOP + 61}" font-size="9" font-weight="600" fill="#e4fbf0">Hello, Joost</text><text x="${wide + 15}" y="${TOP + 71}" font-size="6.2" fill="#8fd9b9">4 of 7 for this wall</text>
+    <path d="M${wide + 15} ${TOP + 87}h52" stroke="#1f7a5f" stroke-width="3"/><path d="M${wide + 15} ${TOP + 87}h${(52 * 3) / 7}" stroke="#8fd9b9" stroke-width="3"/>
+    <text x="${wide + 10}" y="${TOP + 25}" font-size="19" font-weight="640" fill="#fff" letter-spacing="-.01em">Cubbard</text><text x="${wide + 10}" y="${TOP + 37}" font-size="8" fill="#8fd9b9">Open all night, every night</text>
+    <circle cx="${wide + WIDE - 15}" cy="${TOP + 18}" r="4.5" fill="#0d5a45"/><circle cx="${wide + WIDE - 15}" cy="${TOP + 18}" r="1.6" fill="#8fd9b9"/>
+    ${keys}<path d="M${wide + 10} ${TOP + 112}h${WIDE - 20}" stroke="#0d5a45" stroke-width="4" stroke-linecap="round"/><path d="M${wide + 12} ${TOP + 112}h${WIDE - 24}" stroke="#021a14" stroke-width="1"/>`
+
+  // The open compartment, seen from two metres away and a little above its middle. Everything in it, and the
+  // door that swings out of it, goes through the same eye. Lengths in centimetres, depth away from us.
+  const [iy, iw, ih] = [oy, WIDE, oh]
+  const EYE = { x: cx, y: iy + 20, far: 200 }
+  const FLOOR = iy + ih
+  const see = (x, up, deep) => {
+    const k = EYE.far / (EYE.far + deep)
+    return [EYE.x + x * CM * k, EYE.y + (FLOOR - up * CM - EYE.y) * k]
+  }
+  const plane = (points, look) => `<path d="M${points.map((p) => see(...p).map(f).join(' ')).join('L')}Z" ${look}/>`
+  const [half, tall, DEEP] = [iw / 2 / CM, ih / CM, 45]
+  const room = plane([[-half, 0, 0], [-half, 0, DEEP], [-half, tall, DEEP], [-half, tall, 0]], 'fill="#0b4d3b"')
+    + plane([[half, 0, 0], [half, 0, DEEP], [half, tall, DEEP], [half, tall, 0]], 'fill="#0a4636"')
+    + plane([[-half, tall, 0], [-half, tall, DEEP], [half, tall, DEEP], [half, tall, 0]], 'fill="#042a21"')
+    + plane([[-half, 0, 0], [-half, 0, DEEP], [half, 0, DEEP], [half, 0, 0]], 'fill="#13805f"')
+    + plane([[-half, 0, DEEP], [half, 0, DEEP], [half, tall, DEEP], [-half, tall, DEEP]], 'fill="#07392d"')
+
+  // The parcel stands in the middle, so only its front and its top show.
+  const [PW, PH, NEAR, BACK] = [38 / 2, 26, 8, 36]
+  const [px, py] = see(-PW, PH, NEAR)
+  const [right, foot] = see(PW, 0, NEAR)
+  const [strap0, strap1] = [-13.5, -9.5]
+  const shade = plane([[PW - 1, 0, NEAR], [PW, 0, NEAR], [PW + 4, 0, NEAR + 9], [PW + 4, 0, DEEP], [PW - 1, 0, DEEP]], 'fill="#0b4d3b"')
+  const pack = `${shade}${plane([[-PW, PH, NEAR], [-PW, PH, BACK], [PW, PH, BACK], [PW, PH, NEAR]], 'fill="#d3efe2"')}
+    ${plane([[strap0, PH, NEAR], [strap0, PH, BACK], [strap1, PH, BACK], [strap1, PH, NEAR]], 'fill="#a9d6c2"')}
+    ${plane([[-PW, 0, NEAR], [-PW, PH, NEAR], [PW, PH, NEAR], [PW, 0, NEAR]], 'fill="#fff"')}
+    ${plane([[strap0, 0, NEAR], [strap0, PH, NEAR], [strap1, PH, NEAR], [strap1, 0, NEAR]], 'fill="#cfeadd"')}
+    <path d="M${f(px)} ${f(foot)}H${f(right)}" stroke="#042a21" stroke-width=".8"/>`
+
+  // The label, with a barcode as wide as its rule.
+  const lx = right - 48
+  const ly = py + 5
+  const RULE = 36
+  const code = Array.from({ length: 26 }, (_, i) => [[0.7, 1.4, 0.7, 2, 0.7, 1, 1.7, 0.7][(i * 5 + 3) % 8], i < 25 ? [0.9, 0.7, 1.3][i % 3] : 0])
+  const dense = RULE / code.flat().reduce((a, b) => a + b)
+  let at = lx + 4
+  const bars = code.map(([bar, gap]) => {
+    const drawn = `<rect x="${f(at)}" y="${f(ly + 37.5)}" width="${f(bar * dense)}" height="9.5"/>`
+    at += (bar + gap) * dense
+    return drawn
+  }).join('')
+  const label = `<rect x="${f(lx)}" y="${f(ly)}" width="44" height="50.5" rx=".8" fill="#fff" stroke="${INK}" stroke-width=".5"/>
+    <g fill="${INK}"><text x="${f(lx + 4)}" y="${f(ly + 9.5)}" font-size="7" font-weight="640">Ilse Brandt</text><text x="${f(lx + 4)}" y="${f(ly + 16.2)}" font-size="5.1">4 Mill Lane</text><text x="${f(lx + 4)}" y="${f(ly + 22)}" font-size="5.1">Nether Alder</text>
+      <path d="M${f(lx + 4)} ${f(ly + 25.8)}h${RULE}" stroke="${INK}" stroke-width=".5"/><text x="${f(lx + 4)}" y="${f(ly + 33)}" font-size="5.1">6.2 kg, by hand</text>${bars}</g>`
+
+  // Its two measures. The lines leave room for their figures.
+  const across = py - 17
+  const beside = px - 12.6
+  const midway = (py + foot) / 2
+  const measures = `<g stroke="#7fe0b8" stroke-width=".9" fill="none"><path d="M${f(px)} ${f(across)}H${cx - 18}M${cx + 18} ${f(across)}H${f(right)}M${f(px)} ${f(across - 3)}v6M${f(right)} ${f(across - 3)}v6"/>
+      <path d="M${f(beside)} ${f(py)}V${f(midway - 8.5)}M${f(beside)} ${f(midway + 8.5)}V${f(foot)}M${f(beside - 3)} ${f(py)}h6M${f(beside - 3)} ${f(foot)}h6"/></g>
+    <g font-size="10.5" font-weight="600" fill="#bff5dc" text-anchor="middle"><text x="${cx}" y="${f(across + 3.6)}">38 cm</text><text transform="translate(${f(beside + 3.6)} ${f(midway)}) rotate(-90)">26</text></g>`
+  const number = `<text x="${cx - 0.5}" y="${iy + 47}" font-size="50" font-weight="720" letter-spacing="-.03em" fill="#dffaee" text-anchor="middle">12</text>`
+  const inside = `${room}${number}${measures}${pack}${label}`
+
+  // Hinged on the left like every other door here, swung towards us just past square.
+  const OPEN = (97 * Math.PI) / 180
+  const swing = (along, up, thick = 0) => see(-half + Math.cos(OPEN) * along - Math.sin(OPEN) * thick, up, -(Math.sin(OPEN) * along + Math.cos(OPEN) * thick))
+  const leaf = (points, look) => `<path d="M${points.map((p) => swing(...p).map(f).join(' ')).join('L')}Z" ${look}/>`
+  const FULL_LEAF = 2 * half
+  const cast = [swing(0, tall), swing(FULL_LEAF, tall, 1.6), swing(FULL_LEAF, 0, 1.6), swing(0, 0)].map(([x, y], i) => `${f(x - (i % 3 ? 11 : 0))} ${f(y + (i % 3 ? 5 : 0))}`)
+  const swung = `<path d="M${cast.join('L')}Z" ${SHADOW}/>
+    ${leaf([[FULL_LEAF, 0], [FULL_LEAF, tall], [FULL_LEAF, tall, 1.6], [FULL_LEAF, 0, 1.6]], `fill="${EDGE}"`)}
+    ${leaf([[0, 0], [0, tall], [FULL_LEAF, tall], [FULL_LEAF, 0]], `fill="#f6fffb" stroke="${EDGE}" stroke-width=".8" stroke-linejoin="round"`)}
+    ${leaf([[5, 3.5], [5, tall - 3.5], [FULL_LEAF - 6, tall - 3.5], [FULL_LEAF - 6, 3.5]], `fill="#e4fbf0" stroke="${SHADE}" stroke-width=".8"`)}
+    ${leaf([[FULL_LEAF - 4.6, tall / 2 - 4], [FULL_LEAF - 4.6, tall / 2 + 4], [FULL_LEAF - 1.4, tall / 2 + 4], [FULL_LEAF - 1.4, tall / 2 - 4]], `fill="${INK}"`)}
+    ${leaf([[0.4, 0], [0.4, tall], [1.4, tall], [1.4, 0]], `fill="${SHADE}"`)}`
+
+  const slim = door(wide, TOP + 3 * UNIT, WIDE, UNIT - GAP, 11, '', null)
+  const lower = door(wide, TOP + 7.5 * UNIT, WIDE, 4.5 * UNIT - GAP, 13, 'Kovač', (c, b) => wheel(c - 9, b, 48) + pump(c + 49, b))
+
+  // The round for this wall: three delivered, one in hand, three still in the van, each above its door number.
+  const GROUND = 823
+  const flat = (w, h) => `M0 0v-${h}h${w}v${h}Z`
+  const LOAD = [
+    { door: 8, w: 26, body: flat(26, 22), lines: 'M13-22v22' },
+    { door: 4, w: 34, body: flat(34, 19), lines: 'M0-19l17 10.5 17-10.5' },
+    { door: 25, w: 30, body: flat(30, 15), lines: 'M15-15v15' },
+    { door: 12, w: 52, body: flat(52, 36), lines: 'M7-36v36M12.5-36v36M23-31h24v26h-24Z' },
+    { door: 6, w: 80, body: flat(80, 12), lines: 'M6-12v12M74-12v12' },
+    { door: 1, w: 28, body: flat(28, 24), lines: 'M0-16h28M14-24v8' },
+    { door: 22, w: 24, body: 'M0 0l2-27h20l2 27Z', lines: 'M7.5-22.5v-3q0-8 4.5-8t4.5 8v3' },
+  ]
+  const apart = (358 - LOAD.reduce((sum, { w }) => sum + w, 0)) / (LOAD.length - 1)
+  let along = 22
+  const load = LOAD.map(({ door, w, body, lines }, i) => {
+    const [fill, line, ink] = i < 3 ? ['#14604a', '#06352a', '#5fb596'] : i === 3 ? ['#fff', '#8fd0b3', '#fff'] : ['none', '#8fd9b9', '#8fd9b9']
+    const item = `<g transform="translate(${f(along)} ${GROUND})" stroke="${line}" stroke-width="1.1" stroke-linejoin="round" stroke-linecap="round"><path d="${body}" fill="${fill}"/><path d="${lines}" fill="none"/></g>
+      <text x="${f(along + w / 2)}" y="${GROUND + 14}" font-size="11" font-weight="600" fill="${ink}" text-anchor="middle">${door}</text>`
+    along += w + apart
+    return item
+  }).join('')
+
+  document.getElementById('wall').innerHTML = `
+    <rect x="0" y="${TOP + H + 14}" width="402" height="${874 - TOP - H - 14}" fill="${INK}"/>
+    <rect x="${LEFT - 6}" y="${TOP - 6}" width="${402 - 2 * LEFT + 12}" height="${H + 20}" fill="${EDGE}"/>
+    ${doors}${terminal}${slim}${lower}${inside}${swung}
+    <path d="M${LEFT - 6} ${TOP + H + 9}h${402 - 2 * LEFT + 12}v5h-${402 - 2 * LEFT + 12}Z" fill="${INK}" opacity=".35"/>
+    <path d="M${LEFT - 6} ${TOP - 6}h${402 - 2 * LEFT + 12}v10H${LEFT - 6}Z" ${SHADOW}/>
+    <path d="M4 ${TOP - 12}h394l-4 8H8Z" fill="${INK}"/>${load}`
+</script>

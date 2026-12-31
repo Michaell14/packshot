@@ -1,0 +1,22 @@
+/* A shade darker than the finished picture, so that something is seen to happen when that comes. */
+.arriving {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  background: var(--canvas);
+  filter: brightness(0.92);
+  pointer-events: none;
+  animation: stand-in 0.15s 0.3s ease-out backwards;
+}
+/* From the website straight on: the same picture, as bright as it was there and without a gap. */
+.arriving[data-known] {
+  filter: none;
+  animation: none;
+}
+@keyframes stand-in {
+  from {
+    opacity: 0;
+  }
+}

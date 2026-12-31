@@ -1,0 +1,189 @@
+/*
+ * A conversation, set like one in a book: what the person says is large, the picture follows from it, and what Claude
+ * says about the picture stands below.
+ */
+.ask {
+  padding-top: var(--air);
+  padding-bottom: var(--air);
+}
+.exchange {
+  display: grid;
+  gap: clamp(72px, 8vw, 150px) var(--gap);
+}
+.talk {
+  display: contents;
+}
+.turn {
+  display: grid;
+  grid-template-columns: subgrid;
+  grid-column: 1 / -1;
+  gap: clamp(18px, 1.7vw, 32px) var(--gap);
+}
+.turn > * {
+  grid-column: 1 / -1;
+}
+.you {
+  max-width: 20em;
+  font-size: clamp(1.5rem, 0.8rem + 1.9vw, 4rem);
+  line-height: 1.16;
+  letter-spacing: -0.016em;
+}
+/* The mark stands outside, so that the words start at the edge like everything else. */
+.you q::before {
+  content: '“';
+  position: absolute;
+  translate: -100%;
+}
+.you q::after {
+  content: '”';
+}
+.turn span {
+  white-space: nowrap;
+}
+.unseen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.claude {
+  color: var(--ink-2);
+}
+.claude b {
+  margin-right: 0.35em;
+  color: var(--ink);
+}
+.turn figure {
+  position: relative;
+  overflow: hidden;
+}
+.turn img,
+.turn video {
+  width: 100%;
+  object-fit: cover;
+}
+
+/* The film lies over the picture it ends with, and only while it has something else to show. */
+.turn video {
+  position: absolute;
+  /* A pixel more on every side: rounded down, it would leave a line of the picture under it. */
+  inset: -1px;
+  width: calc(100% + 2px);
+  max-width: none;
+  height: calc(100% + 2px);
+  opacity: 0;
+  transition: opacity 0.5s;
+}
+.turn video.on {
+  opacity: 1;
+  transition: none;
+}
+html:not(.js) .copy {
+  display: none;
+}
+.again {
+  place-self: start;
+}
+
+.connect {
+  display: grid;
+  gap: 12px;
+}
+.connect div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 24px;
+}
+.connect a {
+  white-space: nowrap;
+}
+.connect code {
+  font: 1rem / 1.5 ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  letter-spacing: 0;
+  overflow-wrap: anywhere;
+}
+.connect code span {
+  white-space: nowrap;
+}
+
+@media (min-width: 600px) {
+  .exchange {
+    grid-template-columns: repeat(12, 1fr);
+    grid-template-rows: auto auto 1fr auto;
+  }
+  /* A tall picture stands beside what was said. The answer is above what to do next, and that ends where it does. */
+  .story {
+    grid-row: 3 / -1;
+    grid-template-rows: subgrid;
+  }
+  .story > *,
+  .connect {
+    grid-column: 1 / 7;
+    grid-row: 1;
+  }
+  .story figure {
+    grid-column: 7 / -1;
+    grid-row: 1 / -1;
+  }
+  .story .claude {
+    align-self: end;
+  }
+  .connect {
+    grid-row: 4;
+  }
+}
+@media (min-width: 900px) {
+  /* The first picture hangs beside what was asked for, the second is as wide as the page. */
+  .noon {
+    grid-template-rows: auto 1fr;
+  }
+  .noon > * {
+    grid-column: 1 / 5;
+  }
+  .noon figure {
+    grid-column: 5 / -1;
+    grid-row: 1 / -1;
+  }
+  .noon .claude {
+    align-self: end;
+  }
+  .run .claude {
+    grid-column: 1 / 9;
+    max-width: 38em;
+  }
+  .run .again {
+    grid-column: 9 / -1;
+    grid-row: 3;
+    justify-self: end;
+  }
+  /* The last one goes across the page: what was asked for, the picture, the answer and what to do next. */
+  .story .you {
+    grid-column: 1 / 5;
+  }
+  .story figure {
+    grid-column: 5 / 9;
+  }
+  .story .claude,
+  .connect {
+    grid-column: 9 / -1;
+  }
+}
+@media (max-width: 899px) {
+  .exchange {
+    margin-top: 48px;
+  }
+  /* From edge to edge, and only the middle of it: the phone would be tiny otherwise. */
+  .noon figure,
+  .run figure {
+    margin-inline: calc(-1 * var(--edge));
+  }
+  .noon img,
+  .run img {
+    aspect-ratio: 5 / 4;
+  }
+  .run :is(img, video) {
+    object-position: 31%;
+  }
+}

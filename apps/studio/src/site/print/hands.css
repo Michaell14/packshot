@@ -1,0 +1,1163 @@
+/*
+ * The two pieces a visitor works with: the live print and the drawn camera move.
+ * Colour, line and type come from the page. Everything here can be placed anew by
+ * whoever lays the page out: each part is a plain block in a grid.
+ */
+.print-live,
+.move-live {
+  --hands-ink: var(--ink, #16181c);
+  --hands-quiet: var(--ink-2, #51565f);
+  --hands-line: var(--line, #c4c8cc);
+  --hands-back: var(--wall, #e6e8ea);
+  --hands-small: var(--small, 0.875rem);
+  --hands-tally: var(--tally, #ff5a3c);
+  --hands-rest: color-mix(in oklab, var(--hands-back), var(--hands-ink) 15%);
+  --hands-gap: clamp(16px, 2vw, 40px);
+  color: var(--hands-ink);
+  accent-color: var(--hands-ink);
+}
+
+:is(.print-live, .move-live) :focus-visible {
+  outline-color: var(--hands-ink);
+}
+
+/* ------------------------------------------------------------------------------------ shared pieces */
+
+.hands-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.hands-label {
+  color: var(--hands-quiet);
+}
+.hands-value {
+  font-variant-numeric: tabular-nums;
+}
+.hands-note {
+  max-width: 26em;
+  margin: 0;
+  color: var(--hands-quiet);
+  font-size: var(--hands-small);
+  line-height: 1.4;
+}
+.hands-button,
+.hands-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: var(--hands-small);
+  cursor: pointer;
+}
+.hands-button {
+  justify-content: center;
+  padding: 0 16px 1px;
+  border: 1.5px solid var(--hands-ink);
+  font-weight: 540;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.hands-button.is-main {
+  background: var(--hands-ink);
+  color: var(--hands-back);
+}
+.hands-link {
+  padding: 0;
+  text-decoration: underline;
+  text-decoration-thickness: 0.07em;
+  text-underline-offset: 0.2em;
+}
+/* A finger would leave this behind on whatever it has touched. */
+@media (hover: hover) {
+  .hands-button:hover:not(:disabled) {
+    background: var(--hands-ink);
+    color: var(--hands-back);
+  }
+  .hands-button.is-main:hover {
+    background: color-mix(in oklab, var(--hands-ink), var(--hands-back) 14%);
+  }
+  .hands-link:hover {
+    text-decoration-thickness: 0.14em;
+  }
+}
+.hands-button:active:not(:disabled) {
+  background: color-mix(in oklab, var(--hands-ink), var(--hands-back) 24%);
+  color: var(--hands-back);
+}
+.hands-button:disabled {
+  border-color: var(--hands-line);
+  color: var(--hands-quiet);
+  cursor: default;
+}
+.print-live [hidden],
+.move-live [hidden] {
+  display: none;
+}
+.hands-file {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.hands-button:has(:focus-visible) {
+  outline: 3px solid;
+  outline-offset: 3px;
+}
+.hands-icon {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+}
+
+.hands-range {
+  width: 100%;
+  height: 44px;
+  margin: 0;
+  appearance: none;
+  background: none;
+  cursor: ew-resize;
+}
+.hands-range::-webkit-slider-runnable-track {
+  height: 2px;
+  background: var(--hands-ink);
+}
+.hands-range::-moz-range-track {
+  height: 2px;
+  background: var(--hands-ink);
+}
+.hands-range::-webkit-slider-thumb {
+  appearance: none;
+  width: 10px;
+  height: 26px;
+  margin-top: -12px;
+  border: 0;
+  border-radius: 0;
+  background: var(--hands-ink);
+}
+.hands-range::-moz-range-thumb {
+  width: 10px;
+  height: 26px;
+  border: 0;
+  border-radius: 0;
+  background: var(--hands-ink);
+}
+
+/* What the camera is busy with, on a strip like the one under a viewfinder. */
+.hands-wait {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  max-width: 100%;
+  padding: 9px 14px 11px;
+  background: #111;
+  color: #fff;
+  font-size: var(--hands-small);
+  line-height: 1.35;
+  pointer-events: none;
+}
+.hands-wait::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 3px;
+  background: #fff;
+  transform: scaleX(var(--done, 0));
+  transform-origin: 0 0;
+  transition: transform 0.3s;
+}
+
+/* ----------------------------------------------------------------------------------- the live print */
+
+/* The columns are as wide as the two pictures need to be equally tall. */
+.print-live {
+  /*
+   * As tall as the photograph may be with its caption and the controls in the same window, and the header above them. A
+   * phone on its side has no room for that, and shows as much of the photograph as it can.
+   */
+  --free: calc(100svh - var(--bar));
+  --most: max(var(--free) - var(--hands-small) * 1.4 - 156px, min(var(--free) - 24px, 360px));
+  --tall: var(--most);
+  /* An address that ends in here puts it right below the header. */
+  scroll-margin-top: -12px;
+  display: grid;
+  grid-template-columns: minmax(0, 1206fr) minmax(0, 4195fr);
+  grid-template-rows: auto 1fr;
+  gap: 24px var(--hands-gap);
+  align-items: start;
+}
+.print-live figure {
+  margin: 0;
+}
+/* A visitor's own picture may be lower than a phone screenshot. The room stays, so that the page does not jump. */
+.print-live::before {
+  content: '';
+  aspect-ratio: 1206 / 2622;
+  max-height: var(--tall);
+}
+.print-live::before,
+.print-flat {
+  grid-area: 1 / 1 / span 2;
+}
+.print-photo {
+  grid-area: 1 / 2;
+}
+.print-live figcaption,
+.print-status {
+  color: var(--hands-quiet);
+  font-size: var(--hands-small);
+  line-height: 1.4;
+}
+.print-live figcaption {
+  padding-top: 10px;
+}
+.print-flat img {
+  display: block;
+  width: auto;
+  max-height: var(--tall);
+}
+.print-live[data-drop] .print-flat img {
+  outline: 3px solid var(--hands-ink);
+  outline-offset: 6px;
+}
+/* In a lower window it loses paper above and below the devices, up to a point. */
+.print-view {
+  position: relative;
+  width: 100%;
+  max-width: calc(var(--tall) * 1.92);
+  aspect-ratio: 1.6;
+  max-height: var(--tall);
+  overflow: hidden;
+  background: #a9b8d8;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.print-view img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  -webkit-user-drag: none;
+}
+.is-live .print-view {
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+.print-view.is-turning {
+  cursor: grabbing;
+}
+
+.print-final {
+  opacity: 0;
+  pointer-events: none;
+}
+.is-final .print-final {
+  opacity: 1;
+  transition: opacity 0.4s;
+}
+.print-mark {
+  --arm: linear-gradient(#fff 0 0) no-repeat;
+  position: absolute;
+  width: 46px;
+  height: 46px;
+  margin: -23px 0 0 -23px;
+  opacity: 0;
+  pointer-events: none;
+  background:
+    var(--arm) 0 0 / 12px 2px,
+    var(--arm) 0 0 / 2px 12px,
+    var(--arm) 100% 0 / 12px 2px,
+    var(--arm) 100% 0 / 2px 12px,
+    var(--arm) 0 100% / 12px 2px,
+    var(--arm) 0 100% / 2px 12px,
+    var(--arm) 100% 100% / 12px 2px,
+    var(--arm) 100% 100% / 2px 12px;
+  filter: drop-shadow(0 0 1px rgb(0 0 0 / 0.6));
+}
+/* Still, until the camera can answer. */
+.print-mark.is-held {
+  opacity: 1;
+}
+.print-mark.is-on {
+  animation: print-focus 1s;
+}
+@keyframes print-focus {
+  0% {
+    opacity: 1;
+    transform: scale(1.35);
+  }
+  18%,
+  70% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.print-photo figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 12px;
+}
+.print-hint {
+  color: var(--hands-ink);
+}
+.is-still .print-hint {
+  display: none;
+}
+.print-state {
+  display: flex;
+  margin-left: auto;
+}
+/* No gap on the flex box: the status is often empty, and hiding it would keep it from being read out. */
+.print-state > span:not(:empty) {
+  margin-right: 8px;
+}
+.print-percent:empty {
+  display: none;
+}
+.print-state .hands-link {
+  min-height: 44px;
+  margin: -12px 0;
+  color: var(--hands-ink);
+}
+.print-percent:not(:empty) {
+  min-width: 2.4em;
+  font-variant-numeric: tabular-nums;
+}
+.print-own {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 16px;
+  padding-top: 12px;
+}
+.print-own .hands-note {
+  flex-basis: 100%;
+}
+
+.is-still :is(.print-lamp, .print-focus) {
+  display: none;
+}
+/* All labels on one line, and the lower edges of the swatches and of the button on another. */
+.print-bench {
+  grid-column: 2;
+  display: grid;
+  grid-template-columns: auto auto minmax(140px, 1fr) auto;
+  gap: 20px clamp(20px, 3vw, 56px);
+  align-items: start;
+  font-size: var(--hands-small);
+  line-height: 1.4;
+}
+.print-tool {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.print-lamp {
+  display: flex;
+  gap: 14px;
+}
+.print-lamp > div:last-child {
+  display: grid;
+  flex: none;
+  align-content: start;
+  width: 8.2em;
+  white-space: nowrap;
+}
+.print-dial {
+  flex: none;
+  width: 96px;
+  height: 96px;
+  position: relative;
+  border-radius: 50%;
+  cursor: grab;
+  touch-action: pan-y;
+}
+/* What a finger takes the lamp by. Around it, a swipe scrolls the page. */
+.print-grip {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.print-grip::before {
+  content: '';
+  position: absolute;
+  left: calc(50% - 24px);
+  top: calc(50% + 14px);
+  width: 48px;
+  height: 48px;
+  pointer-events: auto;
+  touch-action: none;
+}
+.print-dial:active {
+  cursor: grabbing;
+}
+.print-dial svg {
+  display: block;
+  overflow: visible;
+}
+.print-dial .ring {
+  fill: none;
+  stroke: var(--hands-line);
+  stroke-width: 2;
+}
+.print-dial .subject {
+  fill: none;
+  stroke: var(--hands-ink);
+  stroke-width: 3.5;
+}
+.print-dial .camera {
+  fill: var(--hands-quiet);
+}
+.print-dial .lamp rect {
+  fill: var(--hands-ink);
+}
+.print-dial .beam {
+  fill: #fff;
+  opacity: 0.75;
+}
+.print-focus > div,
+.print-paper > div:first-child {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.print-swatches {
+  display: flex;
+  height: 44px;
+}
+.print-swatch {
+  position: relative;
+  width: 44px;
+  background: var(--swatch);
+  cursor: pointer;
+}
+.print-swatch input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.print-swatch::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 -7px;
+  height: 3px;
+}
+@media (hover: hover) {
+  .print-swatch:hover::after {
+    background: var(--hands-line);
+  }
+}
+.print-swatch:has(:checked)::after {
+  background: var(--hands-ink);
+}
+.print-swatch:has(:focus-visible) {
+  z-index: 1;
+  outline: 3px solid var(--hands-ink);
+  outline-offset: 2px;
+}
+.print-out {
+  display: grid;
+  gap: 6px;
+  padding-top: calc(var(--hands-small) * 1.4 + 6px);
+}
+/* The button decides how wide this is. */
+.print-out .hands-note {
+  width: 0;
+  min-width: 100%;
+}
+
+/*
+ * In windows that are lower still, the photograph is narrower, and the words go beside the screenshot. The button there
+ * needs 132 px, and what is left goes to the two pictures, which together are 2.36 times as wide as they are high.
+ */
+@media (min-width: 640px) and (max-height: 479px), (min-width: 1200px) and (max-height: 719px),
+  (min-width: 1480px) and (max-height: 799px), (min-width: 1760px) and (max-height: 899px) {
+  .print-live:not(.is-wide) {
+    --tall: min(var(--most), (100vw - 2 * var(--edge) - 2 * var(--hands-gap) - 132px) / 2.36);
+    grid-template-columns: minmax(0, 1fr) calc(var(--tall) * 1.9);
+  }
+  .print-live:not(.is-wide)::before {
+    grid-row: 1;
+    margin: 0;
+  }
+  .print-live:not(.is-wide) .print-flat {
+    display: grid;
+    grid-area: 1 / 1;
+    grid-template: auto 1fr / auto minmax(0, 1fr);
+    column-gap: var(--hands-gap);
+  }
+  .print-live:not(.is-wide) .print-flat img {
+    grid-row: 1 / span 2;
+  }
+  .print-live:not(.is-wide) .print-flat figcaption {
+    padding: 0;
+  }
+  .print-live:not(.is-wide) .print-own {
+    align-self: start;
+  }
+  .print-live:not(.is-wide) .print-bench {
+    grid-area: 2 / 1 / auto / -1;
+  }
+}
+@media (max-width: 1099px) {
+  .print-live::before,
+  .print-flat {
+    grid-row: 1;
+  }
+  .print-bench {
+    grid-area: 2 / 1 / auto / -1;
+  }
+}
+@media (max-width: 899px) {
+  .print-bench {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+@media (max-width: 639px) {
+  .print-live {
+    --tall: 100svh;
+    grid-template-columns: minmax(0, 4fr) minmax(0, 5fr);
+  }
+  .print-live .print-flat {
+    display: contents;
+  }
+  .print-flat img {
+    grid-area: 1 / 1;
+  }
+  .print-flat figcaption {
+    grid-area: 1 / 2;
+    align-self: end;
+    padding: 0;
+  }
+  .print-own {
+    grid-area: 1 / 2;
+    align-content: start;
+  }
+  .print-photo {
+    grid-area: 2 / 1 / auto / -1;
+  }
+  .print-view {
+    aspect-ratio: 0.8;
+  }
+  .print-bench {
+    grid-row: 3;
+  }
+  .print-paper {
+    grid-column: 1 / -1;
+  }
+  .print-swatch {
+    flex: 1;
+  }
+}
+/*
+ * The photograph stays below the header while the controls pass under it, so that whoever turns one sees what it does. It
+ * shares the last rows of the grid with them, and leaves with the last of them.
+ */
+@media (max-width: 639px) and (min-height: 600px) {
+  .print-live {
+    --high: 1.25;
+    grid-template-rows: auto calc((100vw - 2 * var(--edge)) * var(--high)) auto auto;
+  }
+  .print-live.is-wide {
+    --high: 0.8;
+  }
+  .print-live .print-photo {
+    display: contents;
+  }
+  .print-view {
+    grid-area: 2 / 1 / -1 / -1;
+    position: sticky;
+    top: var(--bar);
+    z-index: 1;
+  }
+  .print-photo figcaption {
+    grid-area: 3 / 1 / auto / -1;
+    margin-top: -24px;
+  }
+  .print-live .print-bench {
+    grid-row: 4;
+  }
+}
+@media (min-width: 520px) {
+  .is-still .print-bench {
+    grid-template-columns: 1fr auto;
+  }
+}
+@media (max-width: 519px) {
+  .print-state {
+    margin-left: 0;
+  }
+  .print-bench {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/*
+ * A wide screenshot goes on a laptop, and the photograph of that takes all the room there is. The screenshot and what can
+ * be done with it start below it, side by side, so that the whole print fits into one view.
+ */
+.print-live.is-wide::before,
+.is-wide .print-flat figcaption {
+  display: none;
+}
+.is-wide .print-own {
+  flex-direction: column;
+  align-items: flex-start;
+}
+@media (min-width: 640px) {
+  .is-wide .print-photo {
+    grid-area: 1 / 1 / auto / -1;
+  }
+  .is-wide .print-view {
+    max-width: calc(var(--tall) * 2.35);
+    aspect-ratio: 2.1;
+  }
+  .print-live.is-wide .print-flat {
+    display: grid;
+    grid-area: 2 / 1 / auto / -1;
+    grid-template-columns: 180px auto;
+    gap: 16px;
+    justify-content: start;
+    align-items: start;
+  }
+  .is-wide .print-own {
+    min-height: 0;
+    padding: 0;
+  }
+  .is-wide .print-own .hands-note {
+    display: none;
+  }
+  .print-live.is-wide .print-bench {
+    grid-area: 3 / 1 / auto / -1;
+    align-items: start;
+  }
+}
+@media (min-width: 1100px) {
+  .print-live.is-wide {
+    grid-template-columns: minmax(270px, 330px) minmax(0, 1fr);
+  }
+  .print-live.is-wide .print-flat {
+    grid-area: 2 / 1;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .print-live.is-wide .print-bench {
+    grid-area: 2 / 2;
+  }
+}
+@media (max-width: 639px) {
+  .is-wide .print-view {
+    aspect-ratio: 1.25;
+  }
+}
+
+/* The controls arrive with the script. Their room is kept, so that nothing on the page moves. */
+@media (scripting: enabled) {
+  .print-live::before {
+    margin-bottom: 140px;
+  }
+  .print-own {
+    min-height: 80px;
+  }
+  .print-bench {
+    min-height: 110px;
+  }
+}
+@media (scripting: enabled) and (max-width: 899px) {
+  .print-bench {
+    min-height: 214px;
+  }
+}
+@media (scripting: enabled) and (max-width: 639px) {
+  .print-live::before {
+    margin: 0;
+  }
+}
+@media (scripting: enabled) and (max-width: 519px) {
+  .print-bench {
+    min-height: 346px;
+  }
+}
+
+/* ----------------------------------------------------------------------------------- the camera move */
+
+.move-live {
+  display: grid;
+  grid-template-columns: minmax(0, 1540fr) minmax(0, 1600fr);
+  gap: 32px var(--hands-gap);
+  align-items: start;
+}
+.move-live figure {
+  margin: 0;
+}
+.move-marks {
+  position: relative;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.move-marks:focus {
+  outline: none;
+}
+/* In the shape of the screen it goes on, whatever screenshot it is. */
+.move-marks img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 3024 / 1964;
+  -webkit-user-drag: none;
+}
+@media (scripting: enabled) {
+  .move-marks {
+    cursor: crosshair;
+    touch-action: pan-y;
+  }
+}
+.move-boxes,
+.move-rests,
+.move-stills {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.move-boxes {
+  position: absolute;
+  inset: 0;
+}
+.move-boxes li {
+  position: absolute;
+}
+/* Marks lie on the screenshot, whatever the colour of the page around it. */
+.move-boxes {
+  --hands-ink: #16181c;
+  --hands-back: #fff;
+}
+.move-box {
+  position: absolute;
+  inset: 0;
+  border: 2px solid var(--hands-ink);
+  outline: 2px solid #fff;
+  cursor: move;
+}
+.move-box b {
+  position: absolute;
+  left: -4px;
+  bottom: 100%;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  background: var(--hands-ink);
+  color: var(--hands-back);
+  font-size: var(--hands-small);
+  font-weight: 560;
+  line-height: 1;
+}
+/* No room above, so the number stands beside it. */
+.move-box.is-high b {
+  left: 100%;
+  top: -4px;
+  bottom: auto;
+}
+.move-box.is-selected {
+  touch-action: none;
+}
+.move-box:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 0;
+}
+.move-live[data-keys] .move-box:focus {
+  outline: 4px solid #fff;
+  box-shadow: 0 0 0 7px var(--hands-ink);
+}
+.move-grip {
+  display: none;
+  position: absolute;
+  width: 11px;
+  height: 11px;
+  margin: -6px;
+  background: #fff;
+  border: 2px solid var(--hands-ink);
+  touch-action: none;
+}
+.move-grip::before {
+  content: '';
+  position: absolute;
+  inset: -9px;
+}
+.is-selected .move-grip {
+  display: block;
+}
+.move-grip[data-corner*='n'] {
+  top: 0;
+}
+.move-grip[data-corner*='s'] {
+  bottom: 0;
+}
+.move-grip[data-corner*='w'] {
+  left: 0;
+}
+.move-grip[data-corner*='e'] {
+  right: 0;
+}
+.move-grip:is([data-corner='nw'], [data-corner='se']) {
+  cursor: nwse-resize;
+}
+.move-grip:is([data-corner='ne'], [data-corner='sw']) {
+  cursor: nesw-resize;
+}
+/* The number gives way to the grip in its corner. */
+.is-selected:not(.is-high) b {
+  left: 8px;
+}
+.is-selected.is-high b {
+  left: calc(100% + 8px);
+}
+@media (pointer: coarse) {
+  .move-grip {
+    width: 15px;
+    height: 15px;
+    margin: -8px;
+  }
+  .move-grip::before {
+    inset: -15px;
+  }
+}
+
+/* Three lines that keep their place: what adds, what changes the area in the hand, and what has happened. */
+.move-tools {
+  display: grid;
+  grid-template-rows: 44px minmax(44px, auto) auto;
+  gap: 8px;
+  padding-top: 14px;
+}
+.move-actions {
+  display: flex;
+  gap: 8px;
+}
+/* So that they stay on one line in the narrow column beside the film. */
+.move-live .hands-button {
+  padding-inline: 11px;
+}
+.move-actions .hands-link {
+  margin-left: auto;
+}
+.move-turns,
+.move-hint {
+  grid-area: 2 / 1;
+}
+.move-tools .hands-note {
+  max-width: none;
+}
+.move-hint {
+  align-self: center;
+}
+.move-hint.is-asking {
+  color: var(--hands-ink);
+}
+/* What just happened matters most, then the keys to someone who uses them. */
+.move-tools .hands-note:not(.move-hint) {
+  grid-area: 3 / 1;
+}
+.move-keys {
+  visibility: hidden;
+}
+.move-live[data-keys]:has(.move-box:focus) .hands-note:empty ~ .move-keys {
+  visibility: visible;
+}
+
+.move-view {
+  position: relative;
+  aspect-ratio: 1.6;
+  overflow: hidden;
+  background: #dba6b4;
+}
+/* The largest play button there is. */
+@media (scripting: enabled) {
+  .move-view {
+    cursor: pointer;
+  }
+}
+.move-view > img,
+.move-view video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+/* The flat screenshot where the camera sees the screen, in the black rim of the laptop. */
+.move-flat {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: #dba6b4;
+}
+.move-card {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+  border-radius: 19px 19px 0 0;
+  background: #0b0b0c;
+  box-shadow: 0 0 0 27px #0b0b0c;
+}
+.move-card img {
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+}
+.move-stills {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr 1fr;
+  gap: 6px;
+  background: var(--hands-back);
+}
+.move-stills li {
+  position: relative;
+  overflow: hidden;
+  background: #dba6b4;
+}
+.move-stills canvas,
+.move-stills > li > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.move-stills canvas {
+  opacity: 0;
+}
+.move-stills .is-ready {
+  opacity: 1;
+  transition: opacity 0.3s;
+}
+.move-stills b {
+  position: absolute;
+  left: 0;
+  top: 0;
+  min-width: 24px;
+  padding: 2px 7px 3px;
+  background: #111;
+  color: #fff;
+  font-size: var(--hands-small);
+  font-weight: 560;
+  line-height: 19px;
+  text-align: center;
+}
+
+.move-plot {
+  --names: 58px;
+  position: relative;
+  margin-top: 4px;
+  /* The head of the playhead runs above the numbers. */
+  padding-top: 40px;
+}
+.move-lane {
+  position: relative;
+  margin-left: var(--names);
+  border-top: 1px solid var(--hands-line);
+}
+.move-lane span {
+  position: absolute;
+  top: 50%;
+  left: calc(-1 * var(--names));
+  translate: 0 -50%;
+  color: var(--hands-quiet);
+  font-size: var(--hands-small);
+  line-height: 1;
+}
+.move-lane svg {
+  display: block;
+  width: 100%;
+  height: 38px;
+}
+.move-lane path {
+  fill: none;
+  stroke: var(--hands-ink);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+.move-rests {
+  position: absolute;
+  inset: 14px 0 0 var(--names);
+}
+.move-rests li {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: linear-gradient(var(--hands-rest) 0 0) 0 26px / 100% 100% no-repeat;
+}
+.move-rests b {
+  display: grid;
+  place-items: center;
+  height: 24px;
+  background: var(--hands-ink);
+  color: var(--hands-back);
+  font-size: var(--hands-small);
+  font-weight: 560;
+  line-height: 1;
+}
+
+.move-playhead {
+  --grip: 44px;
+  --shape:
+    linear-gradient(var(--hands-tally) 0 0) 50% 0 / 13px 14px no-repeat,
+    linear-gradient(var(--hands-tally) 0 0) 50% 0 / 2px 100% no-repeat;
+  position: absolute;
+  top: 0;
+  left: calc(var(--names) - var(--grip) / 2);
+  width: calc(100% - var(--names) + var(--grip));
+  height: 100%;
+  margin: 0;
+  appearance: none;
+  background: none;
+  cursor: ew-resize;
+  touch-action: pan-y;
+}
+.move-playhead:disabled {
+  visibility: hidden;
+}
+/* Half a grip lies outside the curves on either side, over their names. The frame goes round the curves. */
+.move-playhead:focus-visible {
+  outline: 0;
+}
+.move-plot:has(.move-playhead:focus-visible)::after {
+  content: '';
+  position: absolute;
+  inset: 0 -8px -8px calc(var(--names) - 8px);
+  outline: 3px solid var(--hands-ink);
+  pointer-events: none;
+}
+.move-playhead::-webkit-slider-runnable-track {
+  height: 100%;
+}
+.move-playhead::-moz-range-track {
+  height: 100%;
+}
+.move-playhead::-webkit-slider-thumb {
+  appearance: none;
+  width: var(--grip);
+  height: 100%;
+  border: 0;
+  background: var(--shape);
+}
+.move-playhead::-moz-range-thumb {
+  width: var(--grip);
+  height: 100%;
+  border: 0;
+  border-radius: 0;
+  background: var(--shape);
+}
+
+.move-bench {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding-top: 14px;
+}
+.move-play {
+  min-width: 96px;
+}
+.move-play .hands-icon {
+  width: 16px;
+  height: 16px;
+}
+.move-clock {
+  margin-right: auto;
+  color: var(--hands-quiet);
+  font-size: var(--hands-small);
+  font-variant-numeric: tabular-nums;
+}
+.move-clock small {
+  font-size: 0.84em;
+}
+
+@media (max-width: 799px) {
+  .move-live {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+  }
+}
+@media (max-width: 519px) {
+  .move-bench .is-main {
+    flex-basis: 100%;
+  }
+}
+
+/* Room for what the script brings. */
+@media (scripting: enabled) {
+  .move-tools {
+    min-height: 142px;
+  }
+  .move-bench {
+    min-height: 58px;
+  }
+}
+@media (scripting: enabled) and (max-width: 519px) {
+  .move-bench {
+    min-height: 110px;
+  }
+}
+@media (scripting: none) {
+  .move-tools {
+    display: none;
+  }
+}
+/* Above the film the tools fit on one line, with one for what has happened, and the film moves up to the screenshot. */
+@media (scripting: enabled) and (min-width: 520px) and (max-width: 799px),
+  (scripting: enabled) and (max-width: 519px) and (pointer: coarse) {
+  .move-live {
+    gap: 0;
+  }
+  .move-tools {
+    grid-template: 44px minmax(20px, auto) / auto auto 1fr auto;
+    min-height: 86px;
+  }
+  .move-actions:not(.move-turns) {
+    display: contents;
+  }
+  .move-tools .hands-link {
+    grid-area: 1 / 4;
+  }
+  .move-turns {
+    grid-area: 1 / 2 / auto / 4;
+  }
+  .move-hint {
+    grid-area: 1 / 3 / auto / -1;
+  }
+  .move-tools .hands-note:not(.move-hint) {
+    grid-area: 2 / 1 / auto / -1;
+  }
+  .move-tools:has(.move-turns:not([hidden])) label,
+  .move-actions:has(.hands-link:not([hidden])) ~ .move-hint {
+    display: none;
+  }
+}
+/* There a finger draws the area, so the button for that is left to the keyboard. */
+@media (scripting: enabled) and (max-width: 799px) and (pointer: coarse) {
+  .move-turns {
+    grid-column-start: 1;
+  }
+  .move-actions > :first-child:not(.move-turns *),
+  .move-keys {
+    display: none;
+  }
+}

@@ -1,0 +1,231 @@
+.quiet {
+  margin: 0;
+  color: var(--text-3);
+}
+.warning {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.warning p {
+  flex: 1;
+  margin: 0;
+  color: var(--text-2);
+}
+.shareLook {
+  padding: 12px 14px;
+}
+.sharedLook {
+  display: grid;
+  gap: 4px;
+  width: 232px;
+}
+.sharedLook > p {
+  margin: 0 0 4px;
+  color: var(--text-2);
+}
+.sharedLook > :last-child {
+  margin-top: 8px;
+}
+.initial {
+  color: var(--text-3);
+  font-size: 13px;
+  font-weight: 560;
+}
+
+/* Canvas size */
+.shape {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+}
+.shape i {
+  border: 1.25px solid currentColor;
+  border-radius: 2px;
+}
+/* Phones show the shape alone, so that the tabs beside it keep their room. */
+@media (max-width: 760px), (max-width: 900px) and (orientation: portrait), (max-height: 480px) {
+  .dimensions {
+    display: none;
+  }
+}
+.canvasPicker {
+  display: grid;
+  gap: 8px;
+  width: 268px;
+}
+.canvasPicker [role='listbox'] {
+  display: grid;
+  margin: -4px;
+}
+.canvasPicker [role='group'] {
+  display: grid;
+}
+.canvasPicker [role='group'] + [role='group'] {
+  margin-top: 5px;
+  padding-top: 5px;
+  border-top: 1px solid var(--line-strong);
+}
+.canvasPicker [role='option'] {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  height: 28px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--r-m);
+  background: none;
+  text-align: left;
+}
+.canvasPicker [role='option']:hover {
+  background: var(--field);
+}
+.canvasPicker small {
+  margin-left: auto;
+  color: var(--text-3);
+  font-size: 11px;
+  line-height: 14px;
+}
+.canvasPicker [role='option'][aria-selected='true'] {
+  background: var(--fill);
+}
+.canvasPicker [aria-selected='true'] small {
+  color: var(--text);
+}
+.customSize {
+  display: flex;
+  gap: var(--gap);
+  padding-top: 8px;
+  border-top: 1px solid var(--line-strong);
+}
+.customSize > :first-child {
+  flex: 1;
+}
+
+/* Colour choices */
+.swatches {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 5px;
+}
+.swatches button {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-m);
+  box-shadow: inset 0 0 0 1px #8885;
+}
+.swatches button:hover {
+  scale: 1.08;
+}
+.swatches button[aria-pressed='true']::after {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 0 1px #0006;
+}
+.gradient {
+  position: relative;
+  height: 28px;
+  margin: 4px 0;
+  border-radius: var(--r-m);
+  box-shadow: inset 0 0 0 1px #8885;
+  cursor: copy;
+  touch-action: pan-y;
+}
+.gradient button {
+  position: absolute;
+  top: 50%;
+  width: 14px;
+  height: 34px;
+  padding: 0;
+  translate: -50% -50%;
+  border: 2px solid #fff;
+  border-radius: var(--r-m);
+  box-shadow: 0 0 0 1px #0007;
+  cursor: ew-resize;
+  touch-action: none;
+}
+/* Slim enough to be exact, and as wide as a finger. */
+.gradient button::before {
+  content: '';
+  position: absolute;
+  inset: -2px;
+}
+@media (pointer: coarse) {
+  .swatches {
+    grid-template-columns: repeat(auto-fill, minmax(44px, 1fr));
+  }
+  .gradient button::before {
+    inset: -7px -17px;
+  }
+}
+.gradient button[aria-pressed='true'] {
+  z-index: 1;
+  box-shadow:
+    0 0 0 1px #0007,
+    0 0 0 3px var(--text-3);
+}
+.stop {
+  display: flex;
+  gap: var(--gap);
+}
+.stop > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+.chips {
+  display: flex;
+  gap: var(--gap);
+}
+.chips > button {
+  flex: 1;
+  min-width: 0;
+  padding: 0 5px;
+}
+/* Only the swatch fits when there are several colours in a row. */
+.chips > button > span:first-child:not(:last-child) {
+  width: 100%;
+}
+.chips > button > span:last-child:not(:first-child) {
+  display: none;
+}
+.picture {
+  position: relative;
+  height: 72px;
+  overflow: hidden;
+}
+.picture img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.picture span {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 9px;
+  border-radius: var(--r-m);
+}
+.picture img + span {
+  background: #000b;
+  color: #fff;
+}
+
+/* Colours that are the choice themselves. */
+@media (forced-colors: active) {
+  .swatches button,
+  .gradient,
+  .gradient button {
+    forced-color-adjust: none;
+  }
+}

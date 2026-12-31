@@ -1,0 +1,28 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Topout on the wrist: seven seconds on, three off</title>
+<link rel="stylesheet" href="/fonts/@fontsource-variable/archivo/standard.css">
+<link rel="stylesheet" href="/lib/base.css">
+<style>
+  :root { --ink: #0b0a09; --paper: #f1f0ec; --hot: #ff4412; }
+  body { background: #000; font: 620 17px/21px 'Archivo Variable', sans-serif; font-stretch: 100%; }
+  .side { position: absolute; inset: 0; background: var(--ink); color: var(--paper); }
+  .side.on { background: var(--hot); color: var(--ink); }
+  .top { position: absolute; left: 22px; right: 22px; top: 15px; display: flex; justify-content: space-between; font-weight: 700; }
+  .count { position: absolute; left: 0; right: 0; top: 25px; text-align: center; font-size: 222px; line-height: 182px; font-weight: 800; font-stretch: 125%; letter-spacing: -.04em; }
+  .foot { position: absolute; left: 22px; right: 22px; bottom: 17px; }
+  .foot p { text-align: center; }
+  .reps { display: flex; gap: 4px; margin-bottom: 7px; }
+  .reps i { flex: 1; height: 9px; background: currentColor; opacity: .24; }
+  .reps .done { opacity: 1; }
+</style>
+<body></body>
+<script type="module">
+  // Three of seven seconds gone, so the board is filled three sevenths of the way down.
+  const face = (on) => `<div class="side ${on ? 'on' : ''}" style="${on ? 'clip-path:inset(42.857% 0 0)' : ''}">
+    <div class="top"><span>Hang</span><span>19:26</span></div>
+    <div class="count">4</div>
+    <div class="foot"><div class="reps">${[1, 1, 1, 0, 0, 0].map((d) => `<i class="${d ? 'done' : ''}"></i>`).join('')}</div><p>20 mm, plus 8 kg</p></div>
+  </div>`
+  document.body.innerHTML = face(false) + face(true)
+</script>

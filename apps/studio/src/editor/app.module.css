@@ -1,0 +1,360 @@
+.app {
+  display: grid;
+  /* The bar at the top has its line below it, so what is in it sits in the middle of 48. */
+  grid-template: 49px minmax(0, 1fr) auto auto / 272px minmax(0, 1fr) 288px;
+  grid-template-areas: 'top top top' 'left view right' 'left shots right' 'time time time';
+  height: 100dvh;
+  overflow: hidden;
+}
+.app[data-wide] {
+  grid-template-columns: 0 minmax(0, 1fr) 0;
+}
+.top {
+  grid-area: top;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+}
+.left,
+.right {
+  /* Whatever is positioned in here scrolls with it, instead of making the page longer. */
+  position: relative;
+  background: var(--panel);
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  /* A visible bar would push every control off its margin on some systems. */
+  scrollbar-width: none;
+}
+.left {
+  grid-area: left;
+  border-right: 1px solid var(--line);
+}
+.right {
+  grid-area: right;
+  border-left: 1px solid var(--line);
+}
+.view {
+  grid-area: view;
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+}
+.shots {
+  grid-area: shots;
+  /* Fixed, so nothing moves while the strip loads. */
+  height: 64px;
+  min-width: 0;
+  background: var(--panel);
+  border-top: 1px solid var(--line);
+}
+.time {
+  grid-area: time;
+  min-width: 0;
+  background: var(--panel);
+  border-top: 1px solid var(--line);
+}
+
+/* Top bar */
+.bar {
+  display: grid;
+  /* The mode switch sits in the middle until the buttons on the right need the room. */
+  grid-template-columns: minmax(0, 1fr) auto minmax(max-content, 1fr);
+  align-items: center;
+  gap: 12px;
+  height: 100%;
+  padding: 0 10px 0 8px;
+}
+.bar[data-measuring] {
+  grid-template-columns: repeat(3, max-content);
+}
+/* What gives way first when there is little room. The icons stay, with their names for screen readers. */
+.bar:is([data-dropped='1'], [data-dropped='2'], [data-dropped='3']) [data-word='connect'],
+.bar[data-dropped='3'] [data-word='templates'] {
+  position: absolute;
+  clip-path: inset(50%);
+}
+.bar:is([data-dropped='2'], [data-dropped='3']) .saved {
+  display: none;
+}
+.barStart,
+.barCentre,
+.barEnd {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+.barCentre > [role='radiogroup'] {
+  width: 128px;
+}
+.barEnd {
+  justify-content: flex-end;
+}
+.export {
+  margin-left: 6px;
+  padding: 0 14px;
+}
+.rule {
+  width: 1px;
+  height: 16px;
+  margin: 0 4px;
+  background: var(--line-strong);
+}
+.mark {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  height: 32px;
+  padding: 0 5px 0 7px;
+  border: 0;
+  border-radius: var(--r-m);
+  background: none;
+}
+.mark:hover,
+.mark[data-state='open'] {
+  background: var(--field);
+}
+.mark svg:last-child {
+  color: var(--text-3);
+}
+@media (pointer: coarse) {
+  .mark {
+    height: 44px;
+  }
+}
+.name {
+  min-width: 0;
+  max-width: 220px;
+  height: var(--row);
+  padding: 0 7px;
+  border: 0;
+  border-radius: var(--r-m);
+  background: none;
+  font-weight: 560;
+  text-overflow: ellipsis;
+  field-sizing: content;
+}
+.name:hover {
+  background: var(--field);
+}
+.name:focus {
+  background: var(--field);
+}
+.saved {
+  margin-left: 2px;
+  color: var(--text-3);
+  white-space: nowrap;
+}
+
+/* Renaming on a phone, where the top bar has no room for the name. */
+.rename {
+  display: grid;
+  gap: 12px;
+}
+.rename > button {
+  justify-self: end;
+}
+
+.fault {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+  padding: 16px 14px;
+  color: var(--text-2);
+}
+.fault[data-page] {
+  place-content: center;
+  justify-items: center;
+  height: 100dvh;
+}
+
+/* Shortcuts */
+.keys {
+  columns: 2;
+  column-gap: 32px;
+}
+.keys section {
+  break-inside: avoid;
+  padding-bottom: 14px;
+}
+.keys h3 {
+  margin: 0 0 4px;
+  color: var(--text-3);
+  font: inherit;
+}
+.keys dl {
+  margin: 0;
+}
+.keys dl > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 28px;
+}
+.keys dd {
+  display: flex;
+  gap: 4px;
+  margin: 0;
+  color: var(--text-2);
+}
+.keys kbd {
+  min-width: 22px;
+  padding: 3px 6px;
+  border-radius: var(--r-m);
+  background: var(--field);
+  color: var(--text);
+  font: inherit;
+  font-size: 11px;
+  line-height: 14px;
+  text-align: center;
+}
+
+.keysNote {
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+.keysNote p {
+  margin: 0;
+  color: var(--text-3);
+}
+
+/* Phones: one sheet of tabs under the picture, or beside it when the phone lies on its side */
+.sheet {
+  grid-area: sheet;
+  min-width: 0;
+  border-top: 1px solid var(--line);
+  background: var(--panel);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+/* Popovers open in here, over the controls. */
+.dock {
+  --dock: calc(44px + min(34dvh, 340px));
+  position: relative;
+  z-index: 1;
+}
+/* As tall as the transport, so nothing jumps when it arrives. */
+.transportSpace {
+  height: 64px;
+}
+.tabs {
+  display: flex;
+  align-items: center;
+}
+/* The gallery first, then the parts of this picture. */
+.tabRow {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  padding: 0 6px;
+  overflow: auto hidden;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  /* Fades out where the rest of the tabs go on. */
+  mask-image: linear-gradient(to left, transparent, #000 28px);
+}
+.tabRow > [role='tablist'] {
+  display: flex;
+}
+.tabRow > button {
+  margin-right: 5px;
+  box-shadow: 6px 0 0 -5px var(--line);
+}
+/* The size of the picture stays in sight while the tabs scroll. */
+.pinned {
+  flex: none;
+  padding: 0 4px;
+  border-left: 1px solid var(--line);
+}
+.tabs button {
+  flex: none;
+  min-width: 44px;
+  height: 44px;
+}
+.tabRow button {
+  position: relative;
+  padding: 0 11px;
+  border: 0;
+  background: none;
+  color: var(--text-2);
+}
+.tabs [role='tab'][aria-selected='true'] {
+  color: var(--text);
+}
+.tabs [role='tab'][aria-selected='true']::after {
+  content: '';
+  position: absolute;
+  inset: auto 11px 4px;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--solid);
+}
+.sheetBody {
+  position: relative;
+  height: min(34dvh, 340px);
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+}
+
+@media (max-width: 1180px) {
+  .app {
+    grid-template-columns: 236px minmax(0, 1fr) 272px;
+  }
+}
+@media (max-width: 760px), (max-width: 900px) and (orientation: portrait), (max-height: 480px) {
+  .app {
+    grid-template: 49px minmax(0, 1fr) auto auto / minmax(0, 1fr);
+    grid-template-areas: 'top' 'view' 'shots' 'sheet';
+    /* Fingers need more than a 28px row. */
+    --row: 36px;
+    --gap: 8px;
+  }
+  .bar {
+    gap: 6px;
+  }
+  .barStart,
+  .barCentre,
+  .barEnd {
+    gap: 8px;
+  }
+  .export {
+    margin-left: 0;
+  }
+  .keys {
+    columns: 1;
+  }
+}
+@media (max-height: 480px) {
+  .app {
+    grid-template: 45px minmax(0, 1fr) auto / minmax(0, 1fr) min(340px, 46vw);
+    grid-template-areas: 'top top' 'view sheet' 'shots sheet';
+  }
+  .sheet {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    padding-right: env(safe-area-inset-right);
+    border-top: 0;
+    border-left: 1px solid var(--line);
+  }
+  .dock {
+    --dock: 100%;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  .sheetBody {
+    flex: 1;
+    height: auto;
+    min-height: 0;
+  }
+}
+
+/* The picture by itself */
+.app[data-alone] {
+  grid-template: 'view' minmax(0, 1fr) / minmax(0, 1fr);
+}
+.app[data-alone] > :not(.view) {
+  display: none;
+}

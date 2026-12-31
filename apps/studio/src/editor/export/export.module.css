@@ -1,0 +1,496 @@
+/* The picture stays, the choices beside it scroll when the window is low, and below them is what the dialog is for. */
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 312px;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 14px 18px;
+  min-height: min(420px, 100dvh - 114px - var(--strip));
+}
+.scroll {
+  display: contents;
+}
+.stage {
+  grid-row: 1 / span 2;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  padding: 14px;
+  border-radius: var(--r-m);
+  background: var(--canvas);
+}
+/* Takes the room there is, so pictures of other shapes never move anything. */
+.view {
+  display: grid;
+  flex: 1;
+  place-items: center;
+  min-height: 0;
+  container-type: size;
+}
+/* As large as fits, whatever its shape. */
+.picture {
+  position: relative;
+  width: min(100cqw, calc(100cqh * var(--aspect)));
+  overflow: hidden;
+  background: var(--field);
+}
+.picture[data-transparent],
+.print[data-transparent],
+.glance[data-transparent] {
+  background: repeating-conic-gradient(#8a8a8a 0 25%, #a6a6a6 0 50%) 0 0 / 16px 16px;
+}
+.picture > * {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.picture[hidden],
+.picture > [hidden] {
+  display: none;
+}
+.picture img {
+  cursor: grab;
+}
+/* Every picture of an export, hung in rows. */
+.sheet {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100cqw;
+  height: 100cqh;
+}
+.sheet > div {
+  display: flex;
+  align-items: flex-end;
+}
+.sheet figure {
+  display: grid;
+  justify-items: center;
+  margin: 0;
+  transition: opacity 0.2s;
+}
+.sheet figure[data-waiting] {
+  opacity: 0.3;
+}
+.print {
+  position: relative;
+  background: var(--field);
+}
+.print > * {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.print img {
+  cursor: grab;
+}
+.print img[data-chosen] {
+  outline: 2px solid var(--solid);
+  outline-offset: 2px;
+}
+.sheet figcaption {
+  height: 38px;
+  padding-top: 5px;
+  color: var(--text-2);
+  text-align: center;
+  white-space: nowrap;
+}
+.sheet figcaption > button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+}
+.sheet figcaption > button:hover small,
+.sheet figcaption > button[aria-pressed='true'] small {
+  color: var(--text);
+}
+.sheet figcaption :is(span, small),
+.formats small {
+  display: block;
+  font-size: 11px;
+  line-height: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.sheet figcaption span {
+  color: var(--text);
+}
+.moment {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+.track {
+  position: relative;
+  flex: 1;
+  height: 22px;
+}
+/* The line, and as much of it as lies behind the handle. */
+.track::before {
+  content: '';
+  position: absolute;
+  inset: 10px 0;
+  border-radius: 1px;
+  background: var(--fill);
+}
+.track i {
+  position: absolute;
+  top: 6px;
+  bottom: 6px;
+  width: 1px;
+  background: var(--text-2);
+}
+.track input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  appearance: none;
+  background: none;
+  cursor: ew-resize;
+  touch-action: pan-y;
+}
+.track input::-webkit-slider-runnable-track {
+  height: 22px;
+}
+.track input::-webkit-slider-thumb {
+  appearance: none;
+  width: 8px;
+  height: 22px;
+  border-radius: var(--r-m);
+  background: var(--solid);
+}
+.track input::-moz-range-thumb {
+  width: 8px;
+  height: 22px;
+  border: 0;
+  border-radius: var(--r-m);
+  background: var(--solid);
+}
+.track input:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.also {
+  container-type: inline-size;
+  display: grid;
+  gap: 8px;
+  color: var(--text-2);
+}
+.also > :first-child {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: var(--row);
+}
+.also button[aria-pressed='true'] {
+  color: var(--text);
+}
+.also > :first-child > button[aria-pressed='true'] {
+  background: var(--fill-hover);
+  box-shadow: var(--chosen);
+}
+.formats {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 8px;
+}
+.formats button {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  min-width: 44px;
+  padding: 3px 0;
+  border: 0;
+  border-radius: var(--r-m);
+  background: none;
+  color: inherit;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.formats button:hover:enabled {
+  color: var(--text);
+}
+.formats button:disabled:not([aria-pressed='true']) {
+  opacity: 0.4;
+}
+.glance {
+  /* Five of them stand side by side with their sizes below. */
+  --high: clamp(40px, 10.5cqi, 56px);
+  position: relative;
+  display: block;
+  /* A banner is as wide as two others, not as three. */
+  height: min(var(--high), 2 * var(--high) / var(--ratio));
+  aspect-ratio: var(--ratio);
+  margin-bottom: 4px;
+  border-radius: var(--r-s);
+  background: var(--field);
+  overflow: hidden;
+}
+.glance canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.formats button[aria-pressed='true'] .glance {
+  box-shadow:
+    0 0 0 1.5px var(--canvas),
+    0 0 0 3px var(--solid);
+}
+.glance svg {
+  position: absolute;
+  right: 3px;
+  bottom: 3px;
+  padding: 2px;
+  border-radius: 50%;
+  background: var(--solid);
+  color: var(--solid-text);
+}
+/* The choices and what replaces them share one place. Around it is room for the outline of what has the focus. */
+.sides {
+  display: grid;
+  min-width: 0;
+  margin: -3px;
+  padding: 3px;
+  overflow: hidden auto;
+  scrollbar-width: thin;
+}
+.sides > * {
+  grid-area: 1 / 1;
+}
+.side[data-away] {
+  visibility: hidden;
+}
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+.choices {
+  display: grid;
+  gap: 6px;
+}
+.note,
+.error {
+  margin: 2px 0 0;
+  color: var(--text-2);
+}
+.error {
+  color: var(--text);
+  font-weight: 560;
+}
+.facts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 5px 14px;
+  margin: auto 0 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  color: var(--text-2);
+}
+.facts dd {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  color: var(--text);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.actions {
+  grid-column: 2;
+  display: flex;
+  gap: 8px;
+}
+.quicker {
+  display: grid;
+  gap: 4px;
+  color: var(--text-2);
+}
+.quicker button {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: var(--r-m);
+  background: var(--field);
+  color: var(--text);
+  text-align: start;
+}
+.quicker button:hover {
+  background: var(--field-hover);
+}
+.quicker small {
+  flex: none;
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+.big {
+  height: 38px;
+  font-size: 12.5px;
+}
+.progress,
+.finished {
+  display: grid;
+  gap: 8px;
+  margin: auto 0;
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+.progress p,
+.finished p {
+  margin: 0;
+  min-height: 16px;
+}
+.progress b {
+  color: var(--text);
+  font-size: 34px;
+  font-weight: 560;
+  letter-spacing: -0.02em;
+}
+.bar {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--fill);
+  overflow: hidden;
+}
+.bar i {
+  display: block;
+  height: 100%;
+  background: var(--solid);
+  transition: width 0.2s linear;
+}
+.finished svg {
+  color: var(--text);
+}
+.finished b {
+  color: var(--text);
+  font-size: 16px;
+  font-weight: 520;
+  line-height: 20px;
+  overflow-wrap: anywhere;
+}
+
+/* Something to take hold of. */
+.file {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: -4px;
+  cursor: grab;
+}
+.file svg {
+  flex: none;
+  color: var(--text-3);
+}
+.alone {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 6px 6px 10px;
+  border-radius: var(--r-m);
+  background: var(--field);
+}
+.alone p {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  color: var(--text);
+}
+.alone small {
+  color: var(--text-2);
+}
+.finished ul {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.finished li {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.finished li > button:first-child {
+  display: grid;
+  flex: 1;
+  gap: 1px;
+  min-width: 0;
+  padding: 7px 9px;
+  border: 0;
+  border-radius: var(--r-s);
+  background: none;
+  color: var(--text);
+  text-align: left;
+}
+.finished li > button:first-child:hover {
+  background: var(--field);
+}
+.finished li > button[aria-pressed='true'] {
+  background: var(--field-hover);
+}
+.finished li span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.finished li small {
+  color: var(--text-2);
+  font-size: 11px;
+  line-height: 14px;
+}
+
+/* No room for two columns: the picture and the choices scroll as one, and the way on stays below them. */
+@media (max-width: 760px), (max-width: 900px) and (orientation: portrait) {
+  .layout {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    min-height: 0;
+  }
+  .scroll {
+    display: grid;
+    gap: 18px;
+    min-height: 0;
+    margin: 0 -18px;
+    padding: 0 18px 18px;
+    overflow: auto;
+  }
+  .sides {
+    overflow: visible;
+  }
+  .actions {
+    margin: 0 -18px -18px;
+    padding: 12px 18px calc(12px + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--line);
+  }
+  .view {
+    flex: none;
+    height: 30dvh;
+  }
+  .formats {
+    flex-wrap: wrap;
+    justify-content: space-evenly;
+  }
+  .side[data-away] {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bar i {
+    transition: none;
+  }
+}

@@ -1,0 +1,319 @@
+/*
+ * Every device on one long sheet of paper, which is as high as leaves room for their names below it. All places on it are
+ * counted in its height, so nothing has to be measured, and it works without the script.
+ */
+.devices {
+  --high: max(340px, min(100svh - var(--bar) - 212px, 46vw + 120px));
+  margin-top: var(--air);
+}
+.sheet {
+  /* Where the browser stops after a jump to a device: right below the header, without the air a heading gets there. */
+  scroll-margin-top: -24px;
+  overflow: auto hidden;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+/* Its frame lies inside it, and would be under the photographs. */
+.sheet:focus-visible {
+  isolation: isolate;
+  outline-offset: -6px;
+}
+.sheet:focus-visible .day {
+  z-index: -1;
+}
+.day {
+  position: relative;
+  display: flex;
+  width: max-content;
+  height: var(--high);
+  /* The bare paper, until the pictures are there. */
+  background: var(--paper);
+}
+.day picture {
+  flex: none;
+  width: calc(var(--wide) * var(--high));
+}
+.day img {
+  width: 100%;
+  max-width: none;
+  height: 100%;
+}
+
+/* On the paper above the watches. They stay in the window for as long as nothing comes in their way. */
+.devices-words {
+  position: absolute;
+  z-index: 1;
+  width: calc(var(--clear) * var(--high));
+  pointer-events: none;
+}
+/* Both lines in one, so that the second never goes ahead of the first. */
+.devices-words > div {
+  position: sticky;
+  left: var(--edge);
+  width: max-content;
+  max-width: calc(100% - var(--edge));
+}
+.devices-words h2 {
+  margin-top: calc(var(--high) * 0.055);
+  font-size: min(var(--head), var(--high) * 0.15);
+}
+.devices-words p {
+  max-width: 13em;
+  margin-top: clamp(8px, 1vw, 22px);
+}
+
+/* As wide as what can be seen of a device, and as high as the sheet. */
+.spot {
+  position: absolute;
+  top: 0;
+  left: calc(var(--x) * var(--high));
+  width: calc(var(--w) * var(--high));
+  height: 100%;
+  /* With these it is as wide as the window, so the browser puts it in the middle when it jumps to a device. */
+  scroll-margin: -24px calc((100vw - var(--w) * var(--high)) / 2);
+  pointer-events: none;
+  --box: #111;
+  --on-box: #fff;
+}
+.spot.in-the-dark {
+  --box: #fff;
+  --on-box: #111;
+}
+.spot > a {
+  --out: 10px;
+  position: absolute;
+  inset: calc(var(--y) * var(--high) - var(--out)) calc(-1 * var(--out)) auto;
+  height: calc(var(--h) * var(--high) + 2 * var(--out));
+  pointer-events: auto;
+}
+.spot > a:focus-visible {
+  outline: 0;
+}
+
+/* The corners of a viewfinder round the device that is meant. */
+.spot:is(.is-pointed, .is-chosen) > a,
+.devices:not(.is-live) .spot:target > a {
+  --arm: linear-gradient(var(--box) 0 0) no-repeat;
+  background:
+    var(--arm) 0 0 / 18px 2px,
+    var(--arm) 0 0 / 2px 18px,
+    var(--arm) 100% 0 / 18px 2px,
+    var(--arm) 100% 0 / 2px 18px,
+    var(--arm) 0 100% / 18px 2px,
+    var(--arm) 0 100% / 2px 18px,
+    var(--arm) 100% 100% / 18px 2px,
+    var(--arm) 100% 100% / 2px 18px;
+}
+/* Its name, and how large it is, on the paper at its feet. */
+.spot::after,
+.caption {
+  /* Half as wide as it may be, so that the first ones do not begin outside the window. */
+  --half: 8.5rem;
+  position: absolute;
+  z-index: 1;
+  bottom: clamp(8px, var(--high) * 0.022, 24px);
+  left: max(50%, var(--half) - var(--x) * var(--high));
+  width: max-content;
+  transform: translateX(-50%);
+  background: var(--box);
+  color: var(--on-box);
+  font-size: var(--small);
+  line-height: 1.3;
+}
+.spot::after {
+  content: attr(data-name) ', ' attr(data-size);
+  display: none;
+  padding: 6px 10px 7px;
+}
+.spot.is-pointed:not(.is-chosen)::after,
+.devices:not(.is-live) .spot:target::after {
+  display: block;
+}
+.spot:is(.is-pointed, .is-chosen),
+.devices:not(.is-live) .spot:target {
+  z-index: 2;
+}
+.caption {
+  --half: 14.5rem;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 4px 4px 4px 16px;
+  pointer-events: auto;
+}
+.caption b {
+  font-weight: 540;
+}
+/* The screenshot that goes along. A whole web page is a strip, of which the top says enough. */
+.caption img {
+  width: auto;
+  max-width: 48px;
+  height: 28px;
+  margin-right: -6px;
+  object-fit: cover;
+  object-position: 50% 0;
+}
+.caption .button {
+  --button: var(--on-box);
+  --button-text: var(--box);
+  min-height: 44px;
+  padding: 0 16px 1px;
+}
+.caption .button:hover {
+  text-decoration: underline;
+}
+.caption .button:focus-visible {
+  outline-color: var(--box);
+  outline-offset: -6px;
+}
+
+.is-live .day {
+  -webkit-user-select: none;
+  user-select: none;
+  cursor: grab;
+}
+.is-live .spot > a {
+  cursor: pointer;
+}
+.is-live .is-held :is(.day, .spot > a) {
+  cursor: grabbing;
+}
+
+/* All of it at a glance, with the part that is in the window. */
+.band {
+  position: relative;
+  max-width: 62vw;
+  margin: 12px var(--edge) 0;
+  touch-action: pan-y;
+}
+.band img {
+  width: 100%;
+  aspect-ratio: 17;
+}
+.band i {
+  display: none;
+  position: absolute;
+  inset: -3px auto -3px calc(var(--from, 0) * 100%);
+  width: calc(var(--share, 0) * 100%);
+  border: 2px solid var(--ink);
+  /* For the paper that is as dark as the line. */
+  box-shadow: inset 0 0 0 1px var(--wall);
+}
+.is-live .band {
+  cursor: pointer;
+}
+.is-live .band i {
+  display: block;
+}
+
+.names {
+  padding: 12px var(--edge) 0;
+  font-size: var(--links);
+  line-height: 1.78;
+}
+.names p {
+  display: inline;
+}
+.names p > span,
+.names a {
+  white-space: nowrap;
+}
+.names b {
+  margin-right: 0.35em;
+  color: var(--ink-2);
+  font-size: var(--small);
+  font-weight: 430;
+}
+.names a {
+  margin-right: 0.72em;
+  font-weight: 480;
+  text-decoration: none;
+}
+.names a:hover,
+.names a[aria-current] {
+  text-decoration: underline;
+}
+.names p:not(:last-child) > a:last-child {
+  margin-right: 1.5em;
+}
+@media (max-width: 899px) {
+  .band {
+    max-width: none;
+  }
+}
+/* Fingers need more. */
+@media (pointer: coarse), (max-width: 599px) {
+  .names a {
+    display: inline-block;
+    line-height: 44px;
+  }
+}
+
+@media (max-width: 599px) {
+  .devices {
+    --high: max(320px, min(55svh, 112vw));
+  }
+  .day {
+    background: var(--paper-small);
+  }
+  .day picture {
+    width: calc(var(--small) * var(--high));
+  }
+  .devices-words {
+    width: calc(var(--clear-small) * var(--high));
+  }
+  .spot {
+    --x: var(--sx) !important;
+    --y: var(--sy) !important;
+    --w: var(--sw) !important;
+    --h: var(--sh) !important;
+  }
+  .spot > a {
+    --out: 6px;
+  }
+  /* As wide as the window. */
+  .caption {
+    --half: 50vw;
+    justify-content: space-between;
+    width: calc(100vw - 16px);
+    padding-left: 12px;
+  }
+  .caption p {
+    margin-right: auto;
+  }
+  .caption span {
+    display: block;
+  }
+  /* Too small to show anything. It says how far along the sheet is. */
+  .band {
+    height: 2px;
+    margin-top: 0;
+    background: var(--line);
+    pointer-events: none;
+  }
+  .band img {
+    display: none;
+  }
+  .band i {
+    inset-block: 0;
+    border: 0;
+    box-shadow: none;
+    background: var(--ink);
+  }
+  .names {
+    padding-top: 16px;
+  }
+  .names p,
+  .names b {
+    display: block;
+  }
+  .names p {
+    margin-bottom: 14px;
+  }
+  .names p > span {
+    white-space: normal;
+  }
+  .names a {
+    margin-right: 1.1em;
+  }
+}

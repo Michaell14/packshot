@@ -1,0 +1,1045 @@
+/* First, and not linked from the page: a build would put a file that two pages share after the rules that change it. */
+@import './base.css';
+@import './wall.css';
+@import './pictures.css';
+@import './formats.css';
+@import './devices.css';
+@import './ask.css';
+@import './own.css';
+@import '../print/hands.css';
+
+:root {
+  /* What lies above and below a section on its own ground. */
+  --air: clamp(84px, 9vw, 176px);
+  --gap: clamp(16px, 2vw, 40px);
+  /* The paper of the photograph in the second section, and the wall in its light. */
+  --cast: #a9b8d8;
+  /* Clearly lighter than any of the papers, or a pale one would look like a hole in the wall that was meant to match. */
+  --lit-wall: color-mix(in oklab, var(--cast) 28%, var(--wall));
+  /* What stands on the paper of the first picture and of the last, and its quiet lines. */
+  --on-paper: var(--blue-black);
+  --on-paper-2: #34365c;
+}
+
+/*
+ * The header floats over the first picture. Without scripts it stays there, with them it follows. Over a picture it is
+ * nothing but its words, and each of them is dark or white by what lies under it. `reveal/bar.ts` decides that.
+ */
+.bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  --bar-back: transparent;
+  --bar-ink: var(--blue-black);
+  --bar-text: #fff6d8;
+}
+.js .bar {
+  position: fixed;
+}
+.bar > * {
+  color: var(--bar-ink);
+  transition: color 0.2s;
+}
+/* Where the edge of the paper or of the window runs through a word, one part of it is dark and the other white. */
+.bar {
+  --on-light: var(--blue-black);
+  --on-dark: #fff;
+}
+.bar > [data-on='both'],
+.bar > [data-on='both'] > :not(svg) {
+  color: transparent;
+  transition: none;
+}
+.bar > [data-on='both'] {
+  background: var(--cut);
+  background-clip: text;
+}
+.bar > [data-on='both'] > svg {
+  color: var(--first);
+}
+.bar > [data-on='dark'],
+.bar[data-back='dark'],
+.bar[data-back='red'] {
+  --bar-ink: #fff;
+  --bar-text: #111;
+}
+.bar[data-back='dark'] {
+  --bar-back: var(--dark);
+}
+.bar[data-back='wall'],
+.bar[data-back='cast'] {
+  --bar-back: var(--wall);
+  --bar-ink: var(--ink);
+  --bar-text: #fff;
+}
+.bar[data-back='cast'] {
+  --bar-back: var(--lit-wall);
+  transition: background-color 0.5s;
+}
+/* The watch. In a wide window only its paper comes up to the words, in a tall one its dial with white figures does. */
+@media (max-aspect-ratio: 799/1000) {
+  .bar[data-back='red'] {
+    --bar-back: #cf4119;
+  }
+}
+
+/* On its way into the editor the header paints its own ground, see `setEdges`. */
+.bar[data-back='edge'] {
+  --bar-ink: var(--ink);
+  --bar-text: #fff;
+  --on-light: var(--ink);
+}
+/* The first screen has a large button already. The small one comes when that one leaves. */
+.js .bar .button {
+  transition: opacity 0.25s, visibility 0.25s, background-color 0.2s, color 0.2s;
+}
+.js .bar:not(.on-its-way) .button {
+  opacity: 0;
+  visibility: hidden;
+}
+
+/* ------------------------------------------------------- the opening: three pictures, or one camera move */
+
+.scene {
+  position: relative;
+  min-height: 100vh;
+  min-height: 100svh;
+  overflow: clip;
+}
+.scene-picture,
+.end {
+  background: var(--paper);
+  color: var(--on-paper);
+  --button: var(--on-paper);
+  --button-text: #fff6d8;
+}
+.plate {
+  position: absolute;
+  inset: 0;
+}
+/* The part of a picture that stays when the window has another shape. `reveal/view.ts` has the same numbers. */
+.scene .plate img,
+.end .plate img {
+  object-position: 50% 60%;
+}
+.scene-room .plate img {
+  object-position: 50% 15%;
+}
+@media (min-aspect-ratio: 5/4) {
+  .scene-room .plate img {
+    object-position: 0 15%;
+  }
+}
+/* What a slow line shows first: the light of the picture before the picture. */
+.scene-picture .plate {
+  background:
+    radial-gradient(90% 120% at 92% 45%, #fbdf86, transparent),
+    linear-gradient(150deg, #c0a34c, #e9ca6a 45%, #f4d677);
+}
+
+.words {
+  position: absolute;
+  left: var(--edge);
+  top: calc(var(--bar) + 6.5svh);
+  width: 48vw;
+}
+.words h1,
+.words h2 {
+  font-size: min(10.1vw, 17.2svh);
+  line-height: 0.92;
+  letter-spacing: -0.034em;
+  margin-left: -0.05em;
+  text-wrap: wrap;
+}
+.words h1 {
+  max-width: 5.3em;
+}
+.words h2 {
+  max-width: 4.6em;
+}
+.words p {
+  max-width: 25em;
+  margin-top: clamp(16px, 3.2svh, 32px);
+}
+.act {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 20px;
+}
+
+.scene-room {
+  background: #0c0c0d;
+  color: #fff;
+}
+.room-words {
+  position: absolute;
+  inset: 0;
+}
+.room-words h2 {
+  font-size: min(var(--head), 8.4svh, 5.4vw);
+  position: absolute;
+  left: var(--edge);
+  top: calc(var(--bar) + 6.5svh);
+  max-width: 6em;
+}
+
+/* They do nothing without scripts, so without scripts they are not there. */
+html:not(.js) .rolls {
+  display: none;
+}
+.rolls input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.rolls legend {
+  padding: 0;
+}
+.rolls label {
+  font-size: var(--small);
+  line-height: 1.3;
+  cursor: pointer;
+}
+.rolls label:has(:focus-visible) {
+  outline: 3px solid #fff;
+  outline-offset: 4px;
+}
+
+/* In a large window the rolls in the picture are the choice. The box around them lies exactly on the picture. */
+@media (min-aspect-ratio: 5/4) and (min-width: 900px) and (min-height: 500px) {
+  .rolls {
+    --pw: max(100vw, 160svh);
+    --ph: calc(var(--pw) * 0.625);
+    position: absolute;
+    left: 0;
+    top: calc((100svh - var(--ph)) * 0.15);
+    width: var(--pw);
+    height: var(--ph);
+    pointer-events: none;
+  }
+  .rolls legend {
+    position: absolute;
+    left: var(--edge);
+    bottom: calc(100% - var(--over) + 2.1em);
+  }
+  .rolls label {
+    position: absolute;
+    left: var(--x);
+    top: var(--y);
+    width: var(--w);
+    height: var(--h);
+    pointer-events: auto;
+    font-size: max(var(--small), calc(var(--pw) * 0.009));
+  }
+  /* The roll itself, a little more in the light. */
+  .rolls label::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    clip-path: var(--shape);
+    backdrop-filter: brightness(1);
+    transition: backdrop-filter 0.2s;
+  }
+  .rolls label:hover::before,
+  .rolls label:has(:focus-visible)::before {
+    backdrop-filter: brightness(1.45);
+  }
+  /* The heads of the rolls go up from left to right. Their names stand on one line above the highest. */
+  .rolls span {
+    position: absolute;
+    left: 0;
+    bottom: calc((var(--ph) * var(--down)) + 12px);
+    white-space: nowrap;
+  }
+  .rolls label:first-child span {
+    left: calc(var(--edge) - var(--pw) * var(--from));
+  }
+}
+.rolls label:has(:checked) span,
+.rolls label:hover span {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+/* In a small one there are sheets on a rail, all named on one line. The one in use hangs further down. */
+@media (max-aspect-ratio: 1249/1000), (max-width: 899px), (max-height: 499px) {
+  .rolls {
+    position: absolute;
+    left: var(--edge);
+    right: var(--edge);
+    bottom: 3svh;
+  }
+  .rolls legend {
+    margin-bottom: 8px;
+  }
+  .rolls div {
+    display: flex;
+    gap: 8px;
+    height: 88px;
+  }
+  .rolls label {
+    position: relative;
+    flex: 1;
+    max-width: 88px;
+  }
+  .rolls label::after {
+    content: '';
+    display: block;
+    height: 40px;
+    margin-top: 6px;
+    background: var(--paper-colour);
+    transition: height 0.25s cubic-bezier(0.3, 0, 0.2, 1);
+  }
+  .rolls label:has(:checked)::after {
+    height: 62px;
+  }
+}
+/* The wide picture has rolls of every colour where the names stand. */
+@media (min-aspect-ratio: 4/5) and (min-height: 500px) {
+  .rolls::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: -90px calc(-1 * var(--edge)) -3svh;
+    background: linear-gradient(transparent, rgb(12 13 16 / 0.82) 55%);
+  }
+}
+@media (min-aspect-ratio: 5/4) and (min-width: 900px) and (min-height: 500px) {
+  .rolls::before {
+    content: none;
+  }
+}
+
+.scene-tab {
+  /* Where the pictures stand still, the margin above the editor would otherwise move the scene and the words with it. */
+  display: flow-root;
+  background: var(--wall);
+  /* The size at which `scripts/site-editor.mjs` has photographed the editor. */
+  --shape: 1440 / 760;
+  /* What the line of words below the editor needs. The editor gets the rest, so that its own words can be read. */
+  --foot: clamp(124px, 14.5svh, 190px);
+  --screen: calc(100svh - var(--bar) - 44px - var(--foot));
+}
+.window {
+  position: relative;
+  width: min(100vw - 2 * var(--edge), var(--screen) * var(--shape));
+  margin: calc(var(--bar) + 10px) auto 0;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.strip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: max-content;
+  height: 34px;
+  padding: 0 46px 0 14px;
+  background: var(--dark);
+  color: #ececee;
+  font-size: var(--small);
+}
+.strip > * {
+  transition: opacity 0.2s;
+}
+.motion .strip:not(.is-clear) > * {
+  opacity: 0;
+}
+.strip .mark {
+  width: 15px;
+  height: 15px;
+}
+.screen {
+  position: relative;
+  aspect-ratio: var(--shape);
+  background: var(--dark);
+}
+/* While it is still the picture for a window that has been turned, it neither pushes its frame out of shape nor is squashed. */
+.editor {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 0;
+}
+.tab-words {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 24px 48px;
+  width: min(100vw - 2 * var(--edge), var(--screen) * var(--shape));
+  margin: clamp(18px, 2.4svh, 34px) auto 0;
+}
+.tab-words h2 {
+  flex: none;
+  font-size: min(3.3vw, 5.4svh);
+}
+.tab-words p {
+  max-width: 35em;
+}
+.tab-words .in-short {
+  display: none;
+}
+
+/* Laid over the picture of the editor, at the places `editor.json` gives. */
+.deck {
+  position: absolute;
+  inset: 0;
+}
+.clock {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  color: #ededee;
+  /* Beside the length of the film, which the picture has in the same kind of figures. */
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  pointer-events: none;
+}
+.clock small {
+  opacity: 0.7;
+  font-size: 0.84em;
+}
+.playhead {
+  --grip: 44px;
+  position: absolute;
+  margin: 0;
+  appearance: none;
+  background: none;
+  cursor: ew-resize;
+  touch-action: pan-y;
+}
+.playhead::-webkit-slider-runnable-track {
+  height: 100%;
+}
+.playhead::-moz-range-track {
+  height: 100%;
+}
+.playhead::-webkit-slider-thumb {
+  appearance: none;
+  width: var(--grip);
+  height: 100%;
+  border: 0;
+  background: var(--head-shape);
+}
+.playhead::-moz-range-thumb {
+  width: var(--grip);
+  height: 100%;
+  border: 0;
+  border-radius: 0;
+  background: var(--head-shape);
+}
+.screen {
+  --head-shape:
+    linear-gradient(var(--tally) 0 0) 50% 0 / 13px 14px no-repeat, linear-gradient(var(--tally) 0 0) 50% 0 / 2px 100% no-repeat;
+}
+/* The same where nothing moves. */
+.at-end {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  container-type: size;
+}
+.at-end i {
+  position: absolute;
+  margin-left: -7px;
+  padding-right: 13px;
+  background: var(--head-shape);
+}
+.motion .at-end {
+  display: none;
+}
+@media (min-aspect-ratio: 4/5) {
+  .at-end.tall {
+    display: none;
+  }
+}
+@media (max-aspect-ratio: 799/1000) {
+  .at-end.wide {
+    display: none;
+  }
+}
+/* Half a grip lies outside the timeline on either side. The frame goes round the timeline, which is dark. */
+.playhead:focus-visible {
+  --line: linear-gradient(#fff 0 0) no-repeat;
+  --half: calc(var(--grip) / 2);
+  --long: calc(100% - var(--grip));
+  outline: 0;
+  background:
+    var(--line) 50% 0 / var(--long) 2px,
+    var(--line) 50% 100% / var(--long) 2px,
+    var(--line) var(--half) 0 / 2px 100%,
+    var(--line) right var(--half) top 0 / 2px 100%;
+}
+
+.play {
+  position: absolute;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #ededee;
+  cursor: pointer;
+}
+/* The picture of the editor has a play sign here. A mouse lights it up, and while the move runs, two bars cover it. */
+.play::before {
+  content: '';
+  position: absolute;
+  inset: 22%;
+}
+.play:not([aria-pressed='true']):hover::before {
+  background: #fff;
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+.play[aria-pressed='true']::before {
+  background:
+    linear-gradient(currentColor 0 0) 25% 50% / 22% 78% no-repeat,
+    linear-gradient(currentColor 0 0) 75% 50% / 22% 78% no-repeat var(--dark);
+}
+/* Room for a thumb. On a phone the edge of the editor cuts off its left end, so it reaches further to the right. */
+.play::after {
+  content: '';
+  position: absolute;
+  inset: calc(50% - 22px) auto auto calc(50% - 22px);
+  width: 56px;
+  height: 44px;
+}
+.studio-link {
+  position: absolute;
+  inset: 0;
+}
+.studio-link:focus-visible {
+  outline-color: var(--ink);
+}
+
+/* One camera move: the three scenes share one screen while the page scrolls past it. */
+.motion .take {
+  height: 560svh;
+}
+.motion .stage {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100svh;
+  overflow: clip;
+  background: var(--wall);
+}
+.motion .scene {
+  position: absolute;
+  inset: 0;
+  background: none;
+  pointer-events: none;
+}
+/* The scenes lie on top of each other and let every click through, except on what can be pressed. */
+.motion .scene :where(a, button, label) {
+  pointer-events: auto;
+}
+.motion .scene-room .plate {
+  display: none;
+}
+.motion .film {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.motion .on-paper {
+  position: absolute;
+  inset: 0;
+  transform-origin: 0 0;
+}
+.motion .window {
+  transform-origin: 0 0;
+}
+/* Stacking: opening picture, editor, film, words, playhead. */
+.motion .rolling .scene-picture .plate {
+  visibility: hidden;
+}
+/* Out of sight, but within reach of the keyboard, which scrolls to it. */
+.motion .scene-tab:not(.near) {
+  opacity: 0;
+}
+/* It lies in the window from the start, so the browser would get its picture together with the very first one. */
+.motion .editor[loading='lazy'] {
+  display: none;
+}
+.motion .on-paper,
+.motion .room-words,
+.motion .tab-words,
+.motion .deck {
+  z-index: 2;
+}
+.motion .room-words,
+.motion .tab-words {
+  opacity: 0;
+}
+.motion .film {
+  pointer-events: none;
+}
+.motion .near .window {
+  pointer-events: auto;
+}
+/* The next scene lies on this one all the time, and what is hidden must not catch a click that is meant for the other. */
+.motion .is-away,
+.motion .is-away * {
+  pointer-events: none;
+}
+
+/* ------------------------------------------------------------------------------------ heads of sections */
+
+/* The heading starts at the edge and what explains it at the middle, in every section. */
+.heading {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px var(--gap);
+  align-items: end;
+  margin-bottom: clamp(32px, 4vw, 72px);
+}
+.heading h2 {
+  max-width: 7em;
+}
+figcaption {
+  padding-top: 10px;
+  color: var(--ink-2);
+}
+
+/* ------------------------------------------------------------------------------------------ your turn */
+
+/* The wall takes on the paper of the photograph that hangs on it. `print/print.ts` says which that is. */
+.yours {
+  --ink-2: #2d3138;
+  padding-top: var(--air);
+  padding-bottom: var(--air);
+  background: var(--lit-wall);
+  transition: background-color 0.5s;
+}
+
+/* --------------------------------------------------------------------------------------------- a move */
+
+/* A cutting room: the lights are off, so that only the pictures shine. */
+.move {
+  --wall: var(--dark);
+  --ink: #f1f2f3;
+  --ink-2: #a8adb5;
+  --line: #474b52;
+  padding-top: var(--air);
+  padding-bottom: var(--air);
+  background: var(--dark);
+  color: var(--ink);
+  /* At the end of the move, half of the place for a thumb lies beyond the edge of a phone. */
+  overflow-x: clip;
+}
+/* On one line, so that the drawing and the film below still fit in the window with it. */
+@media (min-width: 800px) and (max-width: 999px) {
+  .move .heading {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 24px clamp(32px, 4vw, 96px);
+    align-items: center;
+    margin-bottom: clamp(20px, 2.4svh, 48px);
+  }
+  .move .heading h2 {
+    max-width: none;
+    font-size: clamp(1.75rem, 3.75vw, 6.25rem);
+    white-space: nowrap;
+  }
+}
+/*
+ * The film is the picture, with its curves right below it. The words, the screenshot to draw on and the buttons are a
+ * column beside it. Film and curves together are as high as the window, however high the column is.
+ */
+@media (min-width: 1000px) {
+  .move {
+    --film: clamp(46vw, (100svh - var(--bar) - 196px) * 1.6, 100vw - 2 * var(--edge) - var(--gap) - max(300px, 24vw));
+    display: grid;
+    grid-template: auto auto auto 1fr / minmax(0, 1fr) var(--film);
+    column-gap: var(--gap);
+  }
+  .move .heading {
+    grid-area: 1 / 1;
+    grid-template-columns: 1fr;
+    gap: 16px;
+    margin-bottom: clamp(20px, 3svh, 48px);
+  }
+  .move .heading h2 {
+    margin-top: -0.1em;
+    font-size: clamp(2rem, 3.85vw, 6rem);
+  }
+  .move .heading p {
+    text-wrap: pretty;
+  }
+  .move-live {
+    grid-area: 1 / 1 / -1 / -1;
+    grid-template: subgrid / subgrid;
+    gap: 0 var(--gap);
+    /* The words lie on it, in the first row of the first column. */
+    pointer-events: none;
+  }
+  .move-live figure {
+    display: contents;
+  }
+  .move-live figure > * {
+    pointer-events: auto;
+  }
+  /* In a low window there is less room for it between the words and the buttons. */
+  .move-marks {
+    grid-area: 2 / 1;
+    width: min(100%, max(320px, (100svh - var(--bar) - 510px) * 1.54));
+  }
+  .move-tools {
+    grid-area: 3 / 1;
+  }
+  .move-view,
+  .move-plot {
+    grid-area: 1 / 2 / -1 / 3;
+    align-self: start;
+  }
+  .move-plot {
+    margin-top: calc(var(--film) / 1.6 + 4px);
+  }
+  .move-bench {
+    grid-area: 4 / 1;
+    align-self: end;
+  }
+  .move-lane svg {
+    height: 30px;
+  }
+}
+
+/* Letters and long lines reach out of their box. It grows, so that the mask has them all, and margins take that back. */
+.goes-behind {
+  mask-image: linear-gradient(transparent calc(var(--behind, 0px) - 12px), #000 var(--behind, 0px));
+}
+.words.goes-behind {
+  box-sizing: content-box;
+  padding: 0 20vw 24px 24px;
+  margin: 0 -20vw -24px -24px;
+}
+
+/* --------------------------------------------------------------------------------------------- the end */
+
+.end {
+  position: relative;
+  min-height: 100vh;
+  min-height: 100svh;
+  overflow: clip;
+}
+/*
+ * The page comes to rest on this picture, so the footer lies on the paper in it. Below the picture it would push the
+ * heading and half of the phone out of the window. A flat window has no room for it beside the button.
+ */
+body {
+  position: relative;
+}
+@media (min-aspect-ratio: 4/5) and (min-height: 500px) {
+  .foot {
+    --ink-2: var(--on-paper-2);
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    grid-template-columns: auto 1fr;
+    gap: 2px clamp(28px, 3vw, 64px);
+    padding-top: 0;
+    padding-bottom: clamp(12px, 2.6svh, 36px);
+    color: var(--on-paper);
+  }
+  .foot p {
+    max-width: min(46em, 54vw);
+  }
+}
+/* ------------------------------------------------------------------------------ upright and small windows */
+
+/* In a flat window, and that of a laptop, the words stand beside the foot of the editor, where there is more room. */
+@media (min-aspect-ratio: 19/10), (min-aspect-ratio: 7/4) and (max-height: 999px),
+  (min-aspect-ratio: 4/5) and (max-height: 499px) {
+  .scene-tab {
+    --beside: clamp(200px, 21vw, 480px);
+    --width: min(100vw - 2 * var(--edge) - var(--beside) - var(--gap), (100svh - var(--bar) - 34px - 48px) * var(--shape));
+    --high: calc(var(--width) / (var(--shape)) + 34px);
+    --top: calc((100svh + var(--bar) - var(--high)) / 2);
+  }
+  .window {
+    width: var(--width);
+    margin: var(--top) 0 0 var(--edge);
+  }
+  .tab-words {
+    position: absolute;
+    left: calc(var(--edge) + var(--width) + var(--gap));
+    right: var(--edge);
+    bottom: calc(100svh - var(--top) - var(--high));
+    display: grid;
+    gap: 18px;
+    width: auto;
+    margin: 0;
+  }
+  .tab-words h2 {
+    font-size: clamp(1.75rem, 3.1vw, 5rem);
+  }
+}
+
+@media (max-aspect-ratio: 799/1000) {
+  .words {
+    top: calc(var(--bar) + 2.4svh);
+    right: var(--edge);
+    width: auto;
+  }
+  /* The copy stands above the phone, so all of it gives way when a browser's own bars make the window short. */
+  .words h1 {
+    font-size: min(16.4vw, 9.7svh - 18px);
+  }
+  .words h2 {
+    font-size: min(16.4vw, 9.4svh);
+  }
+  .words p {
+    margin-top: clamp(12px, 2svh, 24px);
+  }
+  .scene-picture .words {
+    top: calc(var(--bar) + 1.6svh);
+  }
+  .scene-picture .words p {
+    max-width: 30em;
+    line-height: 1.35;
+  }
+  .act {
+    flex-wrap: nowrap;
+    gap: 16px;
+  }
+  .act .button {
+    flex: none;
+  }
+  .act small {
+    max-width: 11em;
+    line-height: 1.3;
+  }
+  /* The last picture may be higher than the window: 90vw for the phone, the rest for the words above it. */
+  .end {
+    --high: max(100svh, 90vw + 345px);
+    min-height: var(--high);
+  }
+  /* The tall picture is 216.67 times as high as a hundredth of its width, and the phone stands at 90% of that. */
+  .scene-picture .plate img,
+  .end .plate img {
+    object-position: 50% min(0px, (var(--high, 100svh) - 216.67vw) * 0.6, var(--high, 100svh) - 195.2vw);
+  }
+  /* On a phone the set hangs high in the picture and leaves the floor to the words. */
+  .room-words {
+    background: linear-gradient(transparent 62%, rgb(10 11 13 / 0.86) 84%);
+  }
+  .room-words h2 {
+    /* It ends with the last of the sheets below it. */
+    font-size: min((100vw - 2 * var(--edge)) / 9.55, 5.6svh);
+    max-width: none;
+    top: auto;
+    bottom: calc(3svh + 146px);
+  }
+  .scene-tab {
+    --shape: 390 / 844;
+    --foot: 128px;
+    --screen: calc(100svh - var(--bar) - 10px - var(--foot));
+  }
+  .strip {
+    display: none;
+  }
+  .tab-words {
+    display: grid;
+    gap: 8px;
+    width: auto;
+    margin: 14px var(--edge) 24px;
+  }
+  .tab-words h2 {
+    font-size: min(7.4vw, 5svh);
+  }
+  .tab-words p {
+    font-size: 1rem;
+    line-height: 1.35;
+  }
+  .motion .take {
+    height: 500svh;
+  }
+}
+/* On a phone every line of words is taken from the editor. */
+@media (max-width: 599px) and (max-aspect-ratio: 799/1000) {
+  .tab-words h2 {
+    white-space: nowrap;
+  }
+  .motion .tab-words .in-full {
+    display: none;
+  }
+  .motion .tab-words .in-short {
+    display: block;
+  }
+}
+/*
+ * On a tablet the editor is as high as the window, or as wide as the words leave it. The heading stands beside its head,
+ * the words beside its timeline.
+ */
+@media (min-width: 600px) and (max-aspect-ratio: 799/1000) {
+  .scene-tab {
+    --width: min((100svh - var(--bar) - 10px - 24px) * var(--shape), 100vw - 2 * var(--edge) - 28px - 27vw);
+  }
+  .window {
+    width: var(--width);
+    margin-right: var(--edge);
+  }
+  .tab-words {
+    position: absolute;
+    left: var(--edge);
+    right: calc(var(--edge) + var(--width) + 28px);
+    top: calc(var(--bar) + 10px);
+    height: calc(var(--width) / (var(--shape)));
+    align-content: space-between;
+    margin: 0;
+  }
+  .tab-words h2 {
+    font-size: min(6vw, 5svh);
+  }
+  .tab-words p {
+    font-size: var(--text);
+  }
+}
+/* Nearly square, the phone leaves room at its left for the button and its line. */
+@media (min-aspect-ratio: 7/10) and (max-aspect-ratio: 799/1000) {
+  .scene-picture .act {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+}
+/* A phone on its side. Everything of the first screen has to fit under the header, the button most of all. */
+@media (max-height: 499px) and (min-aspect-ratio: 4/5) {
+  .words {
+    top: calc(var(--bar) + 3svh);
+  }
+  .words h1,
+  .words h2 {
+    font-size: 13.4svh;
+  }
+  .words p {
+    max-width: 31em;
+    margin-top: 10px;
+  }
+  .words .act {
+    flex-wrap: nowrap;
+    margin-top: 12px;
+  }
+  .scene-picture .words {
+    width: 56vw;
+  }
+  .scene-picture .words h1 {
+    width: max-content;
+    /* In the narrowest of them the words below take a line more. */
+    font-size: min(13.4svh, 5.3vw);
+  }
+  .scene-picture .act :is(.try, small) {
+    flex: none;
+    width: 7.4em;
+    line-height: 1.25;
+  }
+  .scene-picture .act small {
+    width: 9em;
+  }
+  .rolls label {
+    max-width: 62px;
+  }
+  .room-words {
+    background: radial-gradient(56% 66% at 0 100%, rgb(10 11 13 / 0.92) 60%, transparent);
+  }
+  .room-words h2 {
+    top: calc(var(--bar) + 3svh);
+    font-size: 9.4svh;
+  }
+}
+@media (max-width: 899px) {
+  .heading {
+    grid-template-columns: 1fr;
+  }
+}
+/* On the narrowest phones and on the shortest the words end where the phone in the picture begins. */
+@media (max-width: 340px) and (max-aspect-ratio: 799/1000),
+  (max-width: 599px) and (min-aspect-ratio: 62/100) and (max-aspect-ratio: 799/1000) {
+  .scene-picture .words {
+    top: var(--bar);
+  }
+  .scene-picture .words h1 {
+    font-size: min(16.4vw, 9.7svh - 21px);
+  }
+  .scene-picture .words p {
+    margin-top: 8px;
+    font-size: 0.9375rem;
+    line-height: 1.3;
+  }
+  .scene-picture .act .button {
+    min-height: 44px;
+  }
+}
+/*
+ * A page that somebody has enlarged to three or four times its size. Nothing can fill such a window: the words come first,
+ * on plain ground and as long as they are, and the picture below them. The header stays at the top of the page.
+ */
+@media (max-height: 319px), (max-width: 559px) and (max-height: 449px) {
+  html {
+    scroll-padding-top: 12px;
+  }
+  .js .bar {
+    position: absolute;
+  }
+  .scene,
+  .end {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+  }
+  :is(.scene, .end) .plate {
+    position: relative;
+    flex: none;
+    order: 1;
+    height: 100svh;
+  }
+  :is(.scene, .end) :is(.words, .room-words) {
+    position: static;
+    box-sizing: border-box;
+    width: auto;
+    margin: 0;
+    padding: 32px var(--edge);
+    background: none;
+    mask-image: none;
+  }
+  .scene-picture .words {
+    padding-top: calc(var(--bar) + 8px);
+  }
+  .scene-picture .words .act {
+    flex-flow: row wrap;
+  }
+  .scene-picture .act :is(.try, small) {
+    width: auto;
+    max-width: none;
+  }
+  :is(.scene, .end) .words :is(h1, h2) {
+    width: auto;
+    font-size: min(14vw, 3rem);
+  }
+  .room-words :is(h2, .rolls) {
+    position: static;
+  }
+  .room-words h2 {
+    margin-bottom: 24px;
+    font-size: min(9vw, 2.25rem);
+  }
+  .window {
+    width: min(100vw - 2 * var(--edge), 100svh * var(--shape));
+    margin: 24px var(--edge) 0;
+  }
+  .tab-words {
+    position: static;
+    margin: 16px var(--edge) 32px;
+  }
+}
+
+html:not(.motion) .with-motion,
+html:not(.js) .move-view .live {
+  display: none;
+}
