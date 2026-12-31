@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { deflateRawSync } from 'node:zlib'
-import { COLLECTIONS, LINKS, type ProjectInput, sourceLinks, TEMPLATES } from '@packshot/core'
+import { COLLECTIONS, type ProjectInput, sourceLinks, TEMPLATES } from '@packshot/core'
 import { clockParts } from '../../editor/timeline/clock'
 import { KINDS } from '../../lib/kinds'
 import { filmStill, planFilm } from '../print/film'
@@ -18,13 +18,14 @@ import { devices } from './devices'
 import { formats, thisPicture } from './formats'
 import { attrs, style, text } from './html'
 import { moves, spareRolls } from './moves'
+import { social } from './social'
 import { filmsButton, handHung, placeOf, ratioOf, wall } from './wall'
 
 /** What a page asks for with `<!-- site:name -->`. */
 export interface Page {
   /** The way from the page to the top of the site, './' or '../'. */
   root: string
-  name: 'landing' | 'gallery'
+  name: 'landing' | 'gallery' | 'editor'
   /** As the page itself has them. */
   title: string
   description: string
@@ -32,24 +33,10 @@ export interface Page {
 
 const MARK = `<svg class="mark" viewBox="0 0 24 24" width="22" height="22" fill="none" aria-hidden="true"><path d="M2.5 3v9.5a8 8 0 0 0 8 8h11" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><rect x="10.5" y="4" width="8.5" height="12" rx="2.4" fill="currentColor"/></svg>`
 
-/** Where a link is shared, the picture next to it needs a whole address. There is none before the site is published. */
-const share = ({ name }: Page) =>
-  LINKS.studio &&
-  `
-    <meta property="og:url" content="${LINKS.studio}${name === 'gallery' ? 'templates/' : ''}" />
-    <meta property="og:image" content="${LINKS.studio}site/share.jpg" />
-    <meta property="og:image:width" content="1200" />
-    <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="A deep blue iPhone on butter yellow paper, beside the words Product photography for software." />
-    <meta name="twitter:card" content="summary_large_image" />`
-
 const head = (page: Page) => `<link rel="icon" type="image/svg+xml" href="/site/mark.svg" />
     <link rel="apple-touch-icon" href="/site/icon-180.png" />
     <link rel="preload" as="font" type="font/woff2" href="/src/site/fonts/special-gothic.woff2" crossorigin />
-    <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="Packshot" />
-    <meta property="og:title" content="${page.title}" />
-    <meta property="og:description" content="${page.description}" />${share(page)}`
+    ${social(page)}`
 
 /** Links to the repository, each on a line of its own. None as long as that has no address. */
 const elsewhere = (links: [name: string, address: string][]) =>

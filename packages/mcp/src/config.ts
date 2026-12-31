@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto'
-import { existsSync } from 'node:fs'
+import { existsSync, statSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { DEFAULT_EDITOR } from '@packshot/core'
@@ -30,6 +30,12 @@ function workingDir(cwd: string): string {
   return existsSync(downloads) ? downloads : homedir()
 }
 
+function chosenDir(path: string): string {
+  const dir = resolve(path)
+  if (!statSync(dir, { throwIfNoEntry: false })?.isDirectory()) throw new Error(`PACKSHOT_DIR is "${path}", expected a folder that exists.`)
+  return dir
+}
+
 const origin = (url: string) => {
   try {
     return new URL(url).origin
@@ -58,7 +64,7 @@ export function readConfig(env: NodeJS.ProcessEnv = process.env, cwd = process.c
     port,
     editor,
     origins: [...new Set([editor, ...extra].map(origin))],
-    dir: env.PACKSHOT_DIR ? resolve(env.PACKSHOT_DIR) : workingDir(cwd),
+    dir: env.PACKSHOT_DIR ? chosenDir(env.PACKSHOT_DIR) : workingDir(cwd),
     token: randomBytes(16).toString('base64url'),
     patience,
   }

@@ -153,6 +153,12 @@ const looksLikePath = (s: string) => /^(~|\.|file:)|[\\/]/.test(s) || hasMediaEx
 /** "home.png" may be the name of an asset rather than a file. */
 export const isFileName = (source: string) => basename(source) === source && hasMediaExtension(source)
 
+/** What to say of "photo.heic", which is no name of an asset and no file that could be read. Empty for anything else. */
+export const wrongType = (source: string, kinds: readonly Kind[]) =>
+  basename(source) === source && /\.[a-z][a-z0-9]{1,4}$/i.test(source) && !hasMediaExtension(source)
+    ? `Files that end in ${extname(source)} cannot be used. Supported: ${supported(kinds)}.`
+    : ''
+
 /** Media behind `source`, or null when it can only be the id or name of something already in the project. */
 export async function loadMedia(
   source: string,

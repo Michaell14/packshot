@@ -27,6 +27,10 @@ describe('addresses outside the code', () => {
     const web = /web: '(.*)'/.exec(read('apps/extension/shared.js'))![1]
     expect(web).toBe(LINKS.studio && DEFAULT_EDITOR)
   })
+
+  it('says which editor the server opens', () => {
+    expect(read('packages/mcp/README.md')).toContain(`| \`PACKSHOT_EDITOR\` | \`${DEFAULT_EDITOR}\` |`)
+  })
 })
 
 describe('what people look for in the repository', () => {

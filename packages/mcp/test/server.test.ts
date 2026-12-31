@@ -181,6 +181,19 @@ describe('media', () => {
     expect(said).toContain('is not in this project')
   })
 
+  it('says which files it takes when the type is none of them, whether or not there is one', async () => {
+    const { call, pair } = await start()
+    await pair()
+    writeFileSync(join(dir, 'there.heic'), PNG)
+    for (const source of ['there.heic', 'gone.heic']) {
+      const { failed, said } = await call('set_media', { source })
+      expect(failed).toBe(true)
+      expect(said).toContain('Files that end in .heic cannot be used. Supported: png, jpg')
+      expect(said).not.toContain('There is no file')
+    }
+    expect((await call('set_media', { source: 'Home v2.1' })).said).not.toContain('Files that end in')
+  })
+
   it('sends a local file to the editor and puts it on the screen', async () => {
     const { call, pair } = await start()
     const editor = await pair()
@@ -451,6 +464,13 @@ describe('settings', () => {
     const run = spawnSync(process.execPath, [join(root, 'dist/index.js')], { env: { [name]: value }, input: '' })
     expect(run.status).toBe(1)
     expect(run.stderr.toString()).toContain(`${name} is "${value}", expected`)
+  })
+
+  it('refuses to start with a folder that is not there', () => {
+    const value = join(dir, 'nowhere')
+    const run = spawnSync(process.execPath, [join(root, 'dist/index.js')], { env: { PACKSHOT_DIR: value }, input: '' })
+    expect(run.status).toBe(1)
+    expect(run.stderr.toString()).toContain(`PACKSHOT_DIR is "${value}", expected a folder that exists.`)
   })
 
   it('takes an empty value for none', async () => {

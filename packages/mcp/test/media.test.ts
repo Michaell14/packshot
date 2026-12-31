@@ -2,18 +2,23 @@ import { type RequestListener, type ServerResponse, createServer } from 'node:ht
 import type { RequestOptions } from 'node:https'
 import type { AddressInfo } from 'node:net'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { isPrivate } from '../src/download'
+import { UnreachableError, isPrivate } from '../src/download'
 import { loadMedia } from '../src/media'
 
 const PNG = Buffer.concat([Buffer.from('\x89PNG\r\n\x1a\n', 'latin1'), Buffer.alloc(8000, 7)])
 
 /** Every public address leads to a server of this test. */
 const port = vi.hoisted(() => ({ current: 0 }))
+/** What goes wrong before an answer, by its code. */
+const trouble = vi.hoisted(() => ({ code: '' }))
 vi.mock('node:https', async () => {
   const { get } = await import('node:http')
   return {
-    get: (url: URL, { lookup: _, ...options }: RequestOptions, done: () => void) =>
-      get(`http://127.0.0.1:${port.current}${url.pathname}`, options, done),
+    get: (url: URL, { lookup: _, ...options }: RequestOptions, done: () => void) => {
+      const request = get(`http://127.0.0.1:${port.current}${url.pathname}`, options, done)
+      if (trouble.code) request.destroy(Object.assign(new Error('no way'), { code: trouble.code }))
+      return request
+    },
   }
 })
 
@@ -54,6 +59,20 @@ describe('downloads', () => {
   it.each(['93.184.216.34', '2606:4700::1111', '2a00:1450:4001:81b::200e', '::ffff:93.184.216.34'])('may use %s', (address) =>
     expect(isPrivate(address)).toBe(false),
   )
+
+  it.each([
+    ['ENOTFOUND', true],
+    ['SELF_SIGNED_CERT_IN_CHAIN', true],
+    ['UNABLE_TO_GET_ISSUER_CERT_LOCALLY', true],
+    ['CERT_HAS_EXPIRED', false],
+  ])('after %s the browser may try: %s', async (code, may) => {
+    await serve((_, res) => res.end(PNG))
+    trouble.code = code
+    cleanup.push(() => (trouble.code = ''))
+    const error = await loadMedia('https://example.com/a.png', ['image'], '/').catch((e) => e)
+    expect(error.message).toContain('Could not download https://example.com/a.png: no way.')
+    expect(error instanceof UnreachableError).toBe(may)
+  })
 
   it('names the file after its address, percent signs included', async () => {
     await serve((_, res) => res.end(PNG))

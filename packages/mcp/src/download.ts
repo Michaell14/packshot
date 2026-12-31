@@ -51,6 +51,9 @@ export const isPrivate = (address: string) => reserved.check(address, isIP(addre
 export class UnreachableError extends Error {}
 
 const NO_ROUTE = /^(ENOTFOUND|EAI_AGAIN|ECONNREFUSED|ECONNRESET|EHOSTUNREACH|ENETUNREACH|ETIMEDOUT)$/
+/** Companies that look into traffic sign it themselves. Their browsers know that signature, and Node does not. */
+const UNKNOWN_SIGNATURE =
+  /^(SELF_SIGNED_CERT_IN_CHAIN|DEPTH_ZERO_SELF_SIGNED_CERT|UNABLE_TO_GET_ISSUER_CERT|UNABLE_TO_GET_ISSUER_CERT_LOCALLY|UNABLE_TO_VERIFY_LEAF_SIGNATURE)$/
 
 const refused = (host: string) => new Error(`${host} is on a private network, and only public addresses can be used. Save the file to disk and pass its path`)
 
@@ -104,7 +107,7 @@ export async function download(source: string, cancel?: AbortSignal): Promise<Do
   const explain = ({ message, code = '' }: NodeJS.ErrnoException) => {
     if (cancel?.aborted) return new Error('Cancelled.')
     const reason = limit.aborted ? `it was not done after ${LONGEST / 60_000} minutes` : message
-    const Failure = NO_ROUTE.test(code) && !limit.aborted ? UnreachableError : Error
+    const Failure = (NO_ROUTE.test(code) || UNKNOWN_SIGNATURE.test(code)) && !limit.aborted ? UnreachableError : Error
     return new Failure(`Could not download ${source}: ${reason}.`)
   }
   async function* received(res: IncomingMessage) {

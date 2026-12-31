@@ -161,7 +161,7 @@ The scenes are `phone`, `blur`, `laptop` and `pair`, and the id of a template wo
 
 Every catalogue entry is data in core and a builder in the engine, joined by an id. Commands, panels and AI tools take new entries over by themselves, and tests go through all of them.
 
-**A finish.** A line in the catalogue and one with its colours in the engine, see [CONTRIBUTING.md](../CONTRIBUTING.md#add-a-finish).
+**A finish.** A line in the catalogue, one with its colours in the engine, and a picture for the device picker, see [CONTRIBUTING.md](../CONTRIBUTING.md#add-a-finish).
 
 **A device.** An entry in its family's file in `packages/core/src/devices`: id, name, pixels of the screen, finishes, outer size in millimetres, framing centre and radius. Then its measurements in the family's `specs.ts` in `apps/studio/src/engine/devices`, and materials for its finishes. A plain slab needs only the entry. A new family also needs a line in `engine/devices/index.ts` and a builder that returns a `DeviceModel`: screens with materials from `kit.screen()`, a cheap `setPose`, and a `setFinish` that keeps the geometry.
 

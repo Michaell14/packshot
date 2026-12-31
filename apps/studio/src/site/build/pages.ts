@@ -24,14 +24,17 @@ export function sitePages(): Plugin {
     },
     transformIndexHtml: {
       order: 'pre',
-      async handler(html, { path }) {
+      async handler(html, { path, server }) {
         if (!html.includes('<!-- site:')) return html
+        // Nobody shares a page of the development server, and whoever works on the editor reloads it all the time.
+        if (server && path.startsWith('/editor/')) return html
+        const name = path.startsWith('/editor/') ? 'editor' : path.startsWith('/templates/') ? 'gallery' : 'landing'
         // Loaded here and not with the config, which Node reads without a bundler and which every page waits for.
-        const { module } = await runnerImport<typeof import('./parts')>(`${root}/src/site/build/parts.ts`)
-        const gallery = path.startsWith('/templates/')
+        const file = name === 'editor' ? 'social' : 'parts'
+        const { module } = await runnerImport<Pick<typeof import('./parts'), 'PARTS'>>(`${root}/src/site/build/${file}.ts`)
         const page: Page = {
-          root: gallery ? '../' : './',
-          name: gallery ? 'gallery' : 'landing',
+          root: name === 'landing' ? './' : '../',
+          name,
           title: html.match(/<title>(.+?)<\/title>/)![1],
           description: html.match(/name="description"\s+content="(.+?)"/)![1],
         }

@@ -4,6 +4,8 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Packshot editor</title>
+    <meta name="description" content="Put a screenshot or a recording on a phone, laptop or watch, light it, move the camera and export pictures and films. Free, and it runs in your browser." />
+    <!-- site:social -->
     <link rel="icon" type="image/svg+xml" href="/site/mark.svg" />
     <script>
       // Says in words why the editor cannot start. It comes first and in old syntax, so it works where nothing else does.
@@ -19,7 +21,7 @@
         }
         if (location.protocol === 'file:')
           return say(
-            'Packshot does not run from a file. Open a terminal in the folder you unpacked, type "npx serve" or "python3 -m http.server", and open the address it shows.'
+            'Packshot does not run from a file. Open a terminal in the folder you unpacked, type "python3 -m http.server" or "npx serve", and open the address it shows.'
           )
         // Map.groupBy is the youngest thing the editor counts on: Chrome 117, Firefox 119, Safari 17.4.
         if (!Map.groupBy || !self.WebGL2RenderingContext)

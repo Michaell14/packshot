@@ -1,5 +1,6 @@
 import { join } from 'node:path'
 import { type Download, test } from '@playwright/test'
+import { patience } from './patience'
 import { SAMPLES, apart, clickTrack, dropFile, expect, lightweight, openEditor, startServer, watch } from './helpers'
 
 /** As short as three shots can be and still be told apart: a cut after every 14 of its 42 frames. */
@@ -79,7 +80,7 @@ test('a recording becomes a film with a headline, music and three camera moves, 
     await dialog.getByRole('button', { name: '9:16' }).click()
     page.on('download', (file) => files.push(file))
     await dialog.getByRole('button', { name: 'Export 3 videos' }).click()
-    await expect(dialog.getByText('3 files')).toBeVisible({ timeout: 180_000 })
+    await expect(dialog.getByText('3 files')).toBeVisible({ timeout: 180_000 * patience })
     await expect.poll(() => files.length).toBe(3)
   })
 
@@ -111,8 +112,14 @@ test('an AI tool puts the film on a laptop, adds a phone shot, changes the light
     const link = /http\S+#connect=\S+/.exec(await ai.call('open_editor'))![0]
     await page.getByRole('button', { name: 'Connect AI' }).click()
     const dialog = page.getByRole('dialog', { name: 'Connect AI' })
-    await dialog.getByRole('textbox', { name: 'Connection link' }).fill(link)
-    await dialog.getByRole('button', { name: 'Connect', exact: true }).click()
+    const connect = async (link: string) => {
+      await dialog.getByRole('textbox', { name: 'Connection link' }).fill(link)
+      await dialog.getByRole('button', { name: 'Connect', exact: true }).click()
+    }
+    // A tool that was started again has the port it had, and another code.
+    await connect(link.replace(/[^.]+$/, 'x'.repeat(22)))
+    await expect(dialog.getByText('That link is from before your AI tool was started again')).toBeVisible()
+    await connect(link)
     await expect(dialog.getByRole('status')).toHaveText('e2e is connected')
 
     await ai.call('set_device', { model: 'macbook-pro-14' })

@@ -358,6 +358,13 @@ describe('projects', () => {
     expect(summary).toContain(`"${open.name}" is kept as it was`)
   })
 
+  it('promises a way back only to a project that is kept', () => {
+    const open = start()
+    const said = (kept: typeof projects) => runCommand(open, 'set_canvas', { project: 'new' }, { projects: kept }).summary
+    expect(said([...projects, open])).toContain(`"${open.id}" goes back to it`)
+    expect(said(projects)).not.toContain('goes back')
+  })
+
   it('goes on with a copy, or opens another', () => {
     const open = start()
     const copy = runCommand(open, 'set_canvas', { project: 'copy' }, { projects })
@@ -370,6 +377,19 @@ describe('projects', () => {
 })
 
 describe('devices', () => {
+  it('says when other hardware crops the picture', () => {
+    const page = { id: 'page', kind: 'image', name: 'page.png', mime: 'image/png', width: 2880, height: 1800 } as const
+    const open = (asset: object) =>
+      session(createProject({ assets: [{ ...page, ...asset }], shots: [{ devices: [{ model: 'macbook-pro-14', screen: { assetId: 'page' } }] }] }))
+    const s = open({})
+    const { summary } = s.run('set_device', { model: 'iphone 17 pro' })
+    expect(summary).toContain('The media is 2880 x 1800')
+    expect(summary).toContain('its sides are cropped. Fit "contain" shows all of it.')
+    expect(summary).not.toContain('suits it better')
+    expect(s.run('set_device', { finish: s.shot.devices[0].finish === 'silver' ? 'deep-blue' : 'silver' }).summary).not.toContain('The media is')
+    expect(open({}).run('set_device', { model: 'macbook pro 16' }).summary).not.toContain('The media is')
+  })
+
   it('puts other hardware where the old one was', () => {
     const wide = { devices: [{ model: 'macbook-pro-14' }], camera: { yaw: 24, pitch: 10, zoom: 1.1, panX: 0.4 } }
     const s = session(createProject({ canvas: { width: 1600, height: 1000 }, shots: [wide] }))

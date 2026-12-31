@@ -6,11 +6,11 @@ import { createDevice } from '../create'
 import { canTurn, deviceFrame, deviceToWorld, isTurned, screenSize, standing } from '../framing'
 import { exchangeDevice, withinReach } from '../exchange'
 import { fitLength, showMedia } from '../media'
-import { DeviceInstance, DevicePose, ScreenSettings, type Shot, type Vec3 } from '../schema'
+import { DeviceInstance, DevicePose, type Project, ScreenSettings, type Shot, type Vec3 } from '../schema'
 import { addBeside } from '../room'
 import { reseated } from '../seat'
 import { isAlike } from '../swap'
-import { suitFor } from '../suit'
+import { type Size, suitFor } from '../suit'
 import { filmNote, freshNote } from './describe'
 import { findAsset, findDevice, findFinish, findModel, findShot, replaceDevice, replaceShot } from './find'
 import { animatedNote, describeChange, leaves, mergePatch, patchShape, patchShot, show } from './patch'
@@ -136,13 +136,14 @@ function suitedNote(before: DeviceInstance, after: DeviceInstance): string {
 const FITS =
   'cover fills the screen, width lets a tall page scroll, contain shows all of it on the background, extend carries its edges on, and on a wide screen inset gives a phone picture a margin and split shows it in two panes.'
 
-function mediaNote(device: DeviceInstance, cover: boolean, asset: { width: number; height: number }, fit: string) {
+/** How media sits on a screen of another shape. `chosen` is hardware somebody has just asked for, so nothing else is proposed. */
+function mediaNote(device: DeviceInstance, cover: boolean, asset: Size, fit: string, chosen = false) {
   const screen = screenSize(device, cover)
   if (!asset.width || !asset.height) return ''
   const off = asset.width / asset.height / (screen.width / screen.height)
   if (off > 0.93 && off < 1.08) return ''
   const sizes = `The media is ${asset.width} x ${asset.height} and the screen ${screen.width} x ${screen.height}`
-  const better = cover ? null : suitFor(asset, device)
+  const better = cover || chosen ? null : suitFor(asset, device)
   const other = better && better.model !== device.model ? ` set_device model "${better.model}" suits it better.` : ''
   if (off < 1 && (fit === 'cover' || fit === 'width'))
     return ` ${sizes}, so it starts at the top. Animate screen.scroll to travel down it.${other}`
@@ -154,6 +155,14 @@ function mediaNote(device: DeviceInstance, cover: boolean, asset: { width: numbe
   if (fit === 'inset') return ` ${sizes}, so it stands in the middle with a margin.${other}`
   if (fit === 'extend') return ` ${sizes}, so its first and last line go on above and below it.${other}`
   return ` ${sizes}.${other}`
+}
+
+/** What other hardware, or a turn of it, does to a picture that somebody brought. */
+function croppedNote({ shots, assets }: Project, before: DeviceInstance): string {
+  const device = shots.flatMap((s) => s.devices).find((d) => d.id === before.id)!
+  if (device.model === before.model && device.orientation === before.orientation) return ''
+  const asset = assets.find((a) => a.id === device.screen.assetId)
+  return asset && !asset.src ? mediaNote(device, false, asset, device.screen.fit, true) : ''
 }
 
 export const subjectCommands = [
@@ -181,7 +190,7 @@ export const subjectCommands = [
       const fitted = reseated(samples, project, next.id, !!finish)
       return {
         project: fitted,
-        summary: `${info.name}: ${changes || 'already looks like that'}.${swapNote(shot, placed, before)}${freshNote(fitted, project)}${poseNote(info.id, patch.pose)}${turnNote(info.id, patch.orientation)}${animatedNote(shot, `devices.${before.id}`, leaves(patch))}${leavingNote(project, shot, placed)}${crossingNote(project, shot, placed)}`,
+        summary: `${info.name}: ${changes || 'already looks like that'}.${swapNote(shot, placed, before)}${freshNote(fitted, project)}${poseNote(info.id, patch.pose)}${turnNote(info.id, patch.orientation)}${croppedNote(fitted, before)}${animatedNote(shot, `devices.${before.id}`, leaves(patch))}${leavingNote(project, shot, placed)}${crossingNote(project, shot, placed)}`,
         ids: { shot: shot.id, device: before.id },
       }
     },

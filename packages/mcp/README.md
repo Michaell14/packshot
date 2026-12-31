@@ -44,6 +44,21 @@ On Windows, write every `\` in a path twice: `C:\\packshot\\packages\\mcp\\dist\
 
 Now start the editor with `npm run dev` in your copy, and ask your AI tool for something, such as "Put this screenshot on an iPhone and light it like a product photo." It answers with a link. Open it, choose Allow, and leave the tab open. If the editor is open in another tab already, the link offers to use the project in that one.
 
+**Another port.** If 5173 is taken, `npm run dev` picks the next one and prints it. Tell the server, with `/editor/` at the end. In Claude Code, take the first entry out before you add the new one:
+
+```sh
+claude mcp remove --scope user packshot
+claude mcp add --scope user packshot -e PACKSHOT_EDITOR=http://127.0.0.1:5174/editor/ -- node /path/to/packshot/packages/mcp/dist/index.js
+```
+
+In the JSON of the other clients, this goes next to `args`:
+
+```json
+"env": { "PACKSHOT_EDITOR": "http://127.0.0.1:5174/editor/" }
+```
+
+**Connect AI** in the editor shows both with the right address filled in.
+
 Once the package is published, `npx packshot-mcp` takes the place of `node` and the path, and there is nothing to build. `mcpPublished` in `packages/core/src/links.ts` then turns the snippets under Connect AI in the editor, and the ones on the website, into that. A copy of the editor at another address adds the `PACKSHOT_EDITOR` it needs.
 
 ## Tools
@@ -72,7 +87,7 @@ Tools answer with what a caller cannot see: that a headline lies on the device a
 
 Exports are written to the working directory while they render. The name of a file decides its format: `.png` `.jpg` `.webp` `.avif` for pictures, `.mp4` `.webm` `.gif` or `.zip` (numbered PNGs) for films. All three take a `ratio`, such as `9:16`, and lay the project out for it without changing it. In `4:5` and `9:16` a laptop or display may come so close that the far side of its page leaves the picture, and the answer says how much. `9:16 whole` shows all of the device, `9:16 closer` brings it close. With `also` one export saves several formats, `shots` saves a picture of each shot you name, and `quality` goes from a quick `draft` to `best`. The editor shows how far an export is and can stop it.
 
-Images, videos, music and fonts can come from a path on disk, an `https` address or a data URL. An address the server cannot reach is tried once more from the editor tab.
+Images, videos, music and fonts can come from a path on disk, an `https` address or a data URL. An address the server cannot reach, or whose certificate it does not know, is tried once more from the editor tab.
 
 ## Settings
 
@@ -80,9 +95,9 @@ Environment variables, all optional.
 
 | Name | Default | |
 | --- | --- | --- |
-| `PACKSHOT_EDITOR` | `http://127.0.0.1:5173/editor/` | Editor that links point to. The default is the one that `npm run dev` starts. Its origin may connect. |
+| `PACKSHOT_EDITOR` | `http://127.0.0.1:5173/editor/` | Editor that links point to. Its origin may connect. |
 | `PACKSHOT_ORIGINS` | none | More origins that may connect, separated by commas. |
-| `PACKSHOT_DIR` | the working directory | Where relative paths start and exports go. Downloads when a desktop app starts the server without a useful directory. |
+| `PACKSHOT_DIR` | the working directory | Where relative paths start and exports go. It has to exist. Downloads when a desktop app starts the server without a useful directory. |
 | `PACKSHOT_PORT` | `7421` | First port to try. Several servers can run at once, each takes the next free one. |
 | `PACKSHOT_TIMEOUT` | `90` | Seconds without a sign of life before a request is given up. The editor reports every 15 seconds during long work, also from a tab in the background. A value close to that can cut exports short. |
 
@@ -103,7 +118,8 @@ Previews are sent to the AI model you use, like any image you attach to a conver
 
 ## When it does not connect
 
-- **The link opens but nothing happens.** The code belongs to one session of your AI tool. Ask it for a new link after a restart.
+- **The editor says that the link is from before.** Each start of your AI tool makes a new code. Ask it for a new link.
+- **The link opens another program, or nothing.** The editor is on another port than the server thinks. See [Set up](#set-up).
 - **Your editor is at another address.** The server only lets pages from this computer and from `PACKSHOT_EDITOR` in. Set that, or add the address to `PACKSHOT_ORIGINS`.
 - **The editor speaks of different versions.** Reload its page. If that does not help, update this server, or build it again, and restart your AI tool.
 - **The browser asks about your local network.** Allow it. The editor needs it to reach the server on your computer.
@@ -118,9 +134,8 @@ Two AI tools can run at once. Each starts its own server on its own port and giv
 ```sh
 npm run build -w packshot-mcp
 npx vitest run packages/mcp
-claude mcp add packshot -e PACKSHOT_EDITOR=http://127.0.0.1:5180/editor/ -- node /path/to/packshot/packages/mcp/dist/index.js
 ```
 
-The last line is for an editor on another port. Build again after every change to `packages/core`, because the bundle holds a copy of it, and restart the AI tool.
+Build again after every change to `packages/core`, because the bundle holds a copy of it, and restart the AI tool.
 
 Commands live in `packages/core/src/commands` as pure functions on the project. A new one becomes a tool by joining the list in `packages/core/src/commands.ts`. The build bundles all dependencies, so the published package installs nothing else.

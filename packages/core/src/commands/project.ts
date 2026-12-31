@@ -277,6 +277,8 @@ export const projectCommands = [
       const { project, notes } = setCanvas(start, input)
       const { canvas, shots } = project
       const reshaped = shots !== start.shots || !sameShape(shapeOf(start.canvas), shapeOf(canvas))
+      // One that nobody has changed yet is not kept, so there is no way back to it and nothing to go back for.
+      const kept = context.projects?.some((p) => p.id === open.id) ?? true
       const inside = which === 'new' ? `one shot: ${deviceInfo(shots[0].devices[0].model).name} with an empty screen` : 'everything in it'
       return {
         project,
@@ -285,7 +287,7 @@ export const projectCommands = [
         summary: [
           `Started "${project.name}", ${canvas.width} x ${canvas.height}, with ${inside}.`,
           ...notes,
-          `"${open.name}" is kept as it was, and project "${open.id}" goes back to it.`,
+          ...(kept ? [`"${open.name}" is kept as it was, and project "${open.id}" goes back to it.`] : []),
         ].join(' '),
         ids: { shot: shots[0].id, device: shots[0].devices[0]?.id },
       }

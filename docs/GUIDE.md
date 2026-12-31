@@ -105,7 +105,7 @@ This is the quickest way to show what matters in an app: you mark places on the 
 
 **At the right moment.** In a recording, things happen at a time of their own. Move the playhead to where a menu opens, draw the area, and the camera is there by then. The row **Focus areas** in the timeline has a numbered block for each one: drag a block to change when the camera is there, drag its end to change how long it stays, click it to choose the area on the picture. Where two are close together the camera moves faster, and the block says **Short move**. As long as you draw without moving the playhead, the areas share the film evenly. **Space areas evenly** goes back to that.
 
-The bar above the picture changes the move. **Rest** is how long the camera stays on the chosen area. The button in front, named after its style, has **Style** (Glide, Straight on, Punch, Orbit, Macro drift, Handheld, Flyover), **Fill** for how close it gets, **Drama** for how far it leans, and **Pull back out at the end**, which also makes the shot loop. **Fit shot length to the move** gives the shot the time the move needs.
+The bar above the picture changes the move. **Rest** is how long the camera stays on the chosen area. The button in front is named after the style of the move. It opens a list of styles (Glide, Straight on, Punch, Orbit, Macro drift, Handheld, Flyover), **Fill** for how close it gets, **Drama** for how far it leans, and **Pull back out at the end**, which also makes the shot loop. **Fit shot length to the move** gives the shot the time the move needs.
 
 The move is made of ordinary keyframes, so you can change it by hand in the timeline. What you changed at one area stays when you move another. **Plan the move again** starts over from the areas.
 
@@ -201,7 +201,7 @@ That also means:
 - **Another browser or computer does not have them.** Choose **Save file** in the main menu to get a `.packshot` file with everything in it, and **Open file** on the other side.
 - **Clearing the site data of the browser deletes them.** Save a file of whatever you want to keep.
 - **Safari deletes them after a week** in which you have not opened Packshot. In Safari, save a file each time you are done.
-- **The address counts.** `http://127.0.0.1:5173` and `http://localhost:5173` are the same server, but two places to the browser, each with projects of its own. Stay with one. If another program uses port 5173, `npm run dev` takes the next free one, and that is a third place. `npm run dev -- --port 5180` lets you choose. The [server for AI tools](../packages/mcp/README.md#settings) and the [browser extension](../apps/extension/README.md#install) look at 5173 until you tell them otherwise.
+- **The address counts.** `http://127.0.0.1:5173` and `http://localhost:5173` are the same server, but two places to the browser, each with projects of its own. Stay with one. If another program uses port 5173, `npm run dev` takes the next free one, and that is a third place. `npm run dev -- --port 5180` lets you choose. The [server for AI tools](../packages/mcp/README.md#set-up) and the [browser extension](../apps/extension/README.md#install) look at 5173 until you tell them otherwise.
 - **A project is open in one tab at a time.** A second tab gets a copy and tells you.
 - **When the browser runs out of space**, Packshot says so and offers **Save file**. Delete projects you no longer need to make room.
 

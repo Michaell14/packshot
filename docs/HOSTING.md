@@ -35,13 +35,14 @@ Until a copy knows its address, a link to it shows no picture where somebody sha
 | --- | --- |
 | `packages/core/src/links.ts` | `studio` is the address of the website, with a slash at the end. `repository` is where your code is. With it the website and the editor link to the source, the guide and the place to report problems |
 | `apps/extension/shared.js` | `web` is the address of the editor, which is `studio` with `editor/` behind it |
+| `packages/mcp/README.md` | The default of `PACKSHOT_EDITOR`, which is the address of the editor |
 | `package.json` and `packages/mcp/package.json` | `repository` as npm writes it: `{ "type": "git", "url": "git+https://your.repository.git" }` |
 
 `npm test` fails as long as they do not agree. Build the MCP server and load the extension again afterwards.
 
 ## A copy without the internet
 
-`npm run build` and then `npm run pack` put it into `release` as a zip file. Unpack it, open a terminal in the folder and type `npx serve` or `python3 -m http.server`. Opening `index.html` with a double click does not work, because browsers do not run an app from a file.
+`npm run build` and then `npm run pack` put it into `release` as a zip file. Unpack it, open a terminal in the folder and type `python3 -m http.server`, or `npx serve`, which npm downloads the first time. Opening `index.html` with a double click does not work, because browsers do not run an app from a file.
 
 ## Without a connection
 

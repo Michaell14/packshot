@@ -9,13 +9,14 @@ export function describeStep(from: Project, to: Project): string {
   if (from.canvas !== to.canvas && !same(from.canvas, to.canvas)) return 'size of the picture'
   const list = listed(from.shots, to.shots, 'shot')
   if (list) return list
+  // The words of an end card come and go in step with it.
+  if (!same(from.loop, to.loop)) return 'end of the film'
   const changed = to.shots.flatMap((shot, i) => (shot === from.shots[i] ? [] : [[from.shots[i], shot] as const]))
   if (changed.length) {
     const what = changed.length > 1 ? describeShots(changed, from, to) : describeShot(...changed[0])
     return from.soundtrack?.assetId === to.soundtrack?.assetId ? what : `music and ${what}`
   }
   if (!same(from.soundtrack, to.soundtrack)) return 'music'
-  if (!same(from.loop, to.loop)) return 'end of the film'
   if (!same(from.markers, to.markers)) return 'markers'
   if (from.name !== to.name) return 'project name'
   return 'project'

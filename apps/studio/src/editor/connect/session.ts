@@ -166,7 +166,9 @@ const FIRST_ATTEMPTS = 3
 const GONE = 'The AI tool has stopped. If you started it again, ask it for a new link.'
 const UNREACHABLE =
   'No answer from the AI tool. Check that it is still running, and that your browser lets this page reach your local network.'
-const STRANGER = 'Something other than your AI tool answered, so nothing was shared with it. Ask your AI tool for a new link.'
+/** A tool that was started again often gets the port it had, but it always has another code. */
+const STRANGER =
+  'That link is from before your AI tool was started again, or another program has its port. Nothing was shared. Ask your AI tool for a new link.'
 
 const PROBLEM: Record<number, string> = {
   [BRIDGE_CLOSE.stopped]: GONE,

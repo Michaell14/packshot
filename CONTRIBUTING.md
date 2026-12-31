@@ -68,6 +68,12 @@ Look at them at full size, and up close. Edges, reflections and the line where a
    npm run shot -- --device iphone-17-pro --finish my-finish back.png --yaw 200 --pitch 15
    ```
 
+4. Make its picture for the device picker, and add the file to your pull request. This draws every finish that has none, and a test fails without it:
+
+   ```bash
+   node apps/studio/src/editor/subject/devices/render.mjs
+   ```
+
 ## Add a device
 
 1. Add an entry to its family in `packages/core/src/devices`: name, pixels of the screen, finishes, size in millimetres.
@@ -81,6 +87,7 @@ Look at them at full size, and up close. Edges, reflections and the line where a
    ```
 
 4. Compare with photographs. Proportions, corner radius and the width of the border around the screen matter more than small parts.
+5. Make its pictures for the device picker with `node apps/studio/src/editor/subject/devices/render.mjs`, and add them to your pull request.
 
 Work from published dimensions, or measure the device yourself. Do not import CAD files or meshes of a manufacturer, and do not add logos or wordmarks.
 

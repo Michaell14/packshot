@@ -27,8 +27,8 @@ This folder is all of Packshot. It is a website without a backend.
 
 On your own computer
   Open a terminal in this folder and type one of these:
-    npx serve
     python3 -m http.server
+    npx serve                 (npm downloads it the first time)
   Then open the address it shows. A double click on index.html is not enough, because browsers do not run an app from a file.
 
 On the web

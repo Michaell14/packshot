@@ -16,7 +16,7 @@ import type { EditorBridge } from './bridge'
 import type { Config } from './config'
 import { INSTRUCTIONS } from './guide'
 import { UnreachableError } from './download'
-import { isFileName, loadMedia } from './media'
+import { isFileName, loadMedia, wrongType } from './media'
 import { type Output, createOutput } from './output'
 
 type Extra = RequestHandlerExtra<ServerRequest, ServerNotification>
@@ -177,6 +177,8 @@ export function createTools(bridge: EditorBridge, config: Config): StudioTool[] 
         // What looks like a file name was tried as one first.
         if (source && !file && isFileName(source) && message.startsWith(`"${source}" is not`))
           throw new Error(`There is no file "${source}" in ${config.dir}, and ${message}`)
+        const wrong = source && !file && message.startsWith(`"${source}" is not`) ? wrongType(source, command.media!) : ''
+        if (wrong) throw new Error(`${message} ${wrong}`)
         throw error
       } finally {
         await file?.close()

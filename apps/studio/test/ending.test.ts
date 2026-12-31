@@ -54,6 +54,16 @@ describe('a film that loops', () => {
     expect(movingFrames(s().project, 10)).toBe(1 + 6)
   })
 
+  it('is called that with the words of a card in it as well', () => {
+    const from = s().project
+    s().commit((p) => {
+      p.loop = null
+      p.shots[0].tracks['layers.words.opacity'] = [{ id: 'k', t: 0, v: 0 }] as never
+    })
+    expect(describeStep(from, s().project)).toBe('end of the film')
+    s().undo()
+  })
+
   it('is one step, with a name', () => {
     const from = s().project
     s().commit((p) => void (p.loop = null))
